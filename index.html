@@ -1834,28 +1834,54 @@ const DRINKS_DATA = [
 { id: "d6", name: "Yeşil Peri (Efsanevi Absinthe)", desc: "Yasaklı özel karışım! Enerji ve dayanıklılığı zirveye taşır.", energy: 160, stamina: 6, health: 45, intox: 65, basePrice: 3400, icon: "fa-flask", tag: "Efsanevi" }
 ];
 const ITEMS_DATA = [
-// Silahlar
-{ id: "w1", tier: "Kademe I", name: "Sustalı Bıçak", desc: "Yakın mesafe sokak kavgaları için hızlı ve gizli başlangıç silahı.", type: "weapon", attack: 4, defense: 1, price: 650, icon: "fa-khanda" },
-{ id: "w2", tier: "Kademe II", name: "9mm Otomatik Tabanca", desc: "Sokak çatışmalarında güvenilir ateş gücü sağlayan yarı otomatik tabanca.", type: "weapon", attack: 10, defense: 3, price: 3800, icon: "fa-gun" },
-{ id: "w3", tier: "Kademe III", name: "Pompalı Tüfek", desc: "Baskınlarda düşman hattını dağıtan yüksek tahrip güçlü av tüfeği.", type: "weapon", attack: 22, defense: 6, price: 15500, icon: "fa-gun" },
-{ id: "w4", tier: "Kademe IV", name: "Klasik Tommy Gun", desc: "Mafya tarihinin efsanesi. Seri atış hızıyla rakiplere korku salar.", type: "weapon", attack: 45, defense: 12, price: 52000, icon: "fa-crosshairs" },
-{ id: "w5", tier: "Kademe V", name: "Ağır Roketatar (RPG)", desc: "Zırhlı konvoyları bile tek atışta yok eden ağır askeri mühimmat.", type: "weapon", attack: 95, defense: 20, price: 185000, icon: "fa-explosion" },
-{ id: "w6", tier: "Kademe VI", name: "Taktik Keskin Nişancı Sistemi", desc: "Lazer güdümlü, uzun menzilli zırh delici özel kartel cephanesi.", type: "weapon", attack: 195, defense: 45, price: 640000, icon: "fa-bullseye" },
-{ id: "w7", tier: "Kademe VII", name: "Askeri Taarruz Drone Filosu", desc: "Gökyüzünden nokta atışı yapan yüksek teknolojili yeraltı silah ağı.", type: "weapon", attack: 410, defense: 95, price: 2250000, icon: "fa-jet-fighter-up" },
-// Zırhlar
-{ id: "a1", tier: "Kademe I", name: "Kalın Deri Ceket", desc: "Bıçak darbelerine ve hafif sıyrıklara karşı temel sokak koruması.", type: "armor", attack: 1, defense: 4, price: 850, icon: "fa-shirt" },
-{ id: "a2", tier: "Kademe II", name: "Kevlar Çelik Yelek", desc: "Ceket altına giyilebilen, tabanca mermilerini durduran balistik yelek.", type: "armor", attack: 2, defense: 12, price: 4800, icon: "fa-vest" },
-{ id: "a3", tier: "Kademe III", name: "Zırhlı İtalyan Takımı", desc: "Kurşun geçirmez özel dokuma kumaştan dikilmiş şık ve ölümcül takım elbise.", type: "armor", attack: 6, defense: 28, price: 22000, icon: "fa-user-tie" },
-{ id: "a4", tier: "Kademe IV", name: "Ağır Operasyon Zırhı", desc: "Büyük çatışmalar için tam vücut koruması sağlayan ağır taktik zırh.", type: "armor", attack: 12, defense: 65, price: 95000, icon: "fa-shield-halved" },
-{ id: "a5", tier: "Kademe V", name: "Titanyum Eksoskeleton Yelek", desc: "Ağır kalibreli mermileri sektiren karaborsa özel kuvvet zırhı.", type: "armor", attack: 32, defense: 150, price: 390000, icon: "fa-user-shield" },
-{ id: "a6", tier: "Kademe VI", name: "Kartel İmparatorluk Zırh Seti", desc: "Tam kapsamlı balistik kalkan ve zırh paketiyle yenilmez savunma.", type: "armor", attack: 70, defense: 330, price: 1550000, icon: "fa-shield" },
-// Araçlar
-{ id: "v1", tier: "Kademe I", name: "Modifiyeli Eski Sedan", desc: "Olay yerinden hızlı uzaklaşmak için güçlendirilmiş klasik kaçış arabası.", type: "vehicle", attack: 3, defense: 3, price: 1400, icon: "fa-car" },
-{ id: "v2", tier: "Kademe II", name: "Siyah Mafya Kamyoneti", desc: "Tüm ekibi ve ağır silahları taşıyabilen, çarpmalara dayanıklı arazi aracı.", type: "vehicle", attack: 11, defense: 13, price: 6800, icon: "fa-truck-pickup" },
-{ id: "v3", tier: "Kademe III", name: "Kurşun Geçirmez Limuzin", desc: "Çelik plakalarla güçlendirilmiş, ağır ateş altında bile ilerleyen VIP araç.", type: "vehicle", attack: 32, defense: 42, price: 58000, icon: "fa-car-side" },
-{ id: "v4", tier: "Kademe IV", name: "Zırhlı Savaş Konvoyu", desc: "Ağır makineli taretlere sahip, şehir savaşlarında durdurulamayan zırhlı filo.", type: "vehicle", attack: 75, defense: 85, price: 280000, icon: "fa-truck-monster" },
-{ id: "v5", tier: "Kademe V", name: "Silahlı Operasyon Helikopteri", desc: "Hava desteği ve hızlı intikal sağlayan ağır makineli siyah helikopter.", type: "vehicle", attack: 170, defense: 195, price: 980000, icon: "fa-helicopter" },
-{ id: "v6", tier: "Kademe VI", name: "Zırhlı Komuta & Taarruz Filosu", desc: "Kıta çapında operasyon yöneten tam donanımlı yeraltı zırhlı ordusu.", type: "vehicle", attack: 360, defense: 410, price: 3250000, icon: "fa-jet-fighter" }
+// Silahlar (15 Adet)
+{ id: "w1",  tier: "Kademe I",    name: "Sustalı Bıçak",                 desc: "Yakın mesafe sokak kavgaları için hızlı ve gizli başlangıç silahı.", type: "weapon", attack: 4,    defense: 1,   price: 650,      icon: "fa-khanda" },
+{ id: "w2",  tier: "Kademe II",   name: "Çivili Beyzbol Sopası",         desc: "Arka sokak baskınlarında rakibi sindiren ağır yakın dövüş silahı.",  type: "weapon", attack: 8,    defense: 2,   price: 1800,     icon: "fa-hammer" },
+{ id: "w3",  tier: "Kademe III",  name: "9mm Otomatik Tabanca",          desc: "Sokak çatışmalarında güvenilir ateş gücü sağlayan yarı otomatik tabanca.", type: "weapon", attack: 14,   defense: 3,   price: 4500,     icon: "fa-gun" },
+{ id: "w4",  tier: "Kademe IV",   name: "Altıpatlar Magnum (.44)",       desc: "Yüksek durdurucu güce sahip klasik yeraltı tabancası.",              type: "weapon", attack: 22,   defense: 5,   price: 10500,    icon: "fa-gun" },
+{ id: "w5",  tier: "Kademe V",    name: "Kısa Namlu Pompalı Tüfek",      desc: "Baskınlarda düşman hattını dağıtan yüksek tahrip güçlü av tüfeği.",  type: "weapon", attack: 34,   defense: 8,   price: 24000,    icon: "fa-crosshairs" },
+{ id: "w6",  tier: "Kademe VI",   name: "Klasik Tommy Gun",              desc: "Mafya tarihinin efsanesi. Seri atış hızıyla rakiplere korku salar.", type: "weapon", attack: 52,   defense: 12,  price: 52000,    icon: "fa-crosshairs" },
+{ id: "w7",  tier: "Kademe VII",  name: "Susturuculu Uzi MP",            desc: "Gece operasyonları ve hızlı araç içi saldırılar için ideal makineli.", type: "weapon", attack: 78,   defense: 18,  price: 110000,   icon: "fa-gun" },
+{ id: "w8",  tier: "Kademe VIII", name: "AK-47 Taarruz Tüfeği",          desc: "Her koşulda çalışan, sokak savaşlarının vazgeçilmez ağır tüfeği.",   type: "weapon", attack: 115,  defense: 26,  price: 225000,   icon: "fa-person-rifle" },
+{ id: "w9",  tier: "Kademe IX",   name: "Taktik M4 Karabin",             desc: "Lazer nişangahlı ve zırh delici mermili özel kuvvet tüfeği.",        type: "weapon", attack: 165,  defense: 38,  price: 450000,   icon: "fa-bullseye" },
+{ id: "w10", tier: "Kademe X",    name: "Ağır Roketatar (RPG)",          desc: "Zırhlı konvoyları bile tek atışta yok eden ağır askeri mühimmat.",   type: "weapon", attack: 235,  defense: 55,  price: 880000,   icon: "fa-explosion" },
+{ id: "w11", tier: "Kademe XI",   name: "Taktik Keskin Nişancı Sistemi", desc: "Lazer güdümlü, uzun menzilli zırh delici özel kartel cephanesi.",    type: "weapon", attack: 330,  defense: 78,  price: 1680000,  icon: "fa-bullseye" },
+{ id: "w12", tier: "Kademe XII",  name: "Döner Namlulu Minigun",         desc: "Dakikada binlerce mermi kusan durdurulamaz ağır baskın silahı.",     type: "weapon", attack: 460,  defense: 110, price: 3150000,  icon: "fa-burst" },
+{ id: "w13", tier: "Kademe XIII", name: "Termobarik Bomba Fırlatıcı",    desc: "Düşman karargahlarını saniyeler içinde yerle bir eden ağır sistem.", type: "weapon", attack: 630,  defense: 150, price: 5800000,  icon: "fa-bomb" },
+{ id: "w14", tier: "Kademe XIV",  name: "Askeri Taarruz Drone Filosu",   desc: "Gökyüzünden nokta atışı yapan yüksek teknolojili yeraltı silah ağı.", type: "weapon", attack: 850,  defense: 205, price: 10500000, icon: "fa-jet-fighter-up" },
+{ id: "w15", tier: "Kademe XV",   name: "Yörünge Güdümlü Kartel Füzesi", desc: "Uluslararası sendikaların en üst düzey yıkıcı gizli silah sistemi.", type: "weapon", attack: 1140, defense: 275, price: 18500000, icon: "fa-rocket" },
+// Zırhlar (15 Adet)
+{ id: "a1",  tier: "Kademe I",    name: "Kalın Deri Ceket",              desc: "Bıçak darbelerine ve hafif sıyrıklara karşı temel sokak koruması.",  type: "armor",  attack: 1,    defense: 4,    price: 750,      icon: "fa-shirt" },
+{ id: "a2",  tier: "Kademe II",   name: "Çelik Takviyeli Trençkot",      desc: "Astarına metal şeritler dikilmiş şık ve dayanıklı mafya paltosu.",   type: "armor",  attack: 2,    defense: 8,    price: 2100,     icon: "fa-shirt" },
+{ id: "a3",  tier: "Kademe III",  name: "Kevlar Çelik Yelek",            desc: "Ceket altına giyilebilen, tabanca mermilerini durduran balistik yelek.", type: "armor", attack: 3,   defense: 14,   price: 5200,     icon: "fa-vest" },
+{ id: "a4",  tier: "Kademe IV",   name: "Taktik Polis Yeleği",           desc: "Emniyet deposundan sızdırılmış, omuz ve göğüs korumalı yelek.",      type: "armor",  attack: 5,    defense: 23,   price: 12000,    icon: "fa-vest-patches" },
+{ id: "a5",  tier: "Kademe V",    name: "Zırhlı İtalyan Takımı",         desc: "Kurşun geçirmez özel dokuma kumaştan dikilmiş ölümcül takım elbise.", type: "armor", attack: 8,    defense: 36,   price: 27500,    icon: "fa-user-tie" },
+{ id: "a6",  tier: "Kademe VI",   name: "Seramik Plakalı Balistik Set",  desc: "Yüksek kalibreli tüfek mermilerini emen seramik zırh plakaları.",    type: "armor",  attack: 12,   defense: 55,   price: 60000,    icon: "fa-shield-halved" },
+{ id: "a7",  tier: "Kademe VII",  name: "SWAT Baskın Kalkanı & Zırhı",   desc: "Yakın çatışmalarda tüm ekibe siper olan ağır balistik kalkan seti.", type: "armor",  attack: 18,   defense: 82,   price: 125000,   icon: "fa-shield-halved" },
+{ id: "a8",  tier: "Kademe VIII", name: "Ağır Operasyon Zırhı",          desc: "Büyük çatışmalar için tam vücut koruması sağlayan ağır taktik zırh.", type: "armor", attack: 26,   defense: 120,  price: 255000,   icon: "fa-user-shield" },
+{ id: "a9",  tier: "Kademe IX",   name: "Karbon Fiber Komando Zırhı",    desc: "Hem hafif hem kurşun geçirmez, hareket kabiliyeti yüksek elit zırh.", type: "armor",  attack: 38,   defense: 172,  price: 510000,   icon: "fa-user-shield" },
+{ id: "a10", tier: "Kademe X",    name: "Patlayıcı İmha Zırh Takımı",    desc: "Şarapnel ve el bombalarına karşı üst düzey dirençli zırhlı tulum.",  type: "armor",  attack: 54,   defense: 245,  price: 990000,   icon: "fa-helmet-safety" },
+{ id: "a11", tier: "Kademe XI",   name: "Titanyum Eksoskeleton Yelek",   desc: "Ağır kalibreli mermileri sektiren karaborsa özel kuvvet zırhı.",     type: "armor",  attack: 76,   defense: 345,  price: 1900000,  icon: "fa-shield" },
+{ id: "a12", tier: "Kademe XII",  name: "Grafen Nano-Dokuma Zırh",       desc: "Laboratuvarda geliştirilmiş ultra yoğun darbe emici nano zırh.",     type: "armor",  attack: 108,  defense: 480,  price: 3550000,  icon: "fa-shield-virus" },
+{ id: "a13", tier: "Kademe XIII", name: "Juggernaut Ağır Muharebe Seti", desc: "Yürüyen kale etkisi yaratan tam zırhlı ağır saldırı ve savunma seti.", type: "armor", attack: 150,  defense: 660,  price: 6500000,  icon: "fa-shield" },
+{ id: "a14", tier: "Kademe XIV",  name: "Kartel İmparatorluk Zırh Seti", desc: "Tam kapsamlı balistik kalkan ve zırh paketiyle yenilmez savunma.",   type: "armor",  attack: 205,  defense: 890,  price: 11800000, icon: "fa-crown" },
+{ id: "a15", tier: "Kademe XV",   name: "Aegis Stratejik Savunma Zırhı", desc: "Elektromanyetik destekli, devlet ordularında bile bulunmayan zırh.", type: "armor",  attack: 275,  defense: 1190, price: 20500000, icon: "fa-shield-halved" },
+// Araçlar (15 Adet)
+{ id: "v1",  tier: "Kademe I",    name: "Modifiyeli Eski Sedan",         desc: "Olay yerinden hızlı uzaklaşmak için güçlendirilmiş kaçış arabası.",  type: "vehicle", attack: 3,    defense: 3,    price: 1100,     icon: "fa-car" },
+{ id: "v2",  tier: "Kademe II",   name: "Kaçak Yarış Motosikleti",       desc: "Dar ara sokaklarda polis takibinden sıyrılan çevik sokak motoru.",   type: "vehicle", attack: 6,    defense: 7,    price: 3000,     icon: "fa-motorcycle" },
+{ id: "v3",  tier: "Kademe III",  name: "Siyah Mafya Kamyoneti",         desc: "Tüm ekibi ve ağır silahları taşıyabilen, çarpmalara dayanıklı araç.", type: "vehicle", attack: 11,   defense: 13,   price: 7500,     icon: "fa-truck-pickup" },
+{ id: "v4",  tier: "Kademe IV",   name: "Klasik Amerikan Muscle Car",    desc: "V8 motoruyla takipçilerini toz içinde bırakan çelik tamponlu araç.", type: "vehicle", attack: 18,   defense: 21,   price: 17500,    icon: "fa-car-side" },
+{ id: "v5",  tier: "Kademe V",    name: "Zırhlı VIP SUV",                desc: "Kurşun geçirmez camlı, yüksek torklu şehir içi koruma cipi.",        type: "vehicle", attack: 28,   defense: 33,   price: 40000,    icon: "fa-car-side" },
+{ id: "v6",  tier: "Kademe VI",   name: "Kurşun Geçirmez Limuzin",       desc: "Çelik plakalarla güçlendirilmiş, ağır ateş altında ilerleyen VIP araç.", type: "vehicle", attack: 43, defense: 50,   price: 88000,    icon: "fa-car-side" },
+{ id: "v7",  tier: "Kademe VII",  name: "Çalıntı Banka Zırhlısı",        desc: "Çift katmanlı çelik gövdesiyle barikatları aşan nakil aracı.",       type: "vehicle", attack: 65,   defense: 76,   price: 185000,   icon: "fa-truck-fast" },
+{ id: "v8",  tier: "Kademe VIII", name: "Modifiyeli Zırhlı Spor Coupe",  desc: "Hem süper hız hem balistik koruma sunan özel kaçakçı aracı.",        type: "vehicle", attack: 96,   defense: 112,  price: 375000,   icon: "fa-gauge-high" },
+{ id: "v9",  tier: "Kademe IX",   name: "Ağır Zırhlı Savaş Konvoyu",     desc: "Makineli taretlere sahip, şehir savaşlarında durdurulamayan filo.",  type: "vehicle", attack: 140,  defense: 162,  price: 740000,   icon: "fa-truck-monster" },
+{ id: "v10", tier: "Kademe X",    name: "Taktik Personel Taşıyıcı (APC)", desc: "Mayına ve ağır silahlara dayanıklı askeri sınıf zırhlı araç.",      type: "vehicle", attack: 200,  defense: 232,  price: 1450000,  icon: "fa-truck-monster" },
+{ id: "v11", tier: "Kademe XI",   name: "Silahlı Hücumbot Filosu",       desc: "Liman ve açık deniz operasyonlarında üstünlük kuran hızlı tekneler.", type: "vehicle", attack: 285,  defense: 330,  price: 2750000,  icon: "fa-ship" },
+{ id: "v12", tier: "Kademe XII",  name: "Silahlı Operasyon Helikopteri", desc: "Hava desteği ve hızlı intikal sağlayan ağır makineli helikopter.",   type: "vehicle", attack: 400,  defense: 460,  price: 5200000,  icon: "fa-helicopter" },
+{ id: "v13", tier: "Kademe XIII", name: "Zırhlı Muharebe Tankı",         desc: "Karaborsadan temin edilmiş, rakip kalelerini dümdüz eden dev tank.", type: "vehicle", attack: 550,  defense: 635,  price: 9500000,  icon: "fa-shield-halved" },
+{ id: "v14", tier: "Kademe XIV",  name: "Zırhlı Komuta & Taarruz Filosu", desc: "Kıta çapında operasyon yöneten tam donanımlı yeraltı ordusu.",      type: "vehicle", attack: 750,  defense: 865,  price: 17200000, icon: "fa-jet-fighter" },
+{ id: "v15", tier: "Kademe XV",   name: "Hayalet Kartel Hava Filosu",    desc: "Radara yakalanmayan ağır silahlı jet ve taarruz filosu.",            type: "vehicle", attack: 1010, defense: 1165, price: 30000000, icon: "fa-jet-fighter-up" }
 ];
 const PROPERTIES_DATA = [
 { id: "p1", district: "Eski Rıhtım", category: "Araç & Lojistik", name: "Kaçak Oto Tamirhanesi", desc: "Çalıntı araçların şasi numaralarını siler, sahte plaka basar ve karaborsaya sürer.", basePrice: 3500, income: 45, icon: "fa-wrench" },
@@ -1870,11 +1896,16 @@ const PROPERTIES_DATA = [
 { id: "p10", district: "Küresel Hat", category: "Uluslararası Finans", name: "Offshore Yatırım & Finans Holdingi", desc: "Kıtalararası paravan fonlar ve kredi ağları üzerinden tüm yeraltı ekonomisinden pay alır.", basePrice: 2150000, income: 34000, icon: "fa-globe" }
 ];
 const FACILITIES_DATA = [
-{ id: "f1", name: "Terk Edilmiş Bodrum Serası", desc: "Yapay ışıklandırmalı gizli botanik yetiştirme alanı.", reqLvl: 2, buildCost: 9500, baseIncome: 110, baseUnits: 8, unitName: "Paket Botanik", unitValue: 18, icon: "fa-seedling", tag: "Temel Üretim" },
-{ id: "f2", name: "Karavan Kimya Laboratuvarı", desc: "Şehir dışında iz sürmesi imkansız mobil sentez ünitesi.", reqLvl: 5, buildCost: 42000, baseIncome: 520, baseUnits: 14, unitName: "Kutu Kristal", unitValue: 45, icon: "fa-flask", tag: "Kimyasal Sentez" },
-{ id: "f3", name: "Yeraltı Sığınak Rafinerisi", desc: "Eski metro tünellerine gizlenmiş yüksek kapasiteli arıtma tesisi.", reqLvl: 9, buildCost: 165000, baseIncome: 2200, baseUnits: 22, unitName: "Şişe Saf Ekstrakt", unitValue: 110, icon: "fa-biohazard", tag: "Endüstriyel" },
-{ id: "f4", name: "Paravan İlaç Fabrikası", desc: "Yasal ruhsat arkasına gizlenmiş tam otomatik dağıtım kompleksi.", reqLvl: 15, buildCost: 620000, baseIncome: 8800, baseUnits: 35, unitName: "Koli Özel Formül", unitValue: 280, icon: "fa-industry", tag: "Kartel Ağı" },
-{ id: "f5", name: "Kıtalararası Kartel Kompleksi", desc: "Özel pisti ve denizaltı iskelesi bulunan devasa üretim üssü.", reqLvl: 22, buildCost: 2200000, baseIncome: 32000, baseUnits: 55, unitName: "Sandık Kartel Malı", unitValue: 640, icon: "fa-radiation", tag: "Küresel İmparatorluk" }
+{ id: "f1",  name: "Terk Edilmiş Bodrum Serası",     desc: "Yapay ışıklandırmalı gizli botanik yetiştirme alanı.",                          reqLvl: 2,  buildCost: 9500,    baseIncome: 110,   baseUnits: 8,  unitName: "Paket Botanik",          unitValue: 18,   icon: "fa-seedling",    tag: "Temel Üretim" },
+{ id: "f6",  name: "Eski Liman Kaçak Damıtımevi",    desc: "Bandrolsüz lüks içkiler ve yasaklı karışımlar üreten gizli mahzen.",            reqLvl: 3,  buildCost: 21000,   baseIncome: 255,   baseUnits: 11, unitName: "Kasa Kaçak İçki",        unitValue: 28,   icon: "fa-wine-bottle", tag: "Kaçak Damıtım" },
+{ id: "f2",  name: "Karavan Kimya Laboratuvarı",     desc: "Şehir dışında iz sürmesi imkansız mobil sentez ünitesi.",                       reqLvl: 5,  buildCost: 42000,   baseIncome: 520,   baseUnits: 14, unitName: "Kutu Kristal",           unitValue: 45,   icon: "fa-flask",       tag: "Kimyasal Sentez" },
+{ id: "f7",  name: "Gizli Puro & Tütün Atölyesi",    desc: "Gümrükten kaçırılan yapraklarla özel seri VIP puro sarım tesisi.",              reqLvl: 7,  buildCost: 88000,   baseIncome: 1120,  baseUnits: 18, unitName: "Kutu El Yapımı Puro",    unitValue: 72,   icon: "fa-smoking",     tag: "Lüks Tütün" },
+{ id: "f3",  name: "Yeraltı Sığınak Rafinerisi",     desc: "Eski metro tünellerine gizlenmiş yüksek kapasiteli arıtma tesisi.",             reqLvl: 9,  buildCost: 165000,  baseIncome: 2200,  baseUnits: 22, unitName: "Şişe Saf Ekstrakt",      unitValue: 110,  icon: "fa-biohazard",   tag: "Endüstriyel" },
+{ id: "f8",  name: "Sahte Banknot & Evrak Matbaası", desc: "Merkez bankası kağıdına en yakın kalitede sahte döviz ve pasaport basar.",      reqLvl: 12, buildCost: 330000,  baseIncome: 4550,  baseUnits: 28, unitName: "Deste Sahte Döviz",      unitValue: 175,  icon: "fa-print",       tag: "Kalpazanlık" },
+{ id: "f4",  name: "Paravan İlaç Fabrikası",         desc: "Yasal ruhsat arkasına gizlenmiş tam otomatik dağıtım kompleksi.",               reqLvl: 15, buildCost: 620000,  baseIncome: 8800,  baseUnits: 35, unitName: "Koli Özel Formül",       unitValue: 280,  icon: "fa-industry",    tag: "Kartel Ağı" },
+{ id: "f9",  name: "Yeraltı Biyoteknoloji Merkezi",  desc: "Yüksek saflıkta sentetik bileşikler üreten tam otomasyonlu gizli tesis.",       reqLvl: 18, buildCost: 1250000, baseIncome: 18200, baseUnits: 44, unitName: "Kapsül Saf Serum",       unitValue: 440,  icon: "fa-dna",         tag: "İleri Teknoloji" },
+{ id: "f5",  name: "Kıtalararası Kartel Kompleksi",  desc: "Özel pisti ve denizaltı iskelesi bulunan devasa üretim üssü.",                  reqLvl: 22, buildCost: 2200000, baseIncome: 32000, baseUnits: 55, unitName: "Sandık Kartel Malı",     unitValue: 640,  icon: "fa-radiation",   tag: "Küresel İmparatorluk" },
+{ id: "f10", name: "Açık Deniz Yüzer Üretim Gemisi", desc: "Uluslararası sularda hiçbir ülkenin yargısına tabi olmayan dev üretim gemisi.", reqLvl: 27, buildCost: 5400000, baseIncome: 82000, baseUnits: 75, unitName: "Konteyner Okyanus Yükü", unitValue: 1180, icon: "fa-ship",        tag: "Dokunulmaz Filo" }
 ];
 const CLUB_TIERS = [
 { level: 1, name: "Arka Sokak Barı (Club Noir)", buyCost: 38000, drinkDiscount: 0.15, priceBonus: 1.00, maxStorage: 300, desc: "Mekan senin! İçkilerde %15 indirim ve VIP locada mal satışı açılır." },
@@ -1883,7 +1914,7 @@ const CLUB_TIERS = [
 { level: 4, name: "İmparatorluk Gökdelen Kulübü", buyCost: 2650000, drinkDiscount: 0.45, priceBonus: 1.80, maxStorage: 7500, desc: "Sınırsız VIP talep! Satış fiyatları %80 artar, içkiler %45 indirimli." }
 ];
 const HQ_BUILDINGS_DATA = [
-{ id: "b_command", name: "Komuta Merkezi", desc: "Karargahın kalbi. Yükselttikçe maksimum Tesis Limitini +1 ve Gece Kulübü VIP Depo sınırını +150 birim artırır!", baseCost: 45000, costMult: 2.35, maxLvl: 5, icon: "fa-chess-rook", effectText: "Her seviye +1 Tesis Slotu, +1 Soyguncu Slotu & +150 Kulüp Deposu" },
+{ id: "b_command", name: "Komuta Merkezi", desc: "Karargahın kalbi. Yükselttikçe maksimum Tesis Limitini +1 ve Gece Kulübü VIP Depo sınırını +150 birim artırır!", baseCost: 45000, costMult: 2.05, maxLvl: 8, icon: "fa-chess-rook", effectText: "Her seviye +1 Tesis Slotu, +1 Soyguncu Slotu & +150 Kulüp Deposu" },
 { id: "b_heist_room", name: "Soygun Planlama Odası", desc: "Kasa krokileri ve kaçış rotaları burada hazırlanır. İşe aldığın soyguncuların getirdiği ganimet miktarını artırır.", baseCost: 32000, costMult: 1.95, maxLvl: 10, icon: "fa-map-location-dot", effectText: "Her seviye otomatik soygun gelirini +%15 & +50 Kulüp Deposu" },
 { id: "b_armory", name: "Yeraltı Taktik Cephaneliği", desc: "Karargah savunmasını ve ekibin ateş gücünü yükseltir. Çetene kalıcı Saldırı & Savunma bonusu kazandırır.", baseCost: 38000, costMult: 2.0, maxLvl: 10, icon: "fa-shield-virus", effectText: "Her seviye +10 Saldırı/Savunma & +50 Kulüp Deposu" },
 { id: "b_logistics", name: "Kara Lojistik & Dağıtım Üssü", desc: "Tesislerden kulübe giden sevkiyat ağını büyütür. Gece Kulübü VIP Depo sınırını +250 birim ve tesis üretimini +%12 artırır.", baseCost: 55000, costMult: 2.1, maxLvl: 8, icon: "fa-truck-fast", effectText: "Her seviye +250 Kulüp Depo Kapasitesi & +%12 Tesis Üretimi" }
@@ -2397,7 +2428,7 @@ const baseRaw = heat * (18 + gameState.level * 14);
 const wealthScale = (heat / 100) * (gameState.cash * 0.035 + calculateMinuteIncome() * 0.6);
 return Math.max(50, Math.floor((baseRaw + wealthScale) * (1 - cb.bribeDiscount)));
 }
-function addWantedHeat(amount) {
+function addWantedHeat(amount, silent = false) {
 const oldStars = getWantedStars();
 gameState.wantedHeat = Math.min(100, (gameState.wantedHeat || 0) + amount);
 const newStars = getWantedStars();
@@ -2408,6 +2439,7 @@ const fine = Math.floor(gameState.cash * fineRate);
 if (fine > 0) {
 gameState.cash = Math.max(0, gameState.cash - fine);
 gameState.wantedHeat = Math.max(20, gameState.wantedHeat - 25);
+if (!silent) {
 SoundFX.playSiren();
 addLog(`POLİS BASKINI! Aranma seviyen ${newStars} yıldıza çıkınca polis üstündeki ${formatMoney(fine)} nakde el koydu!`, "danger");
 showBanner(
@@ -2416,9 +2448,12 @@ showBanner(
 "danger"
 );
 }
-} else if (newStars > oldStars && newStars >= 3) {
+return fine;
+}
+} else if (!silent && newStars > oldStars && newStars >= 3) {
 addLog(`Aranma seviyen ${newStars} yıldıza yükseldi! Dikkatli ol.`, "danger");
 }
+return 0;
 }
 function bribePolice() {
 const heat = gameState.wantedHeat || 0;
@@ -3552,6 +3587,220 @@ addWantedHeat(heatGain);
 saveGame();
 updateUI();
 }, 1500);
+}
+function doJobBulk(jobId) {
+if (isJobAnimating) return;
+const job = JOBS_DATA.find(j => j.id === jobId);
+if (!job) return;
+const mObj = getJobMasteryObj(job.id);
+const isMasteryMode = mObj.tier < 3;
+const targetTier = mObj.tier + 1;
+const calcReqEnergy = (tier) => Math.max(1, Math.round(job.energy * (tier === 0 ? 1 : tier === 1 ? 1.25 : 1.5)));
+const firstReqEnergy = calcReqEnergy(mObj.tier);
+if (gameState.energy < firstReqEnergy) {
+showBanner("Yetersiz Enerji!", `Bu operasyon için en az <strong>${firstReqEnergy} Enerji</strong> gerekiyor.`, "danger");
+return;
+}
+isJobAnimating = true;
+const startLevel = gameState.level;
+const startTier = mObj.tier;
+let attempts = 0;
+let successCount = 0;
+let failCount = 0;
+let totalEnergySpent = 0;
+let totalCash = 0;
+let totalXp = 0;
+let totalHpLoss = 0;
+let totalMasteryXp = 0;
+let masteryBonusCash = 0;
+let masterySpGained = 0;
+let completedTierName = "";
+let raidCount = 0;
+let totalRaidFine = 0;
+let triggeredNoirEvent = false;
+const droppedItems = {};
+const MAX_BATCH = 500;
+while (attempts < MAX_BATCH) {
+if (isMasteryMode && mObj.tier >= targetTier) break;
+const reqEnergy = calcReqEnergy(mObj.tier);
+if (gameState.energy < reqEnergy) break;
+attempts++;
+gameState.energy -= reqEnergy;
+totalEnergySpent += reqEnergy;
+if (!gameState.stats) gameState.stats = { totalCashEarned: 0, totalEnergySpent: 0, lootDrops: 0 };
+gameState.stats.totalEnergySpent = (gameState.stats.totalEnergySpent || 0) + reqEnergy;
+const pb = getPassiveBonuses();
+const cb = getCouncilBonuses();
+const mMeta = MASTERY_LEVELS[Math.min(3, mObj.tier)];
+const chanceInfo = calculateJobSuccessChance(job, mObj.tier);
+const isSuccess = (Math.random() * 100) < chanceInfo.pct;
+const heatGain = Math.max(4, Math.floor(4 + job.tier * 2));
+if (!isSuccess) {
+failCount++;
+const rawHpLoss = Math.max(3, Math.floor(5 + job.tier * 2 + Math.random() * 6));
+const hpLoss = Math.min(Math.max(0, gameState.health - 1), Math.max(2, Math.floor(rawHpLoss * (1 - cb.damageReduction))));
+const failXp = Math.max(1, Math.floor(job.xp * 0.15));
+if (hpLoss > 0) {
+gameState.health = Math.max(1, gameState.health - hpLoss);
+totalHpLoss += hpLoss;
+}
+gainXp(failXp);
+totalXp += failXp;
+const fine = addWantedHeat(Math.floor(heatGain * 1.4), true);
+if (fine > 0) { raidCount++; totalRaidFine += fine; }
+} else {
+successCount++;
+gameState.jobsDone += 1;
+const scaledMin = Math.floor(job.cashMin * mMeta.mult * pb.heistCashMult);
+const scaledMax = Math.floor(job.cashMax * mMeta.mult * pb.heistCashMult);
+const cashEarned = Math.floor(scaledMin + Math.random() * (scaledMax - scaledMin + 1));
+const xpEarned = Math.floor(job.xp * mMeta.mult * pb.heistXpMult);
+gameState.cash += cashEarned;
+recordCashEarned(cashEarned);
+totalCash += cashEarned;
+const extraStep = Math.random() < pb.masterySpeedBonus ? 1 : 0;
+const gainedMasteryXp = 1 + extraStep;
+mObj.xp = (mObj.xp || 0) + gainedMasteryXp;
+totalMasteryXp += gainedMasteryXp;
+const effectiveDropChance = job.dropItem ? (job.dropChance + pb.dropChanceAdd) : 0;
+if (job.dropItem && Math.random() < effectiveDropChance) {
+const item = ITEMS_DATA.find(i => i.id === job.dropItem);
+if (item) {
+gameState.inventory[item.id] = (gameState.inventory[item.id] || 0) + 1;
+gameState.stats.lootDrops = (gameState.stats.lootDrops || 0) + 1;
+droppedItems[item.name] = (droppedItems[item.name] || 0) + 1;
+}
+}
+if (mObj.tier < 3) {
+mObj.count += gainedMasteryXp;
+if (mObj.count >= job.masterySteps) {
+mObj.tier += 1;
+mObj.count = 0;
+const bonusCash = scaledMax * 3;
+gameState.cash += bonusCash;
+recordCashEarned(bonusCash);
+gameState.skillPoints += 1;
+masteryBonusCash += bonusCash;
+masterySpGained += 1;
+completedTierName = MASTERY_LEVELS[Math.min(3, mObj.tier)].name;
+}
+}
+gainXp(xpEarned);
+totalXp += xpEarned;
+trackContractProgress("jobs", 1);
+trackContractProgress("cash", cashEarned);
+if (incrementEventCounter()) triggeredNoirEvent = true;
+const fine = addWantedHeat(heatGain, true);
+if (fine > 0) { raidCount++; totalRaidFine += fine; }
+}
+}
+if (gameState.level > startLevel) {
+document.getElementById("modal-levelup").classList.add("hidden");
+pendingLevelUpModal = true;
+}
+if (triggeredNoirEvent) pendingNoirEvent = true;
+const modal = document.getElementById("modal-job-anim");
+const card = document.getElementById("job-anim-card");
+const barWrap = document.getElementById("job-anim-bar-wrap");
+const rewardsBox = document.getElementById("job-anim-rewards");
+const rewardsListEl = document.getElementById("job-anim-rewards-list");
+const tagEl = document.getElementById("job-anim-tag");
+const tierCompleted = isMasteryMode && mObj.tier > startTier;
+const modeLabel = isMasteryMode ? "Kademe Operasyonu" : "Tam Enerji Operasyonu";
+const lootEntries = Object.entries(droppedItems);
+let rewardRows = `
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
+<span class="text-zinc-400">Toplam Deneme</span>
+<span class="font-extrabold text-white">${attempts} Kez (<span class="text-emerald-400">${successCount} Başarılı</span> / <span class="text-crimson-400">${failCount} Başarısız</span>)</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
+<span class="text-zinc-400">Toplam Kazanılan Nakit</span>
+<span class="font-extrabold text-emerald-400 text-sm">+${formatMoney(totalCash + masteryBonusCash)}</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
+<span class="text-zinc-400">Toplam Saygınlık (XP)</span>
+<span class="font-extrabold text-sky-400 text-sm">+${totalXp.toLocaleString()} XP</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
+<span class="text-zinc-400">Harcanan Enerji / Kazanılan UP</span>
+<span class="font-extrabold text-amber-400">-${totalEnergySpent} Enerji • <span class="text-purple-300">+${totalMasteryXp} UP</span></span>
+</div>
+`;
+if (totalHpLoss > 0) {
+rewardRows += `
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
+<span class="text-zinc-400">Alınan Toplam Hasar</span>
+<span class="font-extrabold text-crimson-400">-${totalHpLoss} HP</span>
+</div>
+`;
+}
+if (raidCount > 0) {
+rewardRows += `
+<div class="flex items-center justify-between py-1 border-b border-noir-800/80 text-crimson-300">
+<span><i class="fa-solid fa-handcuffs mr-1"></i>Polis Baskını (${raidCount}x)</span>
+<span class="font-extrabold">-${formatMoney(totalRaidFine)} Ceza</span>
+</div>
+`;
+}
+if (lootEntries.length > 0) {
+const lootStr = lootEntries.map(([name, cnt]) => `${cnt}x ${name}`).join(", ");
+rewardRows += `
+<div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-purple-950/50 border border-purple-700/50 mt-1">
+<span class="text-purple-200 font-bold"><i class="fa-solid fa-gift text-purple-400 mr-1"></i>Ganimetler</span>
+<span class="font-extrabold text-purple-300 text-right">${lootStr}</span>
+</div>
+`;
+}
+if (tierCompleted) {
+rewardRows += `
+<div class="p-2 rounded-lg bg-amber-950/50 border border-gold-500/50 text-gold-300 font-bold text-center mt-1">
+<i class="fa-solid fa-medal text-gold-400 mr-1"></i> ${completedTierName} Tamamlandı! (+${formatMoney(masteryBonusCash)} & +${masterySpGained} YP)
+</div>
+`;
+}
+if (gameState.level > startLevel) {
+rewardRows += `
+<div class="p-2 rounded-lg bg-gold-500/20 border border-gold-400/60 text-gold-300 font-extrabold text-center mt-1">
+<i class="fa-solid fa-crown text-gold-400 mr-1"></i> SEVİYE ATLADIN! (Sv.${startLevel} → Sv.${gameState.level})
+</div>
+`;
+}
+tagEl.className = successCount > 0 ? "text-emerald-400" : "text-crimson-400";
+tagEl.innerHTML = `<i class="fa-solid fa-forward-fast mr-1"></i> ${modeLabel} Özeti`;
+document.getElementById("job-anim-title").textContent = job.name;
+document.getElementById("job-anim-energy").textContent = `-${totalEnergySpent} Enerji`;
+document.getElementById("job-anim-status").textContent = tierCompleted
+? `Tebrikler! ${completedTierName} seviyesine ulaşıldı.`
+: (isMasteryMode
+? `Enerjin tükendi (Mevcut Kademe: ${mObj.count} / ${job.masterySteps}).`
+: "Mevcut enerjin bitene kadar tüm operasyonlar tamamlandı.");
+document.getElementById("job-anim-stage").innerHTML = `
+<div class="flex flex-col items-center justify-center gap-2">
+<div class="w-14 h-14 rounded-full ${successCount > 0 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-400' : 'bg-crimson-500/20 border-crimson-500/60 text-crimson-400'} border flex items-center justify-center text-2xl shadow-lg">
+<i class="fa-solid ${tierCompleted ? 'fa-medal text-gold-400' : successCount > 0 ? 'fa-sack-dollar' : 'fa-triangle-exclamation'}"></i>
+</div>
+<span class="text-xs font-bold ${successCount > 0 ? 'text-emerald-300' : 'text-crimson-300'} uppercase tracking-wide">
+${attempts} Operasyon Tamamlandı
+</span>
+</div>
+`;
+card.className = `glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 ${tierCompleted ? 'border-gold-400/80' : successCount > 0 ? 'border-emerald-500/70' : 'border-crimson-600/70'} shadow-2xl relative overflow-hidden`;
+rewardsListEl.className = `bg-noir-950/95 border ${successCount > 0 ? 'border-emerald-700/50' : 'border-crimson-700/60'} rounded-xl p-3.5 space-y-2 text-xs`;
+rewardsListEl.innerHTML = rewardRows;
+barWrap.classList.add("hidden");
+rewardsBox.classList.remove("hidden");
+modal.classList.remove("hidden");
+if (raidCount > 0) SoundFX.playSiren();
+else if (successCount > 0) SoundFX.playCash();
+else SoundFX.playFail();
+addLog(`Toplu operasyon (${job.name}): ${successCount}/${attempts} başarılı, +${formatMoney(totalCash + masteryBonusCash)}, +${totalXp} XP.`, successCount > 0 ? "success" : "danger");
+showBanner(
+`${modeLabel}: ${job.name}`,
+`<strong>${successCount}/${attempts}</strong> başarılı | Kazanç: <strong class="text-emerald-400">+${formatMoney(totalCash + masteryBonusCash)}</strong> | <strong class="text-sky-400">+${totalXp} XP</strong>${tierCompleted ? ` | <strong class="text-gold-400">${completedTierName} Açıldı!</strong>` : ""}`,
+successCount > 0 ? "success" : "danger"
+);
+saveGame();
+updateUI();
 }
 function generateRivals() {
 const myStats = calculateTotalStats();
@@ -4878,9 +5127,15 @@ ${chanceInfo.masteryXp} UP (+%${chanceInfo.masteryBonusPct})
 ${lootBadge}
 </div>
 </div>
-<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow transition-all flex items-center justify-center gap-1.5">
 <i class="fa-solid fa-play"></i> İşi Yap (%${chanceInfo.pct} Şans)
-</button>                 </div>
+</button>
+<button onclick="doJobBulk('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl ${mObj.tier >= 3 ? 'bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-white' : 'bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 text-noir-950'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5" title="${mObj.tier >= 3 ? 'Mevcut enerjin bitene kadar bu işi otomatik tekrarlar' : 'Mevcut ustalık kademesi tamamlanana veya enerjin bitene kadar otomatik tekrarlar'}">
+<i class="fa-solid ${mObj.tier >= 3 ? 'fa-bolt' : 'fa-forward-fast'}"></i> ${mObj.tier >= 3 ? 'Enerjin Bitene Kadar Yap' : 'Kademe Tamamlanana Kadar Yap'}
+</button>
+</div>
+</div>
 `;
 }).join("");
 }
@@ -5676,7 +5931,7 @@ mainContent.innerHTML = `
 <i class="fa-solid fa-flask-vial"></i>
 </div>
 <h3 class="font-bold text-sm text-white">Ekstra Tesis Kapasitesi</h3>
-<p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 5 tesisin tamamını aynı anda çalıştır!</p>
+<p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 10 tesisin tamamını aynı anda çalıştır!</p>
 </div>
 <div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
 <div class="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
