@@ -995,6 +995,7 @@ updateUI();
 }
 function gainXp(amount) {
 gameState.xp += amount;
+spawnFloatingText("hud-xp", `+${amount} XP`, "text-sky-400");
 let leveledUp = false;
 while (gameState.xp >= getMaxXp(gameState.level)) {
 gameState.xp -= getMaxXp(gameState.level);
@@ -1333,6 +1334,7 @@ const scaledMax = Math.floor(job.cashMax * mMeta.mult * pb.heistCashMult);
 const cashEarned = Math.floor(scaledMin + Math.random() * (scaledMax - scaledMin + 1));
 const xpEarned = Math.floor(job.xp * mMeta.mult * pb.heistXpMult);
 gameState.cash += cashEarned;
+spawnFloatingText("hud-cash", `+${formatMoney(cashEarned)}`, "text-emerald-400");
 recordCashEarned(cashEarned);
 const extraStep = Math.random() < pb.masterySpeedBonus ? 1 : 0;
 const gainedMasteryXp = 1 + extraStep;
@@ -1732,7 +1734,6 @@ spawnFloatingText("hud-cash", `+${formatMoney(stolenCash)}`, "text-emerald-400")
 spawnFloatingText("hud-health", `-${hpLost} HP`, "text-crimson-400");
 recordCashEarned(stolenCash);
 gameState.health = Math.max(1, gameState.health - hpLost);
-spawnFloatingText("hud-health", `-${hpLost} HP`, "text-crimson-400");
 gameState.wins += 1;
 rival.cash = Math.max(100, rival.cash - stolenCash);
 SoundFX.playGun();
@@ -1854,6 +1855,7 @@ function collectIncome() {
 if (gameState.vaultCash <= 0) return;
 const amount = gameState.vaultCash;
 gameState.cash += amount;
+spawnFloatingText("hud-cash", `+${formatMoney(amount)}`, "text-emerald-400");
 recordCashEarned(amount);
 trackContractProgress("cash", amount);
 SoundFX.playCash();
@@ -2450,6 +2452,8 @@ if (changed) {
 }
 
 function updateBackgroundCountersOnly() {
+const screenGlow = document.getElementById("wanted-screen-glow");
+if (screenGlow) screenGlow.classList.toggle("wanted-glow-active", getWantedStars() >= 4);
   const effMaxE = getEffectiveMaxEnergy();
   const effMaxS = getEffectiveMaxStamina();
   document.getElementById("hud-energy").textContent = gameState.energy;
@@ -3849,6 +3853,7 @@ pCont.classList.add("hidden");
 updateUI();
 }
 function renderProperties() {
+const minIncome = calculateMinuteIncome();
 const pb = getPassiveBonuses();
 let propOnly = 0;
 for (const p of PROPERTIES_DATA) propOnly += (gameState.properties[p.id] || 0) * getPropertyUnitIncome(p);
@@ -3893,7 +3898,6 @@ if (breakdownBox) {
     </div>
   `;
 }
-const minIncome = calculateMinuteIncome();
 document.getElementById("prop-income-rate").textContent = `${formatMoney(minIncome)} / dk`;
 document.getElementById("prop-vault-amount").textContent = formatMoney(gameState.vaultCash);
 document.getElementById("btn-collect-val").textContent = formatMoney(gameState.vaultCash);
