@@ -47,96 +47,18 @@ tailwind.config = {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased">
-<!-- ARKA PLAN: NOIR MAFYA METROPOL SİLÜETİ & ATMOSFER -->
-<div id="noir-backdrop" aria-hidden="true">
-<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" class="w-full h-full opacity-55">
-<defs>
-<linearGradient id="skyGlow" x1="50%" y1="0%" x2="50%" y2="100%">
-<stop offset="0%" stop-color="#dc2626" stop-opacity="0.16"/>
-<stop offset="45%" stop-color="#facc15" stop-opacity="0.06"/>
-<stop offset="100%" stop-color="#09090b" stop-opacity="0.95"/>
-</linearGradient>
-<linearGradient id="cityFog" x1="0%" y1="0%" x2="0%" y2="100%">
-<stop offset="0%" stop-color="#09090b" stop-opacity="0"/>
-<stop offset="100%" stop-color="#07070a" stop-opacity="0.96"/>
-</linearGradient>
-<linearGradient id="beamGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-<stop offset="0%" stop-color="#facc15" stop-opacity="0.10"/>
-<stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
-</linearGradient>
-</defs>
-<ellipse cx="800" cy="340" rx="680" ry="260" fill="url(#skyGlow)"/>
-<circle cx="1240" cy="185" r="46" fill="#fef08a" opacity="0.07"/>
-<circle cx="1240" cy="185" r="32" fill="#fef9c3" opacity="0.09"/>
-<polygon points="320,900 140,120 260,120" fill="url(#beamGrad)"/>
-<polygon points="1180,900 1380,140 1490,140" fill="url(#beamGrad)"/>
-<g fill="#111116" opacity="0.85">
-<rect x="40" y="420" width="95" height="480"/>
-<rect x="155" y="360" width="110" height="540"/>
-<polygon points="210,290 195,360 225,360"/>
-<rect x="290" y="440" width="85" height="460"/>
-<rect x="410" y="330" width="120" height="570"/>
-<rect x="455" y="280" width="30" height="50"/>
-<line x1="470" y1="220" x2="470" y2="280" stroke="#18181f" stroke-width="3"/>
-<rect x="560" y="410" width="90" height="490"/>
-<rect x="685" y="310" width="135" height="590"/>
-<polygon points="752,235 725,310 780,310"/>
-<rect x="850" y="390" width="105" height="510"/>
-<rect x="985" y="340" width="125" height="560"/>
-<rect x="1140" y="425" width="95" height="475"/>
-<rect x="1265" y="350" width="115" height="550"/>
-<rect x="1410" y="405" width="145" height="495"/>
-</g>
-<g fill="#0b0b0f">
-<rect x="0" y="510" width="140" height="390"/>
-<rect x="125" y="470" width="130" height="430"/>
-<rect x="275" y="540" width="115" height="360"/>
-<rect x="420" y="460" width="140" height="440"/>
-<rect x="590" y="520" width="120" height="380"/>
-<rect x="740" y="450" width="150" height="450"/>
-<rect x="920" y="505" width="130" height="395"/>
-<rect x="1080" y="475" width="145" height="425"/>
-<rect x="1255" y="530" width="125" height="370"/>
-<rect x="1405" y="465" width="195" height="435"/>
-</g>
-<g fill="#facc15" opacity="0.22">
-<rect x="175" y="395" width="6" height="9"/><rect x="195" y="395" width="6" height="9"/>
-<rect x="175" y="425" width="6" height="9"/><rect x="215" y="425" width="6" height="9"/>
-<rect x="435" y="365" width="7" height="10"/><rect x="460" y="365" width="7" height="10"/>
-<rect x="485" y="395" width="7" height="10"/><rect x="435" y="420" width="7" height="10"/>
-<rect x="710" y="350" width="8" height="11"/><rect x="745" y="350" width="8" height="11"/>
-<rect x="780" y="385" width="8" height="11"/><rect x="710" y="415" width="8" height="11"/>
-<rect x="1010" y="380" width="7" height="10"/><rect x="1045" y="380" width="7" height="10"/>
-<rect x="1025" y="415" width="7" height="10"/><rect x="1290" y="390" width="7" height="10"/>
-<rect x="1325" y="425" width="7" height="10"/><rect x="1445" y="500" width="8" height="11"/>
-<rect x="770" y="495" width="8" height="11"/><rect x="815" y="530" width="8" height="11"/>
-</g>
-<g fill="#ef4444" opacity="0.28">
-<circle cx="470" cy="218" r="2.5"/>
-<circle cx="752" cy="232" r="2.5"/>
-<rect x="615" y="555" width="14" height="4"/>
-<rect x="1115" y="515" width="16" height="4"/>
-</g>
-<g stroke="#94a3b8" stroke-width="0.7" opacity="0.07">
-<line x1="180" y1="60" x2="155" y2="180"/>
-<line x1="420" y1="110" x2="395" y2="240"/>
-<line x1="690" y1="40" x2="665" y2="170"/>
-<line x1="940" y1="95" x2="915" y2="225"/>
-<line x1="1190" y1="50" x2="1165" y2="180"/>
-<line x1="1430" y1="120" x2="1405" y2="250"/>
-</g>
-<rect x="0" y="640" width="1600" height="260" fill="url(#cityFog)"/>
-</svg>
-</div>
+<!-- ARKA PLAN: NOIR MAFYA METROPOL GÖRSELİ (assets/noir-city-bg.jpg) -->
+<div id="noir-backdrop" aria-hidden="true"></div>
 
 <!-- ÜST DURUM ÇUBUĞU (HUD) -->
-<header class="sticky top-0 z-40 bg-noir-900/95 border-b border-noir-700 backdrop-blur-md shadow-2xl">
+<header class="sticky top-0 z-40 bg-noir-900/95 border-b border-gold-500/25 backdrop-blur-md shadow-2xl">
 <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
 <!-- Üst Satır -->
 <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-noir-800">
 <div class="flex items-center gap-2.5">
-<div class="w-9 h-9 rounded-lg bg-gradient-to-br from-crimson-700 to-noir-950 border border-crimson-600/50 flex items-center justify-center shadow-lg">
-<i class="fa-solid fa-user-secret text-gold-400 text-lg"></i>
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson-700 to-noir-950 border border-gold-500/60 flex items-center justify-center shadow-lg overflow-hidden">
+<img src="assets/don-portrait.jpg" alt="Don" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+<i class="fa-solid fa-user-secret text-gold-400 text-lg hidden"></i>
 </div>
 <div>
 <h1 class="font-mafia text-lg sm:text-xl font-black tracking-wider text-white leading-none">
@@ -371,9 +293,10 @@ tailwind.config = {
 <div id="profile-hero-card" class="glass-panel rounded-2xl p-5 border border-gold-500/25 space-y-4 transition-all">
 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 <div class="flex items-center gap-4">
-<div id="profile-avatar-box" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-noir-800 via-noir-900 to-noir-950 border-2 border-gold-500/60 flex flex-col items-center justify-center shadow-xl relative">
-<i id="profile-avatar-icon" class="fa-solid fa-hat-cowboy text-3xl sm:text-4xl text-gold-400"></i>
-<span class="text-[10px] font-black bg-crimson-700 text-white px-2 py-0.2 rounded-full -mt-1 border border-crimson-400/50">
+<div id="profile-avatar-box" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-noir-800 via-noir-900 to-noir-950 border-2 border-gold-400/80 flex flex-col items-center justify-center shadow-2xl relative overflow-hidden flex-shrink-0">
+<img src="assets/don-portrait.jpg" alt="Don Portresi" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; document.getElementById('profile-avatar-icon').classList.remove('hidden');" />
+<i id="profile-avatar-icon" class="hidden fa-solid fa-hat-cowboy text-3xl sm:text-4xl text-gold-400"></i>
+<span class="absolute bottom-1 right-1 text-[10px] font-black bg-crimson-700/95 text-white px-2 py-0.5 rounded-md border border-gold-400/60 shadow">
 SV.<span id="profile-lvl-badge">1</span>
 </span>
 </div>
@@ -716,34 +639,36 @@ Zorluk seviyesi giderek artan <strong>8 büyük mafya ailesine</strong> meydan o
 </div>
 </section>
 
-<!-- 4. SEKME: DÜKKAN / CEPHANELİK -->
+<!-- 4. SEKME: DÜKKAN / CEPHANELİK (assets/armory-banner.jpg) -->
 <section id="tab-shop" class="tab-content hidden tab-fade space-y-5">
-<div class="glass-panel rounded-2xl p-5 border border-gold-500/30 space-y-4">
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="noir-banner-card glass-panel p-5 space-y-4">
+<img src="assets/armory-banner.jpg" alt="Karaborsa ve Cephanelik" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 <div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-crimson-700/30 to-amber-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0">
+<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-crimson-700/40 to-amber-500/20 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0 shadow-lg">
 <i class="fa-solid fa-boxes-packing"></i>
 </div>
 <div>
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="font-mafia text-xl font-bold text-white">Karaborsa & Cephanelik</h2>
+<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Karaborsa & Cephanelik</h2>
 <span id="shop-liman-discount-badge" class="hidden text-[11px] font-extrabold bg-emerald-950 text-emerald-400 border border-emerald-700/60 px-2 py-0.5 rounded">
 <i class="fa-solid fa-anchor mr-1"></i>Liman Hakimiyeti: -%12 İndirim
 </span>
 </div>
-<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+<p class="text-xs text-zinc-200 mt-1 leading-relaxed drop-shadow">
 Çetende <strong class="text-gold-400" id="shop-mafia-count">1</strong> üye bulunuyor. Savaşlarda her bir üyen için envanterindeki <strong class="text-white">en güçlü 1 Silah, 1 Zırh ve 1 Araç</strong> otomatik olarak kuşanılır.
 </p>
 </div>
 </div>
-<div class="flex flex-wrap gap-1.5 bg-noir-950 p-1.5 rounded-xl border border-noir-800 self-start">
+<div class="flex flex-wrap gap-1.5 bg-noir-950/95 p-1.5 rounded-xl border border-noir-800 self-start">
 <button onclick="filterShop('all')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-crimson-700 text-white" data-cat="all"><i class="fa-solid fa-border-all mr-1"></i>Tümü</button>
 <button onclick="filterShop('weapon')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="weapon"><i class="fa-solid fa-gun mr-1"></i>Silahlar</button>
 <button onclick="filterShop('armor')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="armor"><i class="fa-solid fa-shield-halved mr-1"></i>Zırhlar</button>
 <button onclick="filterShop('vehicle')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="vehicle"><i class="fa-solid fa-car-side mr-1"></i>Araçlar</button>
 </div>
 </div>
-<div id="shop-loadout-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-noir-800/80"></div>
+<div id="shop-loadout-summary" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-noir-800/80"></div>
 </div>
 <div id="shop-container" class="space-y-6"></div>
 </section>
@@ -797,25 +722,27 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <div id="facilities-container" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 </section>
 
-<!-- 5.2 SEKME: ÜS / KARARGAH -->
+<!-- 5.2 SEKME: ÜS / KARARGAH (assets/hq-bunker.jpg game.js içinde render edilir) -->
 <section id="tab-hq" class="tab-content hidden tab-fade space-y-5">
-<div id="hq-header-panel" class="glass-panel rounded-2xl p-5 border border-amber-700/40"></div>
+<div id="hq-header-panel" class="noir-banner-card glass-panel p-5 border-amber-700/50"></div>
 <div id="hq-main-content" class="space-y-6"></div>
 </section>
 
-<!-- 5.5 SEKME: GECE KULÜBÜ -->
+<!-- 5.5 SEKME: GECE KULÜBÜ (assets/club-lounge.jpg & assets/casino-table.jpg) -->
 <section id="tab-club" class="tab-content hidden tab-fade space-y-5">
-<div class="glass-panel rounded-2xl p-5 border border-purple-800/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<div class="space-y-1">
+<div class="noir-banner-card glass-panel p-5 border-purple-700/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<img src="assets/club-lounge.jpg" alt="Club Noir VIP Lounge" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 space-y-1">
 <div class="flex items-center gap-2.5">
-<span class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400"><i class="fa-solid fa-champagne-glasses"></i></span>
+<span class="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/50 flex items-center justify-center text-purple-300 shadow-lg"><i class="fa-solid fa-champagne-glasses"></i></span>
 <div>
-<h2 class="font-mafia text-xl font-bold text-white">Club Noir & VIP Lounge</h2>
-<p class="text-xs text-zinc-400">Özel karışım içkilerle enerjini ve dayanıklılığını anında tazele.</p>
+<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Club Noir & VIP Lounge</h2>
+<p class="text-xs text-zinc-200 drop-shadow">Özel karışım içkilerle enerjini tazele, VIP locada mal dağıt veya arka odada kumar masasına otur.</p>
 </div>
 </div>
 </div>
-<div class="bg-noir-950/90 border border-noir-800 rounded-xl p-3 min-w-[260px]">
+<div class="relative z-10 bg-noir-950/90 border border-purple-700/40 rounded-xl p-3 min-w-[260px]">
 <div class="flex justify-between items-center text-xs mb-1.5">
 <span class="font-bold text-purple-400 flex items-center gap-1.5"><i class="fa-solid fa-wine-bottle"></i> Alkol Toleransı</span>
 <span class="font-mono text-zinc-300"><span id="club-intox">0</span>% <span id="club-timer" class="text-[10px] text-zinc-500 ml-1">(Ayık)</span></span>
@@ -823,7 +750,7 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
 <div id="bar-intox" class="bg-gradient-to-r from-purple-600 to-pink-500 h-full transition-all duration-300" style="width: 0%"></div>
 </div>
-<p class="text-[10px] text-zinc-500 mt-1">Tolerans her 45 saniyede %5 düşer.</p>
+<p class="text-[10px] text-zinc-400 mt-1">Tolerans her 45 saniyede %5 düşer.</p>
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-2 bg-noir-950/90 p-1.5 rounded-xl border border-noir-800 w-fit">
@@ -838,7 +765,26 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 </div>
 <div id="drinks-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 </div>
-<div id="club-view-casino" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-5 tab-fade">
+<div id="club-view-casino" class="hidden space-y-5 tab-fade">
+<!-- YERALTI KUMAR MASASI ATMOSFER BANNERI (assets/casino-table.jpg) -->
+<div class="noir-banner-card glass-panel p-4 border-gold-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<img src="assets/casino-table.jpg" alt="Yeraltı Kumar Masası" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gold-500/20 border border-gold-400/60 flex items-center justify-center text-gold-400 text-xl flex-shrink-0">
+<i class="fa-solid fa-coins"></i>
+</div>
+<div>
+<h3 class="font-mafia text-base sm:text-lg font-black text-gold-400 drop-shadow">Arka Oda Yüksek Bahis Masaları</h3>
+<p class="text-xs text-zinc-200 drop-shadow">Şansına güveniyorsan Blackjack'te krupiyeyi alt et ya da Barbut masasında 5x zar at!</p>
+</div>
+</div>
+<span class="relative z-10 text-[11px] font-extrabold uppercase tracking-wider bg-noir-950/90 text-amber-300 border border-gold-500/40 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+VIP Özel Salon
+</span>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
 <div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col justify-between gap-4">
 <div class="space-y-3">
 <div class="flex items-center justify-between border-b border-noir-800 pb-3">
@@ -929,6 +875,7 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <button onclick="playBarbut('low')" class="py-2.5 px-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-xs shadow transition-all">Alt (2–6)<span class="block text-[10px] text-sky-200">2x Öder</span></button>
 <button onclick="playBarbut('seven')" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow transition-all">Şanslı 7<span class="block text-[10px] text-noir-900 font-black">5x Öder!</span></button>
 <button onclick="playBarbut('high')" class="py-2.5 px-2 rounded-xl bg-crimson-700 hover:bg-crimson-600 text-white font-extrabold text-xs shadow transition-all">Üst (8–12)<span class="block text-[10px] text-crimson-200">2x Öder</span></button>
+</div>
 </div>
 </div>
 </div>
