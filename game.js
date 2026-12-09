@@ -2447,7 +2447,7 @@ btn.className = "nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-x
 });
 const activeBtn = document.getElementById(`nav-${tabName}`);
 if (activeBtn) {
-activeBtn.className = "nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-crimson-700 text-white shadow-lg relative";
+  activeBtn.className = "nav-btn nav-btn-active flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all text-white shadow-lg border relative";
 }
 const hudProfBtn = document.getElementById("hud-profile-btn");
 if (hudProfBtn) {
@@ -2630,7 +2630,9 @@ if (heroCard) {
 heroCard.className = `glass-panel rounded-2xl p-5 border space-y-4 transition-all ${lux.cardBorder}`;
 }
 const avatarIcon = document.getElementById("profile-avatar-icon");
-if (avatarIcon) avatarIcon.className = `fa-solid ${lux.avatarIcon} text-3xl sm:text-4xl text-gold-400`;
+const avatarImg = document.querySelector("#profile-avatar-box img");
+const hasPortrait = avatarImg && avatarImg.style.display !== "none";
+if (avatarIcon) avatarIcon.className = `${hasPortrait ? "hidden " : ""}fa-solid ${lux.avatarIcon} text-3xl sm:text-4xl text-gold-400`;
 const luxTitleEl = document.getElementById("profile-luxury-title");
 if (luxTitleEl) {
 if (lux.totalRespect > 0) {
@@ -3963,184 +3965,193 @@ ${stockUnits > 0 ? `<button onclick="transferFacilitiesToClub('${fac.id}')" clas
 // ÜS / KARARGAH RENDER
 // ==========================================
 function renderHeadquarters() {
-const headerPanel = document.getElementById("hq-header-panel");
-const mainContent = document.getElementById("hq-main-content");
-if (!gameState.hqBuilt) {
-const canFound = gameState.cash >= HQ_FOUND_COST;
-headerPanel.innerHTML = `
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 text-2xl flex-shrink-0">
-<i class="fa-solid fa-chess-rook"></i>
-</div>
-<div>
-<h2 class="font-mafia text-xl font-bold text-white">Gizli Yeraltı Karargahı</h2>
-<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
-Kendi yeraltı üssünü kurarak çeteni gerçek bir suç sendikasına dönüştür!
-</p>
-</div>
-</div>
-<button onclick="foundHeadquarters()" ${!canFound ? 'disabled' : ''} class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2 whitespace-nowrap">
-<i class="fa-solid fa-hammer"></i> Karargahı Kur (${formatMoney(HQ_FOUND_COST)})
-</button>
-</div>
-`;
-mainContent.innerHTML = `
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-<div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
-<div class="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg">
-<i class="fa-solid fa-flask-vial"></i>
-</div>
-<h3 class="font-bold text-sm text-white">Ekstra Tesis Kapasitesi</h3>
-<p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 10 tesisin tamamını aynı anda çalıştır!</p>
-</div>
-<div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
-<div class="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
-<i class="fa-solid fa-mask"></i>
-</div>
-<h3 class="font-bold text-sm text-white">Otomatik Soygun Ekibi</h3>
-<p class="text-xs text-zinc-400 leading-relaxed">Kasa hırsızları, hackerlar ve konvoy soyguncuları işe al. Sen başka işlerle uğraşırken her dakika senin adına soygun yapıp ganimet getirsinler.</p>
-</div>
-<div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
-<div class="w-10 h-10 rounded-lg bg-crimson-500/15 text-crimson-400 flex items-center justify-center text-lg">
-<i class="fa-solid fa-shield-virus"></i>
-</div>
-<h3 class="font-bold text-sm text-white">Karargah Binaları & Güç</h3>
-<p class="text-xs text-zinc-400 leading-relaxed">Taktik Cephanelik ve Kara Lojistik üssü gibi özel binaları yükselterek kalıcı Saldırı/Savunma ve üretim hızı kazan.</p>
-</div>
-</div>
-`;
-return;
-}
-const cmdLvl = (gameState.hqBuildings && gameState.hqBuildings.b_command) || 1;
-const maxSlots = getMaxFacilitySlots();
-const builtFacs = getBuiltFacilitiesCount();
-const heistStats = calculateMinuteHeistStats();
-const vaultCash = gameState.heistVaultCash || 0;
-const vaultXp = gameState.heistVaultXp || 0;
-const hasVaultLoot = vaultCash > 0 || vaultXp > 0;
-headerPanel.innerHTML = `
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<div class="space-y-1.5">
-<div class="flex items-center gap-2.5">
-<span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400 text-xl">
-<i class="fa-solid fa-chess-rook"></i>
-</span>
-<div>
-<h2 class="font-mafia text-xl font-bold text-white">Yeraltı Karargahı (Komuta Sv.${cmdLvl})</h2>
-<p class="text-xs text-zinc-400">Üretim Tesisi Limiti: <strong class="text-emerald-400">${builtFacs} / ${maxSlots}</strong> | Aktif Soyguncu: <strong class="text-amber-400">${heistStats.totalCrew} Kişi</strong></p>
-</div>
-</div>
-<div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
-<span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg text-zinc-300">
-Ekip Hızı: <strong class="text-emerald-400">+${formatMoney(heistStats.cash)} / dk</strong> & <strong class="text-sky-400">+${heistStats.xp} XP / dk</strong>
-</span>
-<span class="bg-noir-950 border border-amber-700/50 px-2.5 py-1 rounded-lg text-zinc-300">
-Soygun Kasası: <strong class="text-gold-400">${formatMoney(vaultCash)}</strong> (+${vaultXp} XP)
-</span>
-</div>
-</div>
-<button onclick="collectHeistLoot()" ${!hasVaultLoot ? 'disabled' : ''} class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2 whitespace-nowrap">
-<i class="fa-solid fa-sack-dollar"></i> Soygun Ganimetini Topla (${formatMoney(vaultCash)})
-</button>
-</div>
-`;
-const buildingsHtml = HQ_BUILDINGS_DATA.map(bld => {
-const lvl = (gameState.hqBuildings && gameState.hqBuildings[bld.id]) || 0;
-const isMax = lvl >= bld.maxLvl;
-const cost = isMax ? 0 : getHqBuildingCost(bld, lvl);
-const canUp = !isMax && gameState.cash >= cost;
-return `
-<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${lvl > 0 ? 'border-amber-600/40' : 'border-noir-800'}">
-<div class="flex items-start gap-3">
-<div class="w-11 h-11 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg text-amber-400 flex-shrink-0">
-<i class="fa-solid ${bld.icon}"></i>
-</div>
-<div class="flex-grow">
-<div class="flex items-center justify-between gap-2">
-<h4 class="font-bold text-sm text-white">${bld.name}</h4>
-<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-noir-950 border border-amber-500/40 text-amber-300">
-Sv. ${lvl} / ${bld.maxLvl}
-</span>
-</div>
-<p class="text-xs text-zinc-400 mt-1 leading-relaxed">${bld.desc}</p>
-<div class="mt-2 text-[11px] font-bold text-emerald-400">
-<i class="fa-solid fa-circle-info mr-1"></i>${bld.effectText}
-</div>
-</div>
-</div>
-<button onclick="upgradeHqBuilding('${bld.id}')" ${!canUp ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-noir-850 hover:bg-noir-800 border border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 font-extrabold text-xs transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-arrow-up-from-bracket"></i> ${isMax ? 'Maksimum Seviye' : `Geliştir (Sv.${lvl + 1}) — ${formatMoney(cost)}`}
-</button>
-</div>
-`;
-}).join("");
-const mult = getHeistPayoutMultiplier();
-const maxPerType = getMaxHeistCrewPerType();
-const crewHtml = HEIST_CREW_DATA.map(member => {
-const owned = (gameState.heistCrew && gameState.heistCrew[member.id]) || 0;
-const locked = cmdLvl < member.reqCommandLvl;
-const isFull = owned >= maxPerType;
-const cost = Math.floor(member.hireCost * Math.pow(1.28, owned));
-const canHire = !locked && !isFull && gameState.cash >= cost;
-const scaledCash = Math.floor(member.basePayout * mult);
-return `
-<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${locked ? 'border-noir-800 opacity-70' : owned > 0 ? 'border-emerald-700/40' : 'border-noir-800'}">
-<div class="space-y-2">
-<div class="flex items-start justify-between gap-2">
-<div class="flex items-center gap-2.5">
-<div class="w-10 h-10 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${locked ? 'text-zinc-600' : 'text-gold-400'}">
-<i class="fa-solid ${locked ? 'fa-lock' : member.icon}"></i>
-</div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">${member.role}</span>
-<h4 class="font-bold text-sm text-white">${member.name}</h4>
-</div>
-</div>
-<span class="text-xs font-extrabold bg-noir-950 border border-noir-700 px-2 py-0.5 rounded text-white">
-${owned} / ${maxPerType}
-</span>
-</div>
-<p class="text-xs text-zinc-400 leading-relaxed">${member.desc}</p>
-<div class="flex flex-wrap gap-1.5 text-[11px]">
-<span class="bg-emerald-950/70 text-emerald-400 border border-emerald-800/50 px-2 py-0.5 rounded font-bold">
-+${formatMoney(scaledCash)} / dk (kişi başı)
-</span>
-<span class="bg-sky-950/70 text-sky-400 border border-sky-800/50 px-2 py-0.5 rounded font-bold">
-+${member.baseXp} XP / dk
-</span>
-<span class="bg-purple-950/70 text-purple-300 border border-purple-800/50 px-2 py-0.5 rounded font-bold">
-%${Math.round(member.lootChance * 100)} Eşya Şansı
-</span>
-</div>
-</div>
-<button onclick="hireHeistMember('${member.id}')" ${!canHire ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-<i class="fa-solid fa-user-plus"></i> ${locked ? `Komuta Merkezi Sv.${member.reqCommandLvl} Gerekli` : isFull ? `Kadro Dolu (${owned}/${maxPerType})` : `İşe Al (${formatMoney(cost)})`}
-</button>
-</div>
-`;
-}).join("");
-mainContent.innerHTML = `
-<div class="space-y-3">
-<h3 class="font-mafia text-base font-bold text-amber-300 flex items-center gap-2">
-<i class="fa-solid fa-building-shield"></i> Karargah Binaları & Altyapı
-</h3>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-${buildingsHtml}
-</div>
-</div>
-<div class="space-y-3">
-<div class="flex items-center justify-between">
-<h3 class="font-mafia text-base font-bold text-emerald-300 flex items-center gap-2">
-<i class="fa-solid fa-mask"></i> Otomatik Soygun Ekibi (Her 60 sn Vurgun Yapar)
-</h3>
-<span class="text-[11px] text-zinc-400">Komuta Sv.${cmdLvl} ile rol başı maks. ${maxPerType} üye</span>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-${crewHtml}
-</div>
-</div>
-`;
+  const headerPanel = document.getElementById("hq-header-panel");
+  const mainContent = document.getElementById("hq-main-content");
+  if (!gameState.hqBuilt) {
+    const canFound = gameState.cash >= HQ_FOUND_COST;
+    headerPanel.innerHTML = `
+      <img src="assets/hq-bunker.jpg" alt="Yeraltı Karargahı" class="noir-banner-bg" onerror="this.style.display='none'" />
+      <div class="noir-banner-overlay"></div>
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-gold-400/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0 shadow-lg">
+            <i class="fa-solid fa-chess-rook"></i>
+          </div>
+          <div>
+            <h2 class="font-mafia text-xl font-bold text-white drop-shadow">Gizli Yeraltı Karargahı</h2>
+            <p class="text-xs text-zinc-200 mt-1 leading-relaxed drop-shadow">
+              Kendi yeraltı üssünü kurarak çeteni gerçek bir suç sendikasına dönüştür!
+            </p>
+          </div>
+        </div>
+        <button onclick="foundHeadquarters()" ${!canFound ? 'disabled' : ''} class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2 whitespace-nowrap">
+          <i class="fa-solid fa-hammer"></i> Karargahı Kur (${formatMoney(HQ_FOUND_COST)})
+        </button>
+      </div>
+    `;
+    mainContent.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-flask-vial"></i>
+          </div>
+          <h3 class="font-bold text-sm text-white">Ekstra Tesis Kapasitesi</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 10 tesisin tamamını aynı anda çalıştır!</p>
+        </div>
+        <div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
+          <div class="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-mask"></i>
+          </div>
+          <h3 class="font-bold text-sm text-white">Otomatik Soygun Ekibi</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">Kasa hırsızları, hackerlar ve konvoy soyguncuları işe al. Sen başka işlerle uğraşırken her dakika senin adına soygun yapıp ganimet getirsinler.</p>
+        </div>
+        <div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
+          <div class="w-10 h-10 rounded-lg bg-crimson-500/15 text-crimson-400 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-shield-virus"></i>
+          </div>
+          <h3 class="font-bold text-sm text-white">Karargah Binaları & Güç</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">Taktik Cephanelik ve Kara Lojistik üssü gibi özel binaları yükselterek kalıcı Saldırı/Savunma ve üretim hızı kazan.</p>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const cmdLvl = (gameState.hqBuildings && gameState.hqBuildings.b_command) || 1;
+  const maxSlots = getMaxFacilitySlots();
+  const builtFacs = getBuiltFacilitiesCount();
+  const heistStats = calculateMinuteHeistStats();
+  const vaultCash = gameState.heistVaultCash || 0;
+  const vaultXp = gameState.heistVaultXp || 0;
+  const hasVaultLoot = vaultCash > 0 || vaultXp > 0;
+
+  headerPanel.innerHTML = `
+    <img src="assets/hq-bunker.jpg" alt="Yeraltı Karargahı" class="noir-banner-bg" onerror="this.style.display='none'" />
+    <div class="noir-banner-overlay"></div>
+    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/60 flex items-center justify-center text-amber-400 text-xl shadow-lg">
+            <i class="fa-solid fa-chess-rook"></i>
+          </span>
+          <div>
+            <h2 class="font-mafia text-xl font-bold text-white drop-shadow">Yeraltı Karargahı (Komuta Sv.${cmdLvl})</h2>
+            <p class="text-xs text-zinc-200 drop-shadow">Üretim Tesisi Limiti: <strong class="text-emerald-400">${builtFacs} / ${maxSlots}</strong> | Aktif Soyguncu: <strong class="text-amber-400">${heistStats.totalCrew} Kişi</strong></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+          <span class="bg-noir-950/95 border border-noir-800 px-2.5 py-1 rounded-lg text-zinc-300">
+            Ekip Hızı: <strong class="text-emerald-400">+${formatMoney(heistStats.cash)} / dk</strong> & <strong class="text-sky-400">+${heistStats.xp} XP / dk</strong>
+          </span>
+          <span class="bg-noir-950/95 border border-amber-700/50 px-2.5 py-1 rounded-lg text-zinc-300">
+            Soygun Kasası: <strong class="text-gold-400">${formatMoney(vaultCash)}</strong> (+${vaultXp} XP)
+          </span>
+        </div>
+      </div>
+      <button onclick="collectHeistLoot()" ${!hasVaultLoot ? 'disabled' : ''} class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2 whitespace-nowrap">
+        <i class="fa-solid fa-sack-dollar"></i> Soygun Ganimetini Topla (${formatMoney(vaultCash)})
+      </button>
+    </div>
+  `;
+
+  const buildingsHtml = HQ_BUILDINGS_DATA.map(bld => {
+    const lvl = (gameState.hqBuildings && gameState.hqBuildings[bld.id]) || 0;
+    const isMax = lvl >= bld.maxLvl;
+    const cost = isMax ? 0 : getHqBuildingCost(bld, lvl);
+    const canUp = !isMax && gameState.cash >= cost;
+    return `
+      <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${lvl > 0 ? 'border-amber-600/40' : 'border-noir-800'}">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg text-amber-400 flex-shrink-0">
+            <i class="fa-solid ${bld.icon}"></i>
+          </div>
+          <div class="flex-grow">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-sm text-white">${bld.name}</h4>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-noir-950 border border-amber-500/40 text-amber-300">
+                Sv. ${lvl} / ${bld.maxLvl}
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${bld.desc}</p>
+            <div class="mt-2 text-[11px] font-bold text-emerald-400">
+              <i class="fa-solid fa-circle-info mr-1"></i>${bld.effectText}
+            </div>
+          </div>
+        </div>
+        <button onclick="upgradeHqBuilding('${bld.id}')" ${!canUp ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-noir-850 hover:bg-noir-800 border border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 font-extrabold text-xs transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-arrow-up-from-bracket"></i> ${isMax ? 'Maksimum Seviye' : `Geliştir (Sv.${lvl + 1}) — ${formatMoney(cost)}`}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const mult = getHeistPayoutMultiplier();
+  const maxPerType = getMaxHeistCrewPerType();
+  const crewHtml = HEIST_CREW_DATA.map(member => {
+    const owned = (gameState.heistCrew && gameState.heistCrew[member.id]) || 0;
+    const locked = cmdLvl < member.reqCommandLvl;
+    const isFull = owned >= maxPerType;
+    const cost = Math.floor(member.hireCost * Math.pow(1.28, owned));
+    const canHire = !locked && !isFull && gameState.cash >= cost;
+    const scaledCash = Math.floor(member.basePayout * mult);
+    return `
+      <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${locked ? 'border-noir-800 opacity-70' : owned > 0 ? 'border-emerald-700/40' : 'border-noir-800'}">
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${locked ? 'text-zinc-600' : 'text-gold-400'}">
+                <i class="fa-solid ${locked ? 'fa-lock' : member.icon}"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">${member.role}</span>
+                <h4 class="font-bold text-sm text-white">${member.name}</h4>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold bg-noir-950 border border-noir-700 px-2 py-0.5 rounded text-white">
+              ${owned} / ${maxPerType}
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">${member.desc}</p>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <span class="bg-emerald-950/70 text-emerald-400 border border-emerald-800/50 px-2 py-0.5 rounded font-bold">
+              +${formatMoney(scaledCash)} / dk (kişi başı)
+            </span>
+            <span class="bg-sky-950/70 text-sky-400 border border-sky-800/50 px-2 py-0.5 rounded font-bold">
+              +${member.baseXp} XP / dk
+            </span>
+            <span class="bg-purple-950/70 text-purple-300 border border-purple-800/50 px-2 py-0.5 rounded font-bold">
+              %${Math.round(member.lootChance * 100)} Eşya Şansı
+            </span>
+          </div>
+        </div>
+        <button onclick="hireHeistMember('${member.id}')" ${!canHire ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-user-plus"></i> ${locked ? `Komuta Merkezi Sv.${member.reqCommandLvl} Gerekli` : isFull ? `Kadro Dolu (${owned}/${maxPerType})` : `İşe Al (${formatMoney(cost)})`}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  mainContent.innerHTML = `
+    <div class="space-y-3">
+      <h3 class="font-mafia text-base font-bold text-amber-300 flex items-center gap-2">
+        <i class="fa-solid fa-building-shield"></i> Karargah Binaları & Altyapı
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${buildingsHtml}
+      </div>
+    </div>
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-mafia text-base font-bold text-emerald-300 flex items-center gap-2">
+          <i class="fa-solid fa-mask"></i> Otomatik Soygun Ekibi (Her 60 sn Vurgun Yapar)
+        </h3>
+        <span class="text-[11px] text-zinc-400">Komuta Sv.${cmdLvl} ile rol başı maks. ${maxPerType} üye</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${crewHtml}
+      </div>
+    </div>
+  `;
 }
 function renderClub() {
 document.getElementById("club-intox").textContent = gameState.intoxication;
@@ -4753,89 +4764,74 @@ updateUI();
 // 13. İNTERAKTİF NOIR SVG ŞEHİR HARİTASI
 // ==========================================
 function renderCitySvgMap() {
-const wrap = document.getElementById("city-svg-map-wrap");
-if (!wrap) return;
-const regions = [
-{ id: 1, x: 25,  y: 135, w: 165, h: 98, label: "1. VAROŞLAR", sub: "Sanayi & Arka Sokaklar" },
-{ id: 2, x: 215, y: 80,  w: 175, h: 105, label: "2. ŞEHİR MERKEZİ", sub: "Ticaret & Emniyet" },
-{ id: 3, x: 215, y: 198, w: 205, h: 52, label: "3. LİMAN & RIHTIM", sub: "Kaçakçılık İskelesi" },
-{ id: 4, x: 425, y: 120, w: 175, h: 112, label: "4. KUMAR & EĞLENCE", sub: "Neon Casinolar" },
-{ id: 5, x: 445, y: 15,  w: 185, h: 88, label: "5. FİNANS KULELERİ", sub: "Gökdelen & Bankalar" },
-{ id: 6, x: 660, y: 55,  w: 215, h: 175, label: "6. ULUSLARARASI KARTEL", sub: "Özel Ada & Havaalanı" }
-];
-const rectsHtml = regions.map(r => {
-const t = JOB_TIERS.find(x => x.id === r.id);
-const locked = gameState.level < t.reqLvl;
-const prog = getRegionProgress(r.id);
-const isSelected = activeJobTier === r.id;
-let fill = "#18181c";
-let stroke = "#3f3f46";
-let strokeWidth = 1.8;
-let titleColor = "#e4e4e7";
-if (locked) {
-fill = "#111114";
-stroke = "#27272a";
-titleColor = "#71717a";
-} else if (prog.isConquered) {
-fill = isSelected ? "#451a03" : "#291505";
-stroke = "#facc15";
-strokeWidth = isSelected ? 3.2 : 2.2;
-titleColor = "#fde047";
-} else if (isSelected) {
-fill = "#450a0a";
-stroke = "#ef4444";
-strokeWidth = 3.2;
-titleColor = "#ffffff";
-} else if (prog.readyForBoss) {
-fill = "#2d0b0e";
-stroke = "#dc2626";
-strokeWidth = 2.4;
-titleColor = "#fca5a5";
-}
-const statusLabel = locked
-? `KİLİTLİ (Sv.${t.reqLvl})`
-: prog.isConquered
-? `★ ELE GEÇİRİLDİ`
-: prog.readyForBoss
-? `☠ PATRON HAZIR!`
-: `${prog.completed}/${prog.total} Gümüş`;
-const statusFill = locked ? "#71717a" : prog.isConquered ? "#facc15" : prog.readyForBoss ? "#f87171" : "#34d399";
-return `
-<g class="${locked ? 'city-region-locked' : 'city-region'}" ${locked ? '' : `onclick="selectJobTier(${r.id})"`}>
-<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
-<text x="${r.x + 12}" y="${r.y + 22}" fill="${titleColor}" font-size="11.5" font-weight="800" font-family="Inter, sans-serif">${r.label}</text>
-${r.h > 65 ? `<text x="${r.x + 12}" y="${r.y + 38}" fill="#a1a1aa" font-size="9.5" font-family="Inter, sans-serif">${r.sub}</text>` : ''}
-<text x="${r.x + 12}" y="${r.y + r.h - 12}" fill="${statusFill}" font-size="10.5" font-weight="800" font-family="Inter, sans-serif">${statusLabel}</text>
-${isSelected ? `<circle cx="${r.x + r.w - 14}" cy="${r.y + 16}" r="5" fill="${prog.isConquered ? '#facc15' : '#ef4444'}" />` : ''}
-</g>
-`;
-}).join("");
-wrap.innerHTML = `
-<div class="w-full rounded-xl bg-noir-950/95 border border-noir-800 p-2 overflow-x-auto">
-<svg viewBox="0 0 900 262" class="w-full min-w-[620px] h-auto select-none">
-<defs>
-<linearGradient id="noirSea" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#0c1524" />
-<stop offset="100%" stop-color="#090d16" />
-</linearGradient>
-</defs>
-<!-- Arka Plan Izgara & Deniz Hattı -->
-<rect x="0" y="0" width="900" height="262" rx="10" fill="#0b0b0e" />
-<path d="M 0 215 Q 250 185 460 242 T 900 235 L 900 262 L 0 262 Z" fill="url(#noirSea)" opacity="0.85" />
-<path d="M 632 0 Q 655 120 638 262 L 900 262 L 900 0 Z" fill="url(#noirSea)" opacity="0.55" />
-<!-- Bölgeler Arası Bağlantı Yolları -->
-<g stroke="#52525b" stroke-width="2" stroke-dasharray="5,5" opacity="0.7">
-<line x1="190" y1="165" x2="215" y2="145" />
-<line x1="302" y1="185" x2="302" y2="198" />
-<line x1="390" y1="140" x2="425" y2="155" />
-<line x1="515" y1="120" x2="515" y2="103" />
-<line x1="600" y1="170" x2="660" y2="155" />
-<line x1="630" y1="62" x2="660" y2="90" />
-</g>
-${rectsHtml}
-</svg>
-</div>
-`;
+  const wrap = document.getElementById("city-svg-map-wrap");
+  if (!wrap) return;
+  const regions = [
+    { id: 1, x: 25,  y: 45,  w: 210, h: 92, label: "1. VAROŞLAR", sub: "Sanayi & Arka Sokaklar" },
+    { id: 2, x: 285, y: 30,  w: 225, h: 92, label: "2. ŞEHİR MERKEZİ", sub: "Ticaret & Emniyet" },
+    { id: 3, x: 35,  y: 230, w: 230, h: 92, label: "3. LİMAN & RIHTIM", sub: "Kaçakçılık İskelesi" },
+    { id: 4, x: 345, y: 175, w: 235, h: 96, label: "4. KUMAR & EĞLENCE", sub: "Neon Casinolar" },
+    { id: 5, x: 635, y: 35,  w: 235, h: 92, label: "5. FİNANS KULELERİ", sub: "Gökdelen & Bankalar" },
+    { id: 6, x: 645, y: 225, w: 230, h: 96, label: "6. ULUSLARARASI KARTEL", sub: "Özel Ada & Saray" }
+  ];
+  const rectsHtml = regions.map(r => {
+    const t = JOB_TIERS.find(x => x.id === r.id);
+    const locked = gameState.level < t.reqLvl;
+    const prog = getRegionProgress(r.id);
+    const isSelected = activeJobTier === r.id;
+    let fill = "rgba(12, 12, 16, 0.82)";
+    let stroke = "rgba(161, 161, 170, 0.5)";
+    let strokeWidth = 1.8;
+    let titleColor = "#f4f4f5";
+    if (locked) {
+      fill = "rgba(9, 9, 11, 0.88)";
+      stroke = "rgba(63, 63, 70, 0.65)";
+      titleColor = "#71717a";
+    } else if (prog.isConquered) {
+      fill = isSelected ? "rgba(69, 26, 3, 0.90)" : "rgba(41, 21, 5, 0.84)";
+      stroke = "#facc15";
+      strokeWidth = isSelected ? 3.2 : 2.2;
+      titleColor = "#fde047";
+    } else if (isSelected) {
+      fill = "rgba(69, 10, 10, 0.90)";
+      stroke = "#ef4444";
+      strokeWidth = 3.2;
+      titleColor = "#ffffff";
+    } else if (prog.readyForBoss) {
+      fill = "rgba(45, 11, 14, 0.88)";
+      stroke = "#dc2626";
+      strokeWidth = 2.4;
+      titleColor = "#fca5a5";
+    }
+    const statusLabel = locked
+      ? `KİLİTLİ (Sv.${t.reqLvl})`
+      : prog.isConquered
+      ? `★ ELE GEÇİRİLDİ`
+      : prog.readyForBoss
+      ? `☠ PATRON HAZIR!`
+      : `${prog.completed}/${prog.total} Gümüş`;
+    const statusFill = locked ? "#71717a" : prog.isConquered ? "#facc15" : prog.readyForBoss ? "#f87171" : "#34d399";
+    return `
+      <g class="${locked ? 'city-region-locked' : 'city-region'}" ${locked ? '' : `onclick="selectJobTier(${r.id})"`}>
+        <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
+        <text x="${r.x + 14}" y="${r.y + 24}" fill="${titleColor}" font-size="12" font-weight="800" font-family="Inter, sans-serif">${r.label}</text>
+        <text x="${r.x + 14}" y="${r.y + 42}" fill="#d4d4d8" font-size="10" font-family="Inter, sans-serif">${r.sub}</text>
+        <text x="${r.x + 14}" y="${r.y + r.h - 14}" fill="${statusFill}" font-size="11" font-weight="800" font-family="Inter, sans-serif">${statusLabel}</text>
+        ${isSelected ? `<circle cx="${r.x + r.w - 16}" cy="${r.y + 18}" r="5.5" fill="${prog.isConquered ? '#facc15' : '#ef4444'}" />` : ''}
+      </g>
+    `;
+  }).join("");
+
+  wrap.innerHTML = `
+    <div class="w-full rounded-xl bg-noir-950/95 border border-gold-500/35 p-1.5 overflow-x-auto shadow-inner">
+      <svg viewBox="0 0 900 350" class="w-full min-w-[640px] h-auto select-none rounded-lg">
+        <rect x="0" y="0" width="900" height="350" fill="#0b0b0e" />
+        <image href="assets/city-map.jpg" x="0" y="0" width="900" height="350" preserveAspectRatio="xMidYMid slice" />
+        <rect x="0" y="0" width="900" height="350" fill="rgba(7, 7, 10, 0.22)" />
+        ${rectsHtml}
+      </svg>
+    </div>
+  `;
 }
 // ==========================================
 // 14. RASTGELE YERALTI OLAYLARI & İKİLEMLER (NOIR EVENTS)
