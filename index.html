@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yeraltı Oyun Stüdyosu | Oyun Portalı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mafia: ['Cinzel', 'serif'],
+          },
+          colors: {
+            noir: {
+              950: '#07070a',
+              900: '#101015',
+              850: '#17171e',
+              800: '#22222b',
+            },
+            gold: {
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #07070a;
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(185, 28, 28, 0.22) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 40% at 85% 90%, rgba(234, 179, 8, 0.10) 0%, transparent 60%);
+    }
+    .game-card {
+      background: linear-gradient(165deg, rgba(24, 24, 31, 0.92) 0%, rgba(12, 12, 16, 0.97) 100%);
+      backdrop-filter: blur(14px);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-6px);
+    }
+    .card-crimson:hover {
+      border-color: rgba(250, 204, 21, 0.65);
+      box-shadow: 0 24px 50px -12px rgba(220, 38, 38, 0.32), 0 0 25px rgba(250, 204, 21, 0.12);
+    }
+    .card-emerald:hover {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 24px 50px -12px rgba(16, 185, 129, 0.28), 0 0 25px rgba(52, 211, 153, 0.12);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-badge {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-zinc-100 font-sans flex flex-col justify-between antialiased selection:bg-gold-500 selection:text-noir-950">
+
+  <!-- ÜST BAR -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-noir-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-700 via-noir-900 to-noir-950 border border-gold-500/50 flex items-center justify-center text-gold-400 text-xl shadow-lg">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+        <div>
+          <h1 class="font-mafia text-lg sm:text-2xl font-black tracking-wider text-white leading-none">
+            YER<span class="text-red-500">ALTI</span> STÜDYOSU
+          </h1>
+          <p class="text-[11px] sm:text-xs text-zinc-400 mt-1">Tarayıcı Tabanlı Bağımsız Strateji & Simülasyon Oyunları</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-noir-900 border border-zinc-800 text-zinc-300 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          2 Oyun Yayında
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA VİTRİN -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex-grow flex flex-col justify-center space-y-10">
+
+    <!-- Karşılama Başlığı -->
+    <div class="text-center max-w-2xl mx-auto space-y-3">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-gold-500/30 text-gold-400 text-[11px] font-extrabold uppercase tracking-widest float-badge">
+        <i class="fa-solid fa-gamepad"></i> İndirmeden • Ücretsiz • Bulut & Tarayıcı Kayıtlı
+      </div>
+      <h2 class="font-mafia text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight">
+        İmparatorluğunu Seç ve <span class="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 via-amber-400 to-red-500">Hükmetmeye Başla</span>
+      </h2>
+      <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+        Tüm ilerlemelerin cihazında otomatik olarak saklanır. Aşağıdaki oyunlardan birini seçerek kaldığın yerden devam edebilirsin.
+      </p>
+    </div>
+
+    <!-- OYUN KARTLARI IZGARASI -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-7">
+
+      <!-- ==================================================== -->
+      <!-- 1. OYUN: ÇETE SAVAŞLARI                              -->
+      <!-- ==================================================== -->
+      <a href="./cete-savaslari/" class="game-card card-crimson group rounded-3xl border border-zinc-800 overflow-hidden flex flex-col justify-between shadow-2xl">
+        <div>
+          <!-- Kapak Görseli -->
+          <div class="relative h-56 sm:h-64 bg-gradient-to-br from-red-950 via-noir-900 to-noir-950 overflow-hidden">
+            <img
+              src="./cete-savaslari/assets/noir-city-bg.jpg"
+              alt="Çete Savaşları"
+              class="w-full h-full object-cover object-center opacity-65 group-hover:scale-105 transition-transform duration-700"
+              onerror="this.style.display='none'"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#101015] via-[#101015]/35 to-transparent"></div>
+
+            <!-- Üst Etiketler -->
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-lg bg-red-600/95 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
+                <i class="fa-solid fa-gun mr-1"></i> Mafya & Strateji RPG
+              </span>
+              <span id="cete-save-badge" class="hidden px-3 py-1 rounded-lg bg-noir-950/90 border border-gold-500/50 text-gold-400 text-[11px] font-extrabold shadow-lg">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> <span id="cete-save-text">Kayıtlı Oyun</span>
+              </span>
+            </div>
+
+            <!-- Alt Başlık -->
+            <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-gold-400 block">Yeraltı İmparatorluğu</span>
+                <h3 class="font-mafia text-2xl sm:text-3xl font-black text-white group-hover:text-gold-400 transition-colors">
+                  ÇETE SAVAŞLARI
+                </h3>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-noir-950/90 border border-gold-500/40 flex items-center justify-center text-gold-400 text-xl shadow-xl overflow-hidden flex-shrink-0">
+                <img src="./cete-savaslari/assets/don-portrait.jpg" alt="Don" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+                <i class="fa-solid fa-user-secret hidden"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Açıklama ve Özellikler -->
+          <div class="p-5 sm:p-6 space-y-4">
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Cebinde birkaç dolar ve belinde sustalı bıçakla sokaklara in. 6 şehir bölgesini ele geçir, kendi üretim tesislerini ve gece kulübünü işlet, rakip aileleri haraca bağla.
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-map-location-dot text-red-400 mr-1"></i>6 Bölge & Boss
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-champagne-glasses text-purple-400 mr-1"></i>Kulüp & Üretim Ağı
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-cloud text-emerald-400 mr-1"></i>Bulut Kayıt & Sıralama
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Oyna Butonu -->
+        <div class="px-5 sm:px-6 pb-6 pt-1">
+          <div class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-amber-600 group-hover:from-red-600 group-hover:to-gold-500 text-white group-hover:text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-between">
+            <span id="cete-cta-text">Oyuna Giriş Yap</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
+        </div>
+      </a>
+
+      <!-- ==================================================== -->
+      <!-- 2. OYUN: DİĞER OYUNUN (İSİM & YOLU BURADAN DÜZENLE)  -->
+      <!-- ==================================================== -->
+      <a href="./ikinci-oyun/" class="game-card card-emerald group rounded-3xl border border-zinc-800 overflow-hidden flex flex-col justify-between shadow-2xl">
+        <div>
+          <!-- Kapak Görseli -->
+          <div class="relative h-56 sm:h-64 bg-gradient-to-br from-emerald-950 via-teal-950 to-noir-950 overflow-hidden flex items-center justify-center">
+            <!-- İkinci oyununun kapak resmi varsa aşağıdaki src yolunu aktif edebilirsin -->
+            <img
+              src="./ikinci-oyun/kapak.jpg"
+              alt="İkinci Oyun"
+              class="w-full h-full object-cover object-center opacity-65 group-hover:scale-105 transition-transform duration-700"
+              onerror="this.style.display='none'"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#101015] via-[#101015]/30 to-transparent"></div>
+
+            <!-- Arka Plan Dekoratif İkon -->
+            <i class="fa-solid fa-chess-knight text-7xl text-emerald-400/20 group-hover:scale-110 transition-transform duration-500"></i>
+
+            <!-- Üst Etiketler -->
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-lg bg-emerald-500 text-noir-950 text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
+                <i class="fa-solid fa-bolt mr-1"></i> Yeni Oyun
+              </span>
+              <span class="px-3 py-1 rounded-lg bg-noir-950/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+                Tarayıcı Sürümü
+              </span>
+            </div>
+
+            <!-- Alt Başlık -->
+            <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 block">Özel Yapım</span>
+                <h3 class="font-mafia text-2xl sm:text-3xl font-black text-white group-hover:text-emerald-400 transition-colors">
+                  İKİNCİ OYUNUN ADI
+                </h3>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-noir-950/90 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xl shadow-xl flex-shrink-0">
+                <i class="fa-solid fa-rocket"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Açıklama ve Özellikler -->
+          <div class="p-5 sm:p-6 space-y-4">
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Buraya ikinci oyununun hikayesini ve oynanışını anlatan kısa, ilgi çekici bir açıklama yazabilirsin. Tek tıkla doğrudan oyun ekranı açılır.
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-trophy text-amber-400 mr-1"></i>Yüksek Skor
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-mobile-screen text-sky-400 mr-1"></i>Mobil & PC Uyumlu
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
+                <i class="fa-solid fa-infinity text-emerald-400 mr-1"></i>Hızlı Oynanış
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Oyna Butonu -->
+        <div class="px-5 sm:px-6 pb-6 pt-1">
+          <div class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 group-hover:from-emerald-500 group-hover:to-emerald-400 text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-between">
+            <span>Hemen Oyna</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </main>
+
+  <!-- ALT BİLGİ -->
+  <footer class="border-t border-zinc-900 bg-noir-950/90 py-5">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      <span>© 2026 Yeraltı Oyun Stüdyosu • Tüm Hakları Saklıdır</span>
+      <span>İlerlemeniz tarayıcı hafızasında otomatik korunur</span>
+    </div>
+  </footer>
+
+  <!-- KAYITLI OYUN İLERLEMESİNİ KARTTA GÖSTEREN SCRIPT -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        // Çete Savaşları yerel veya bulut kullanıcı kaydını kontrol eder
+        let bestSave = null;
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith("cete_savaslari_save_v1")) {
+            const parsed = JSON.parse(localStorage.getItem(key));
+            if (parsed && typeof parsed.level === "number") {
+              if (!bestSave || parsed.level > bestSave.level) bestSave = parsed;
+            }
+          }
+        }
+        if (bestSave) {
+          const badge = document.getElementById("cete-save-badge");
+          const textEl = document.getElementById("cete-save-text");
+          const ctaEl = document.getElementById("cete-cta-text");
+          const totalMoney = Math.floor((bestSave.cash || 0) + (bestSave.bank || 0)).toLocaleString("en-US");
+          badge.classList.remove("hidden");
+          textEl.textContent = `Don ${bestSave.name || "Vito"} • Sv.${bestSave.level} ($${totalMoney})`;
+          ctaEl.textContent = `Kaldığın Yerden Devam Et (Sv.${bestSave.level})`;
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
