@@ -2036,7 +2036,9 @@ function cancelWorkShift() {
 }
 
 function completeWorkShift(silent = false) {
-  const job = getActiveLegalJob();
+  const job = gameState.activeWork
+    ? LEGAL_JOBS_DATA.find(j => j.id === gameState.activeWork.jobId)
+    : null;
   gameState.activeWork = null;
   if (!job) return null;
   const salary = getLegalJobSalary(job);
@@ -3489,7 +3491,7 @@ if (!list || list.length === 0) return `<span class="text-zinc-500">${emptyLabel
 return list.map(e => `<span class="inline-block bg-noir-900 border border-noir-700 px-2 py-0.5 rounded text-zinc-200 font-semibold mr-1 mb-1">${e.count}x ${e.item.name}</span>`).join("");
 };
 const summaryEl = document.getElementById("shop-loadout-summary");
-summaryEl.className = "grid grid-cols-1 lg:grid-cols-2 gap-3 pt-3 border-t border-noir-800/80";
+summaryEl.className = "relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-3 pt-3 border-t border-noir-800/80";
 summaryEl.innerHTML = `
 <!-- Don (Senin Kişisel Ekipmanın) -->
 <div class="bg-noir-950/95 border border-gold-500/45 rounded-xl p-3.5 space-y-2">
