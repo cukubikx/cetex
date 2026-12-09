@@ -639,40 +639,37 @@ Zorluk seviyesi giderek artan <strong>8 büyük mafya ailesine</strong> meydan o
 </div>
 </section>
 
-<!-- 4. SEKME: DÜKKAN / CEPHANELİK (assets/armory-banner.jpg) -->
+<!-- 4. SEKME: DÜKKAN / CEPHANELİK -->
 <section id="tab-shop" class="tab-content hidden tab-fade space-y-5">
-<div class="noir-banner-card glass-panel p-5 space-y-4">
-<img src="assets/armory-banner.jpg" alt="Karaborsa ve Cephanelik" class="noir-banner-bg" onerror="this.style.display='none'" />
-<div class="noir-banner-overlay"></div>
-<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-crimson-700/40 to-amber-500/20 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0 shadow-lg">
-<i class="fa-solid fa-boxes-packing"></i>
+<div class="glass-panel rounded-2xl p-4 sm:p-5 border border-gold-500/30 space-y-4">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
+<div class="compact-scene-thumb">
+<img src="assets/armory-banner.jpg" alt="Karaborsa ve Cephanelik" onerror="this.parentElement.style.display='none'" />
 </div>
 <div>
 <div class="flex flex-wrap items-center gap-2">
-<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Karaborsa & Cephanelik</h2>
+<h2 class="font-mafia text-xl font-bold text-white">Karaborsa & Cephanelik</h2>
 <span id="shop-liman-discount-badge" class="hidden text-[11px] font-extrabold bg-emerald-950 text-emerald-400 border border-emerald-700/60 px-2 py-0.5 rounded">
 <i class="fa-solid fa-anchor mr-1"></i>Liman Hakimiyeti: -%12 İndirim
 </span>
 </div>
-<p class="text-xs text-zinc-200 mt-1 leading-relaxed drop-shadow">
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
 Çetende <strong class="text-gold-400" id="shop-mafia-count">1</strong> üye bulunuyor. Savaşlarda her bir üyen için envanterindeki <strong class="text-white">en güçlü 1 Silah, 1 Zırh ve 1 Araç</strong> otomatik olarak kuşanılır.
 </p>
 </div>
 </div>
-<div class="flex flex-wrap gap-1.5 bg-noir-950/95 p-1.5 rounded-xl border border-noir-800 self-start">
+<div class="flex flex-wrap gap-1.5 bg-noir-950 p-1.5 rounded-xl border border-noir-800 self-start">
 <button onclick="filterShop('all')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-crimson-700 text-white" data-cat="all"><i class="fa-solid fa-border-all mr-1"></i>Tümü</button>
 <button onclick="filterShop('weapon')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="weapon"><i class="fa-solid fa-gun mr-1"></i>Silahlar</button>
 <button onclick="filterShop('armor')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="armor"><i class="fa-solid fa-shield-halved mr-1"></i>Zırhlar</button>
 <button onclick="filterShop('vehicle')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="vehicle"><i class="fa-solid fa-car-side mr-1"></i>Araçlar</button>
 </div>
 </div>
-<div id="shop-loadout-summary" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-noir-800/80"></div>
+<div id="shop-loadout-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-noir-800/80"></div>
 </div>
 <div id="shop-container" class="space-y-6"></div>
 </section>
-
 <!-- 4.5 SEKME: KİŞİSEL GARAJ & LÜKS YAŞAM -->
 <section id="tab-garage" class="tab-content hidden tab-fade space-y-5">
 <div class="glass-panel rounded-2xl p-5 border border-gold-500/40 space-y-4">
@@ -728,20 +725,29 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <div id="hq-main-content" class="space-y-6"></div>
 </section>
 
-<!-- 5.5 SEKME: GECE KULÜBÜ (assets/club-lounge.jpg & assets/casino-table.jpg) -->
+<!-- 5.5 SEKME: GECE KULÜBÜ -->
 <section id="tab-club" class="tab-content hidden tab-fade space-y-5">
-<div class="noir-banner-card glass-panel p-5 border-purple-700/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<img src="assets/club-lounge.jpg" alt="Club Noir VIP Lounge" class="noir-banner-bg" onerror="this.style.display='none'" />
-<div class="noir-banner-overlay"></div>
-<div class="relative z-10 space-y-1">
-<div class="flex items-center gap-2.5">
-<span class="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/50 flex items-center justify-center text-purple-300 shadow-lg"><i class="fa-solid fa-champagne-glasses"></i></span>
+<div class="glass-panel rounded-2xl p-4 sm:p-5 border border-purple-800/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
+<div class="compact-scene-thumb" style="border-color: rgba(168, 85, 247, 0.45);">
+<img src="assets/club-lounge.jpg" alt="Club Noir VIP Lounge" onerror="this.parentElement.style.display='none'" />
+</div>
 <div>
-<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Club Noir & VIP Lounge</h2>
-<p class="text-xs text-zinc-200 drop-shadow">Özel karışım içkilerle enerjini tazele, VIP locada mal dağıt veya arka odada kumar masasına otur.</p>
+<h2 class="font-mafia text-xl font-bold text-white">Club Noir & VIP Lounge</h2>
+<p class="text-xs text-zinc-400 mt-0.5">Özel karışım içkilerle enerjini tazele, VIP locada mal dağıt veya kumar masasına otur.</p>
 </div>
 </div>
+<div class="bg-noir-950/90 border border-noir-800 rounded-xl p-3 min-w-[260px]">
+<div class="flex justify-between items-center text-xs mb-1.5">
+<span class="font-bold text-purple-400 flex items-center gap-1.5"><i class="fa-solid fa-wine-bottle"></i> Alkol Toleransı</span>
+<span class="font-mono text-zinc-300"><span id="club-intox">0</span>% <span id="club-timer" class="text-[10px] text-zinc-500 ml-1">(Ayık)</span></span>
 </div>
+<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+<div id="bar-intox" class="bg-gradient-to-r from-purple-600 to-pink-500 h-full transition-all duration-300" style="width: 0%"></div>
+</div>
+<p class="text-[10px] text-zinc-500 mt-1">Tolerans her 45 saniyede %5 düşer.</p>
+</div>
+</div></div>
 <div class="relative z-10 bg-noir-950/90 border border-purple-700/40 rounded-xl p-3 min-w-[260px]">
 <div class="flex justify-between items-center text-xs mb-1.5">
 <span class="font-bold text-purple-400 flex items-center gap-1.5"><i class="fa-solid fa-wine-bottle"></i> Alkol Toleransı</span>
