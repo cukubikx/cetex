@@ -1,271 +1,540 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yeraltı Oyun Stüdyosu | Oyun Portalı</title>
+
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome 6.5.1 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Google Fonts: Outfit, Cinzel & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mafia: ['Cinzel', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Outfit"', 'sans-serif'],
+            mafia: ['"Cinzel"', 'serif'],
           },
           colors: {
-            noir: {
-              950: '#07070a',
-              900: '#101015',
-              850: '#17171e',
-              800: '#22222b',
-            },
-            gold: {
-              400: '#facc15',
-              500: '#eab308',
-              600: '#ca8a04',
+            twilight: {
+              900: '#1e293b',
+              850: '#243044',
+              800: '#263349',
+              750: '#2d3b52',
+              700: '#334155',
             }
           }
         }
       }
-    }
+    };
   </script>
+
   <style>
     body {
-      background-color: #07070a;
+      background-color: #1e293b;
       background-image:
-        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(185, 28, 28, 0.22) 0%, transparent 65%),
-        radial-gradient(ellipse 60% 40% at 85% 90%, rgba(234, 179, 8, 0.10) 0%, transparent 60%);
+        radial-gradient(ellipse 68% 48% at 18% 8%, rgba(99, 102, 241, 0.14) 0%, transparent 65%),
+        radial-gradient(ellipse 62% 46% at 86% 24%, rgba(45, 212, 191, 0.10) 0%, transparent 62%),
+        radial-gradient(ellipse 58% 45% at 50% 96%, rgba(245, 158, 11, 0.08) 0%, transparent 65%),
+        linear-gradient(155deg, #243044 0%, #1e293b 52%, #263349 100%);
+      background-attachment: fixed;
+      color: #cbd5e1;
+      overflow-x: hidden;
     }
+
+    /* İnce Mimari Nokta & Izgara Dokusu */
+    .bg-architectural-grid {
+      background-image:
+        radial-gradient(rgba(203, 213, 225, 0.09) 1px, transparent 1px),
+        linear-gradient(to right, rgba(203, 213, 225, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px, 112px 112px, 112px 112px;
+      mask-image: radial-gradient(ellipse 85% 70% at 50% 30%, #000 55%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 30%, #000 55%, transparent 100%);
+    }
+
+    /* Orta Tonlu Buzlu Cam Oyun Kartı & İmleç Takipli Işık */
     .game-card {
-      background: linear-gradient(165deg, rgba(24, 24, 31, 0.92) 0%, rgba(12, 12, 16, 0.97) 100%);
-      backdrop-filter: blur(14px);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+      position: relative;
+      background: linear-gradient(160deg, rgba(45, 59, 82, 0.78) 0%, rgba(38, 50, 70, 0.88) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(203, 213, 225, 0.16);
+      box-shadow:
+        0 20px 44px -16px rgba(15, 23, 42, 0.45),
+        0 8px 20px -10px rgba(15, 23, 42, 0.30),
+        inset 0 1px 0 rgba(241, 245, 249, 0.08);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s ease,
+                  box-shadow 0.35s ease;
+      --mx: 50%;
+      --my: 50%;
+      --glow-color: rgba(241, 245, 249, 0.12);
     }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        480px circle at var(--mx) var(--my),
+        var(--glow-color),
+        transparent 46%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .game-card:hover::before {
+      opacity: 1;
+    }
+
     .game-card:hover {
       transform: translateY(-6px);
     }
+
+    .card-crimson {
+      --glow-color: rgba(251, 191, 36, 0.14);
+    }
     .card-crimson:hover {
-      border-color: rgba(250, 204, 21, 0.65);
-      box-shadow: 0 24px 50px -12px rgba(220, 38, 38, 0.32), 0 0 25px rgba(250, 204, 21, 0.12);
+      border-color: rgba(251, 191, 36, 0.48);
+      box-shadow:
+        0 26px 52px -16px rgba(225, 29, 72, 0.22),
+        0 12px 28px -10px rgba(15, 23, 42, 0.42),
+        inset 0 1px 0 rgba(251, 191, 36, 0.16);
     }
-    .card-emerald:hover {
-      border-color: rgba(52, 211, 153, 0.65);
-      box-shadow: 0 24px 50px -12px rgba(16, 185, 129, 0.28), 0 0 25px rgba(52, 211, 153, 0.12);
+
+    .card-teal {
+      --glow-color: rgba(45, 212, 191, 0.16);
     }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
+    .card-teal:hover {
+      border-color: rgba(45, 212, 191, 0.48);
+      box-shadow:
+        0 26px 52px -16px rgba(16, 185, 129, 0.22),
+        0 12px 28px -10px rgba(15, 23, 42, 0.42),
+        inset 0 1px 0 rgba(45, 212, 191, 0.16);
     }
-    .float-badge {
-      animation: floatSlow 3s ease-in-out infinite;
+
+    /* Filtre Sekmeleri */
+    .filter-pill {
+      transition: all 0.25s ease;
+    }
+    .filter-pill.active {
+      background: rgba(241, 245, 249, 0.14);
+      color: #f1f5f9;
+      border-color: rgba(203, 213, 225, 0.26);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Buton Parıltı Efekti */
+    .btn-sheen {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-sheen::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.6s ease;
+    }
+    .game-card:hover .btn-sheen::after {
+      left: 165%;
     }
   </style>
 </head>
-<body class="min-h-screen text-zinc-100 font-sans flex flex-col justify-between antialiased selection:bg-gold-500 selection:text-noir-950">
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-amber-400 selection:text-slate-900 relative">
 
-  <!-- ÜST BAR -->
-  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-noir-950/85 backdrop-blur-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-700 via-noir-900 to-noir-950 border border-gold-500/50 flex items-center justify-center text-gold-400 text-xl shadow-lg">
+  <!-- ARKA PLAN DOKU KATMANI -->
+  <div class="fixed inset-0 bg-architectural-grid pointer-events-none -z-10"></div>
+
+  <!-- ÜST NAVİGASYON (STICKY GLASSMORPHIC HEADER) -->
+  <header class="sticky top-0 z-40 border-b border-slate-300/15 backdrop-blur-xl" style="background-color: rgba(30, 41, 59, 0.78);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+
+      <!-- Marka Logosu -->
+      <a href="./" class="flex items-center gap-3.5 group">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-rose-600/90 via-slate-700 to-slate-800 border border-amber-300/40 flex items-center justify-center text-amber-300 text-lg shadow-md group-hover:border-amber-300/75 transition-colors">
           <i class="fa-solid fa-crown"></i>
         </div>
         <div>
-          <h1 class="font-mafia text-lg sm:text-2xl font-black tracking-wider text-white leading-none">
-            YER<span class="text-red-500">ALTI</span> STÜDYOSU
+          <h1 class="font-display text-base sm:text-xl font-extrabold tracking-wide text-[#f1f5f9] leading-none">
+            YER<span class="text-rose-400">ALTI</span> <span class="font-semibold text-slate-300">STÜDYOSU</span>
           </h1>
-          <p class="text-[11px] sm:text-xs text-zinc-400 mt-1">Tarayıcı Tabanlı Bağımsız Strateji & Simülasyon Oyunları</p>
+          <p class="text-[11px] sm:text-xs text-[#94a3b8] mt-1">
+            Tarayıcı Tabanlı Bağımsız Strateji &amp; Simülasyon Oyunları
+          </p>
         </div>
-      </div>
+      </a>
 
-      <div class="flex items-center gap-2.5 text-xs">
-        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-noir-900 border border-zinc-800 text-zinc-300 font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <!-- Sağ Taraf: Masaüstü Filtreler + Canlı Durum -->
+      <div class="flex items-center gap-3">
+        <!-- Masaüstü Kategori Filtreleri -->
+        <nav aria-label="Oyun Kategorileri" class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-slate-800/70 border border-slate-300/15">
+          <button type="button" data-filter="all" class="filter-pill active px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+            Tümü
+          </button>
+          <button type="button" data-filter="strategy" class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+            Strateji &amp; RPG
+          </button>
+          <button type="button" data-filter="arcade" class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+            Arcade
+          </button>
+        </nav>
+
+        <!-- Canlı Durum Rozeti -->
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-400/12 border border-emerald-400/30 text-emerald-200 text-xs font-semibold whitespace-nowrap">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+          </span>
           2 Oyun Yayında
         </span>
       </div>
     </div>
   </header>
 
-  <!-- ANA VİTRİN -->
-  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex-grow flex flex-col justify-center space-y-10">
+  <!-- ANA İÇERİK -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-9 sm:pt-12 pb-14 flex-grow flex flex-col justify-center space-y-9">
 
-    <!-- Karşılama Başlığı -->
-    <div class="text-center max-w-2xl mx-auto space-y-3">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-gold-500/30 text-gold-400 text-[11px] font-extrabold uppercase tracking-widest float-badge">
-        <i class="fa-solid fa-gamepad"></i> İndirmeden • Ücretsiz • Bulut & Tarayıcı Kayıtlı
+    <!-- HERO BÖLÜMÜ -->
+    <section class="text-center max-w-2xl mx-auto space-y-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-700/60 border border-slate-300/20 text-amber-200 text-[11px] font-bold uppercase tracking-widest shadow-sm">
+        <i class="fa-solid fa-gamepad text-amber-300"></i>
+        <span>İndirmeden • Ücretsiz • Bulut &amp; Tarayıcı Kayıtlı</span>
       </div>
-      <h2 class="font-mafia text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight">
-        İmparatorluğunu Seç ve <span class="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 via-amber-400 to-red-500">Hükmetmeye Başla</span>
+
+      <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#f1f5f9] tracking-tight leading-[1.14]">
+        İmparatorluğunu Seç ve
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-300 to-sky-300">
+          Hükmetmeye Başla
+        </span>
       </h2>
-      <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+
+      <p class="text-sm sm:text-base text-[#cbd5e1] leading-relaxed">
         Tüm ilerlemelerin cihazında otomatik olarak saklanır. Aşağıdaki oyunlardan birini seçerek kaldığın yerden devam edebilirsin.
       </p>
+    </section>
+
+    <!-- MOBİL KATEGORİ FİLTRELERİ -->
+    <div class="flex md:hidden items-center justify-center">
+      <nav aria-label="Mobil Oyun Kategorileri" class="w-full max-w-sm flex items-center gap-1 p-1 rounded-xl bg-slate-800/75 border border-slate-300/15">
+        <button type="button" data-filter="all" class="filter-pill active flex-1 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+          Tümü
+        </button>
+        <button type="button" data-filter="strategy" class="filter-pill flex-1 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+          Strateji &amp; RPG
+        </button>
+        <button type="button" data-filter="arcade" class="filter-pill flex-1 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-[#f1f5f9] border border-transparent cursor-pointer">
+          Arcade
+        </button>
+      </nav>
     </div>
 
     <!-- OYUN KARTLARI IZGARASI -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-7">
+    <section id="games-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
-      <!-- ==================================================== -->
-      <!-- 1. OYUN: ÇETE SAVAŞLARI                              -->
-      <!-- ==================================================== -->
-      <a href="./cete-savaslari/" class="game-card card-crimson group rounded-3xl border border-zinc-800 overflow-hidden flex flex-col justify-between shadow-2xl">
-        <div>
-          <!-- Kapak Görseli -->
-          <div class="relative h-56 sm:h-64 bg-gradient-to-br from-red-950 via-noir-900 to-noir-950 overflow-hidden">
+      <!-- ============================================================ -->
+      <!-- 1. OYUN: ÇETE SAVAŞLARI                                      -->
+      <!-- ============================================================ -->
+      <a href="./cete-savaslari/" data-category="strategy" class="game-card card-crimson group rounded-3xl overflow-hidden flex flex-col justify-between">
+        <div class="relative z-10">
+          <!-- Kapak Alanı -->
+          <div class="relative h-60 sm:h-64 bg-slate-800 overflow-hidden">
+            <!-- Alacakaranlık Şehir Silüeti SVG Yedek Görseli -->
+            <svg class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="twilightSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#312e59" />
+                  <stop offset="55%" stop-color="#3b2f4a" />
+                  <stop offset="100%" stop-color="#243044" />
+                </linearGradient>
+                <radialGradient id="moonHalo" cx="74%" cy="26%" r="48%">
+                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.42" />
+                  <stop offset="45%" stop-color="#f43f5e" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#243044" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <rect width="800" height="400" fill="url(#twilightSky)" />
+              <rect width="800" height="400" fill="url(#moonHalo)" />
+              <!-- Ay Işığı -->
+              <circle cx="595" cy="102" r="44" fill="#fde68a" fill-opacity="0.22" />
+              <circle cx="595" cy="102" r="24" fill="#fef3c7" fill-opacity="0.55" />
+              <!-- Arka Şehir Katmanı -->
+              <path d="M0,400 L0,245 L55,245 L55,205 L110,205 L110,260 L165,260 L165,175 L225,175 L225,240 L285,240 L285,155 L350,155 L350,235 L420,235 L420,145 L485,145 L485,220 L555,220 L555,165 L625,165 L625,240 L700,240 L700,190 L760,190 L760,250 L800,250 L800,400 Z" fill="#2d3b52" fill-opacity="0.72" />
+              <!-- Ön Şehir Silüeti -->
+              <path d="M0,400 L0,275 L48,275 L48,225 L102,225 L102,285 L145,285 L145,195 L200,195 L200,265 L260,265 L260,210 L320,210 L320,275 L370,275 L370,165 L435,165 L435,255 L495,255 L495,195 L560,195 L560,268 L630,268 L630,185 L695,185 L695,255 L750,255 L750,220 L800,220 L800,400 Z" fill="#1e293b" fill-opacity="0.92" />
+              <!-- Sıcak Amber & Kızıl Pencereler -->
+              <g fill="#fbbf24" fill-opacity="0.65">
+                <rect x="160" y="212" width="7" height="10" rx="1" />
+                <rect x="176" y="212" width="7" height="10" rx="1" />
+                <rect x="160" y="232" width="7" height="10" rx="1" />
+                <rect x="386" y="185" width="8" height="11" rx="1" />
+                <rect x="404" y="205" width="8" height="11" rx="1" />
+                <rect x="386" y="225" width="8" height="11" rx="1" />
+                <rect x="646" y="205" width="7" height="10" rx="1" />
+                <rect x="662" y="225" width="7" height="10" rx="1" />
+              </g>
+              <g fill="#fb7185" fill-opacity="0.55">
+                <rect x="512" y="215" width="7" height="10" rx="1" />
+                <rect x="528" y="235" width="7" height="10" rx="1" />
+                <rect x="278" y="230" width="7" height="10" rx="1" />
+              </g>
+            </svg>
+
+            <!-- Gerçek Kapak Görseli (Varsa Üzerine Biner) -->
             <img
               src="./cete-savaslari/assets/noir-city-bg.jpg"
               alt="Çete Savaşları"
-              class="w-full h-full object-cover object-center opacity-65 group-hover:scale-105 transition-transform duration-700"
+              class="relative z-[1] w-full h-full object-cover object-center opacity-80 group-hover:scale-105 transition-transform duration-700"
               onerror="this.style.display='none'"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#101015] via-[#101015]/35 to-transparent"></div>
 
-            <!-- Üst Etiketler -->
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-lg bg-red-600/95 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
-                <i class="fa-solid fa-gun mr-1"></i> Mafya & Strateji RPG
+            <!-- Alt Gradyan Geçişi -->
+            <div class="absolute inset-0 z-[2] bg-gradient-to-t from-[#263349] via-[#263349]/35 to-transparent"></div>
+
+            <!-- Üst Rozetler -->
+            <div class="absolute top-4 left-4 right-4 z-[3] flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-lg bg-rose-600/90 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider shadow-md border border-rose-300/30">
+                <i class="fa-solid fa-gun mr-1.5"></i>Mafya &amp; Strateji RPG
               </span>
-              <span id="cete-save-badge" class="hidden px-3 py-1 rounded-lg bg-noir-950/90 border border-gold-500/50 text-gold-400 text-[11px] font-extrabold shadow-lg">
-                <i class="fa-solid fa-floppy-disk mr-1"></i> <span id="cete-save-text">Kayıtlı Oyun</span>
+              <span id="cete-save-badge" class="hidden px-3 py-1 rounded-lg bg-slate-800/90 backdrop-blur-md border border-amber-300/50 text-amber-200 text-[11px] font-bold shadow-md">
+                <i class="fa-solid fa-floppy-disk mr-1.5 text-amber-300"></i><span id="cete-save-text">Kayıtlı Oyun</span>
               </span>
             </div>
 
-            <!-- Alt Başlık -->
-            <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+            <!-- Alt Başlık ve Don Portresi -->
+            <div class="absolute bottom-4 left-5 right-5 z-[3] flex items-end justify-between gap-3">
               <div>
-                <span class="text-[11px] font-bold uppercase tracking-widest text-gold-400 block">Yeraltı İmparatorluğu</span>
-                <h3 class="font-mafia text-2xl sm:text-3xl font-black text-white group-hover:text-gold-400 transition-colors">
+                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 block mb-0.5">Yeraltı İmparatorluğu</span>
+                <h3 class="font-mafia text-2xl sm:text-3xl font-black text-[#f1f5f9] tracking-wide group-hover:text-amber-200 transition-colors">
                   ÇETE SAVAŞLARI
                 </h3>
               </div>
-              <div class="w-12 h-12 rounded-2xl bg-noir-950/90 border border-gold-500/40 flex items-center justify-center text-gold-400 text-xl shadow-xl overflow-hidden flex-shrink-0">
-                <img src="./cete-savaslari/assets/don-portrait.jpg" alt="Don" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
-                <i class="fa-solid fa-user-secret hidden"></i>
+              <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-amber-300/45 flex items-center justify-center text-amber-300 text-xl shadow-lg overflow-hidden flex-shrink-0">
+                <img
+                  src="./cete-savaslari/assets/don-portrait.jpg"
+                  alt="Don"
+                  class="w-full h-full object-cover object-top"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+                />
+                <span class="hidden w-full h-full items-center justify-center bg-gradient-to-br from-rose-900/70 to-slate-800 text-amber-300">
+                  <i class="fa-solid fa-user-secret"></i>
+                </span>
               </div>
             </div>
           </div>
 
-          <!-- Açıklama ve Özellikler -->
+          <!-- Kart İçeriği -->
           <div class="p-5 sm:p-6 space-y-4">
-            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            <p class="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
               Cebinde birkaç dolar ve belinde sustalı bıçakla sokaklara in. 6 şehir bölgesini ele geçir, kendi üretim tesislerini ve gece kulübünü işlet, rakip aileleri haraca bağla.
             </p>
 
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-map-location-dot text-red-400 mr-1"></i>6 Bölge & Boss
+            <!-- Özellik Etiketleri -->
+            <div class="flex flex-wrap gap-2 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-map-location-dot text-rose-400 mr-1.5"></i>6 Bölge &amp; Boss
               </span>
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-champagne-glasses text-purple-400 mr-1"></i>Kulüp & Üretim Ağı
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-champagne-glasses text-amber-300 mr-1.5"></i>Kulüp &amp; Üretim Ağı
               </span>
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-cloud text-emerald-400 mr-1"></i>Bulut Kayıt & Sıralama
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-cloud text-teal-300 mr-1.5"></i>Bulut Kayıt &amp; Sıralama
               </span>
             </div>
           </div>
         </div>
 
-        <!-- Oyna Butonu -->
-        <div class="px-5 sm:px-6 pb-6 pt-1">
-          <div class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-amber-600 group-hover:from-red-600 group-hover:to-gold-500 text-white group-hover:text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-between">
+        <!-- Aksiyon Butonu -->
+        <div class="relative z-10 px-5 sm:px-6 pb-6 pt-1">
+          <div class="btn-sheen w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 group-hover:from-rose-500 group-hover:to-amber-400 text-white font-bold text-sm shadow-lg shadow-rose-950/30 transition-all flex items-center justify-between">
             <span id="cete-cta-text">Oyuna Giriş Yap</span>
             <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
           </div>
         </div>
       </a>
 
-      <!-- ==================================================== -->
-      <!-- 2. OYUN: DİĞER OYUNUN (İSİM & YOLU BURADAN DÜZENLE)  -->
-      <!-- ==================================================== -->
-      <a href="./ates-topu/" class="game-card card-emerald group rounded-3xl border border-zinc-800 overflow-hidden flex flex-col justify-between shadow-2xl">
-        <div>
-          <!-- Kapak Görseli -->
-          <div class="relative h-56 sm:h-64 bg-gradient-to-br from-emerald-950 via-teal-950 to-noir-950 overflow-hidden flex items-center justify-center">
-            <!-- İkinci oyununun kapak resmi varsa aşağıdaki src yolunu aktif edebilirsin -->
+      <!-- ============================================================ -->
+      <!-- 2. OYUN: ATEŞ TOPU                                           -->
+      <!-- ============================================================ -->
+      <a href="./ates-topu/" data-category="arcade" class="game-card card-teal group rounded-3xl overflow-hidden flex flex-col justify-between">
+        <div class="relative z-10">
+          <!-- Kapak Alanı -->
+          <div class="relative h-60 sm:h-64 bg-slate-800 overflow-hidden">
+            <!-- Dinamik Enerji Küresi & Geometrik Arena SVG Yedek Görseli -->
+            <svg class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="arenaBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e3a4c" />
+                  <stop offset="55%" stop-color="#1f3646" />
+                  <stop offset="100%" stop-color="#243044" />
+                </linearGradient>
+                <radialGradient id="orbGlow" cx="56%" cy="46%" r="46%">
+                  <stop offset="0%" stop-color="#fde68a" stop-opacity="0.92" />
+                  <stop offset="28%" stop-color="#fb923c" stop-opacity="0.72" />
+                  <stop offset="60%" stop-color="#2dd4bf" stop-opacity="0.30" />
+                  <stop offset="100%" stop-color="#1e293b" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0" />
+                  <stop offset="60%" stop-color="#2dd4bf" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#fb923c" stop-opacity="0.85" />
+                </linearGradient>
+              </defs>
+              <rect width="800" height="400" fill="url(#arenaBg)" />
+              <!-- Geometrik Arena Çizgileri -->
+              <g stroke="#94a3b8" stroke-opacity="0.14" stroke-width="1.2" fill="none">
+                <path d="M0,330 L800,330" />
+                <path d="M0,280 L800,280" />
+                <path d="M120,400 L280,180" />
+                <path d="M680,400 L520,180" />
+                <circle cx="445" cy="182" r="128" stroke="#2dd4bf" stroke-opacity="0.22" stroke-dasharray="8 10" />
+                <circle cx="445" cy="182" r="82" stroke="#5eead4" stroke-opacity="0.28" />
+              </g>
+              <!-- Yörünge İzi -->
+              <path d="M120,320 Q290,280 445,182" stroke="url(#trailGrad)" stroke-width="10" stroke-linecap="round" fill="none" />
+              <!-- Enerji Küresi -->
+              <rect width="800" height="400" fill="url(#orbGlow)" />
+              <circle cx="445" cy="182" r="36" fill="#f97316" fill-opacity="0.65" />
+              <circle cx="445" cy="182" r="20" fill="#fef08a" fill-opacity="0.92" />
+              <!-- Kıvılcımlar -->
+              <g fill="#5eead4" fill-opacity="0.75">
+                <circle cx="320" cy="130" r="3.5" />
+                <circle cx="570" cy="140" r="4" />
+                <circle cx="360" cy="260" r="3" />
+                <circle cx="545" cy="245" r="3" />
+              </g>
+              <g fill="#fdba74" fill-opacity="0.85">
+                <circle cx="495" cy="115" r="3" />
+                <circle cx="395" cy="215" r="2.5" />
+              </g>
+            </svg>
+
+            <!-- Gerçek Kapak Görseli (Varsa Üzerine Biner) -->
             <img
               src="./ates-topu/kapak.jpg"
-              alt="İkinci Oyun"
-              class="w-full h-full object-cover object-center opacity-65 group-hover:scale-105 transition-transform duration-700"
+              alt="Ateş Topu"
+              class="relative z-[1] w-full h-full object-cover object-center opacity-80 group-hover:scale-105 transition-transform duration-700"
               onerror="this.style.display='none'"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#101015] via-[#101015]/30 to-transparent"></div>
 
-            <!-- Arka Plan Dekoratif İkon -->
-            <i class="fa-solid fa-chess-knight text-7xl text-emerald-400/20 group-hover:scale-110 transition-transform duration-500"></i>
+            <!-- Alt Gradyan Geçişi -->
+            <div class="absolute inset-0 z-[2] bg-gradient-to-t from-[#263349] via-[#263349]/35 to-transparent"></div>
 
-            <!-- Üst Etiketler -->
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-lg bg-emerald-500 text-noir-950 text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
-                <i class="fa-solid fa-bolt mr-1"></i> Yeni Oyun
+            <!-- Üst Rozetler -->
+            <div class="absolute top-4 left-4 right-4 z-[3] flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shadow-md">
+                <i class="fa-solid fa-bolt mr-1.5"></i>Yeni Oyun
               </span>
-              <span class="px-3 py-1 rounded-lg bg-noir-950/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+              <span class="px-3 py-1 rounded-lg bg-slate-800/90 backdrop-blur-md border border-teal-300/40 text-teal-200 text-[11px] font-bold">
                 Tarayıcı Sürümü
               </span>
             </div>
 
-            <!-- Alt Başlık -->
-            <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
+            <!-- Alt Başlık ve İkon -->
+            <div class="absolute bottom-4 left-5 right-5 z-[3] flex items-end justify-between gap-3">
               <div>
-                <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-400 block">Özel Yapım</span>
-                <h3 class="font-mafia text-2xl sm:text-3xl font-black text-white group-hover:text-emerald-400 transition-colors">
+                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-teal-300 block mb-0.5">Özel Yapım</span>
+                <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-[#f1f5f9] tracking-tight group-hover:text-teal-200 transition-colors">
                   ATEŞ TOPU
                 </h3>
               </div>
-              <div class="w-12 h-12 rounded-2xl bg-noir-950/90 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xl shadow-xl flex-shrink-0">
-                <i class="fa-solid fa-rocket"></i>
+              <div class="w-12 h-12 rounded-2xl bg-slate-800/90 border border-teal-300/45 flex items-center justify-center text-orange-300 text-xl shadow-lg flex-shrink-0">
+                <i class="fa-solid fa-fire-flame-curved"></i>
               </div>
             </div>
           </div>
 
-          <!-- Açıklama ve Özellikler -->
+          <!-- Kart İçeriği -->
           <div class="p-5 sm:p-6 space-y-4">
-            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            <p class="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
               Özlenen efsane bok gibi oyun.
             </p>
 
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-trophy text-amber-400 mr-1"></i>Yüksek Skor
+            <!-- Özellik Etiketleri -->
+            <div class="flex flex-wrap gap-2 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-trophy text-amber-300 mr-1.5"></i>Yüksek Skor
               </span>
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-mobile-screen text-sky-400 mr-1"></i>Mobil & PC Uyumlu
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-mobile-screen text-sky-300 mr-1.5"></i>Mobil &amp; PC Uyumlu
               </span>
-              <span class="px-2.5 py-1 rounded-lg bg-noir-950 border border-zinc-800 text-zinc-300 font-semibold">
-                <i class="fa-solid fa-infinity text-emerald-400 mr-1"></i>Hızlı Oynanış
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800/65 border border-slate-300/15 text-slate-200 font-medium">
+                <i class="fa-solid fa-infinity text-teal-300 mr-1.5"></i>Hızlı Oynanış
               </span>
             </div>
           </div>
         </div>
 
-        <!-- Oyna Butonu -->
-        <div class="px-5 sm:px-6 pb-6 pt-1">
-          <div class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 group-hover:from-emerald-500 group-hover:to-emerald-400 text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-between">
+        <!-- Aksiyon Butonu -->
+        <div class="relative z-10 px-5 sm:px-6 pb-6 pt-1">
+          <div class="btn-sheen w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-400 group-hover:from-emerald-400 group-hover:to-teal-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-teal-950/30 transition-all flex items-center justify-between">
             <span>Hemen Oyna</span>
             <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
           </div>
         </div>
       </a>
 
-    </div>
+    </section>
+
+    <!-- YAKINDA / STÜDYO DUYURU BANDI -->
+    <section class="rounded-2xl border border-slate-300/15 bg-slate-700/40 backdrop-blur-md px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
+      <div class="flex items-center gap-4">
+        <div class="w-11 h-11 rounded-xl bg-slate-800/75 border border-slate-300/15 flex items-center justify-center text-sky-300 text-lg flex-shrink-0">
+          <i class="fa-solid fa-compass-drafting"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-sky-400/15 border border-sky-300/25 text-sky-200">
+              Yakında
+            </span>
+            <h4 class="font-display text-sm sm:text-base font-bold text-[#f1f5f9]">
+              Yeni Projeler Geliştiriliyor
+            </h4>
+          </div>
+          <p class="text-xs sm:text-sm text-[#94a3b8] mt-1">
+            Yeni strateji ve arcade yapımları yakında burada yerini alacak.
+          </p>
+        </div>
+      </div>
+      <span class="text-xs font-semibold text-slate-400 whitespace-nowrap self-end sm:self-center">
+        <i class="fa-solid fa-sparkles text-amber-300/80 mr-1.5"></i>Yeraltı Stüdyosu
+      </span>
+    </section>
+
   </main>
 
-  <!-- ALT BİLGİ -->
-  <footer class="border-t border-zinc-900 bg-noir-950/90 py-5">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+  <!-- ALT BİLGİ (FOOTER) -->
+  <footer class="border-t border-slate-300/15 bg-slate-900/35 backdrop-blur-md py-5">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#94a3b8]">
       <span>© 2026 Yeraltı Oyun Stüdyosu • Tüm Hakları Saklıdır</span>
       <span>İlerlemeniz tarayıcı hafızasında otomatik korunur</span>
     </div>
   </footer>
 
-  <!-- KAYITLI OYUN İLERLEMESİNİ KARTTA GÖSTEREN SCRIPT -->
+  <!-- KAYITLI OYUN ALGILAMA, FİLTRELEME VE SPOTLIGHT SCRIPTLERİ -->
   <script>
     window.addEventListener("DOMContentLoaded", () => {
+      // 1. Çete Savaşları yerel veya bulut kullanıcı kaydını kontrol eder
       try {
-        // Çete Savaşları yerel veya bulut kullanıcı kaydını kontrol eder
         let bestSave = null;
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
@@ -281,11 +550,49 @@
           const textEl = document.getElementById("cete-save-text");
           const ctaEl = document.getElementById("cete-cta-text");
           const totalMoney = Math.floor((bestSave.cash || 0) + (bestSave.bank || 0)).toLocaleString("en-US");
-          badge.classList.remove("hidden");
-          textEl.textContent = `Don ${bestSave.name || "Vito"} • Sv.${bestSave.level} ($${totalMoney})`;
-          ctaEl.textContent = `Kaldığın Yerden Devam Et (Sv.${bestSave.level})`;
+          if (badge && textEl && ctaEl) {
+            badge.classList.remove("hidden");
+            textEl.textContent = `Don ${bestSave.name || "Vito"} • Sv.${bestSave.level} ($${totalMoney})`;
+            ctaEl.textContent = `Kaldığın Yerden Devam Et (Sv.${bestSave.level})`;
+          }
         }
       } catch (e) {}
+
+      // 2. Kategori Filtreleme (Hem masaüstü hem mobil butonları senkronize eder)
+      const filterButtons = document.querySelectorAll(".filter-pill");
+      const gameCards = document.querySelectorAll(".game-card");
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const selected = btn.getAttribute("data-filter");
+
+          filterButtons.forEach((b) => {
+            if (b.getAttribute("data-filter") === selected) {
+              b.classList.add("active");
+            } else {
+              b.classList.remove("active");
+            }
+          });
+
+          gameCards.forEach((card) => {
+            const category = card.getAttribute("data-category");
+            if (selected === "all" || category === selected) {
+              card.classList.remove("hidden");
+            } else {
+              card.classList.add("hidden");
+            }
+          });
+        });
+      });
+
+      // 3. Kartlar Üzerinde İmleç Takipli Yumuşak Işık (Spotlight) Efekti
+      gameCards.forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+          card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+        });
+      });
     });
   </script>
 </body>
