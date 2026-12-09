@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Çete Savaşları | Yeraltı İmparatorluğu</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- FontAwesome İkonlar -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<!-- Google Fonts: Inter & Cinzel -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        mafia: ['Cinzel', 'serif'],
+      },
+      colors: {
+        noir: {
+          950: '#09090b',
+          900: '#111114',
+          850: '#18181c',
+          800: '#202026',
+          700: '#2e2e36',
+        },
+        crimson: {
+          600: '#dc2626',
+          700: '#b91c1c',
+          800: '#991b1b',
+          900: '#7f1d1d',
+        },
+        gold: {
+          400: '#facc15',
+          500: '#eab308',
+          600: '#ca8a04',
+        }
+      }
+    }
+  }
+}
+</script>
+<link rel="stylesheet" href="style.css">
+<!-- Supabase JS v2 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+<!-- ARKA PLAN: NOIR MAFYA METROPOL GÖRSELİ (assets/noir-city-bg.jpg) -->
+<div id="noir-backdrop" aria-hidden="true"></div>
+<div id="wanted-screen-glow" aria-hidden="true"></div>
+
+<!-- ÜST DURUM ÇUBUĞU (HUD) -->
+<header class="sticky top-0 z-40 bg-noir-900/95 border-b border-gold-500/25 backdrop-blur-md shadow-2xl">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+<!-- Üst Satır -->
+<div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-noir-800">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson-700 to-noir-950 border border-gold-500/60 flex items-center justify-center shadow-lg overflow-hidden">
+<img src="assets/don-portrait.jpg" alt="Don" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+<i class="fa-solid fa-user-secret text-gold-400 text-lg hidden"></i>
+</div>
+<div>
+<h1 class="font-mafia text-lg sm:text-xl font-black tracking-wider text-white leading-none">
+ÇETE <span class="text-crimson-600">SAVAŞLARI</span>
+</h1>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span id="hud-rank" class="text-[11px] font-semibold uppercase tracking-widest text-gold-500">Sokak Serserisi</span>
+<span id="hud-respect-badge" class="text-[10px] font-bold bg-purple-950/90 text-purple-300 border border-purple-700/50 px-1.5 rounded" title="Lüks Yaşam & İtibar Puanı">
+<i class="fa-solid fa-crown text-[9px] mr-0.5"></i><span id="hud-respect">0</span> İtibar
+</span>
+</div>
+</div>
+</div>
+<!-- Sağ Göstergeler -->
+<div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+<button onclick="collectAllRewards()" id="hud-collect-all-btn" class="hidden bg-gradient-to-r from-emerald-600 to-amber-500 hover:from-emerald-500 hover:to-amber-400 text-noir-950 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 font-extrabold text-xs shadow-lg transition-all animate-pulse-fast" title="Mülk haracı, karargah ganimeti, hazır başarı ve kontratları tek tıkla topla">
+<i class="fa-solid fa-sack-dollar"></i>
+<span class="hidden sm:inline">Tümünü Topla</span>
+<span id="hud-collect-count" class="bg-noir-950 text-gold-400 text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+</button>
+<button onclick="toggleSound()" id="hud-sound-btn" class="bg-noir-950/90 hover:bg-noir-800 border border-noir-700 px-2.5 py-2 rounded-lg flex items-center justify-center text-zinc-300 hover:text-gold-400 transition-all shadow" title="Ses Efektlerini Aç / Kapat">
+<i id="hud-sound-icon" class="fa-solid fa-volume-high text-xs"></i>
+</button>
+<button onclick="openPoliceModal()" id="hud-wanted-btn" class="bg-noir-950/90 hover:bg-noir-800 border border-noir-700 px-2.5 py-1.5 rounded-lg flex items-center gap-2 transition-all shadow" title="Aranma Seviyesi & Polis Rüşvet Merkezi">
+<i class="fa-solid fa-handcuffs text-sky-400" id="hud-siren-icon"></i>
+<div class="text-left">
+<div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
+<span>Aranma</span>
+<span id="timer-wanted" class="text-[9px] text-zinc-500"></span>
+</div>
+<div id="hud-wanted-stars" class="text-xs tracking-tighter text-zinc-600 mt-0.5">☆☆☆☆☆</div>
+</div>
+</button>
+<button onclick="openAuthOrAccountModal()" id="hud-auth-btn" class="bg-noir-950/90 hover:bg-noir-800 border border-emerald-600/50 px-2.5 py-1.5 rounded-lg flex items-center gap-2 transition-all shadow" title="Hesap, Giriş / Kayıt ve Bulut Kayıt Durumu">
+<i id="hud-auth-icon" class="fa-solid fa-right-to-bracket text-emerald-400"></i>
+<div class="text-left">
+<div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
+<span id="hud-auth-status-label">Misafir</span>
+<span id="hud-cloud-dot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+</div>
+<div id="hud-auth-user" class="font-bold text-emerald-400 text-xs max-w-[95px] truncate">Giriş / Kayıt</div>
+</div>
+</button>
+<button onclick="switchTab('home')" id="hud-profile-btn" class="bg-noir-950/90 hover:bg-noir-800 border border-gold-500/40 px-2.5 py-1.5 rounded-lg flex items-center gap-2 transition-all relative shadow" title="Profil, Başarılar, Konsey & Pasif Ağacı">
+<i class="fa-solid fa-diagram-project text-gold-400"></i>
+<div class="text-left">
+<div class="text-[10px] text-zinc-400 leading-none">Profil & Ağaç</div>
+<div class="font-bold text-gold-400 text-xs flex items-center gap-1">
+<span id="hud-tree-summary">0/215</span>
+<span id="hud-ach-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse-fast"></span>
+</div>
+</div>
+</button>
+<button onclick="openBankDirect()" class="bg-noir-950/90 hover:bg-noir-800 border border-emerald-900/60 hover:border-emerald-500/70 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-left transition-all cursor-pointer shadow group" title="Üzerindeki Nakit — İsviçre Bankasını açmak için tıkla">
+<i class="fa-solid fa-money-bill-wave text-emerald-400 group-hover:scale-110 transition-transform"></i>
+<div>
+<div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
+<span>Nakit</span>
+<i class="fa-solid fa-building-columns text-[8px] text-emerald-400/70"></i>
+</div>
+<div id="hud-cash" class="font-bold text-emerald-400">$150</div>
+</div>
+</button>
+<button onclick="openBankDirect()" class="bg-noir-950/90 hover:bg-noir-800 border border-amber-900/50 hover:border-gold-400/70 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-left transition-all cursor-pointer shadow group" title="İsviçre Bankası Bakiyen — Bankayı açmak için tıkla">
+<i class="fa-solid fa-vault text-gold-400 group-hover:scale-110 transition-transform"></i>
+<div>
+<div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
+<span>Banka</span>
+<i class="fa-solid fa-arrow-up-right-from-square text-[8px] text-gold-400/70"></i>
+</div>
+<div id="hud-bank" class="font-bold text-gold-400">$0</div>
+</div>
+</button>
+<div class="hidden xl:flex items-center gap-2.5 bg-noir-950/90 border border-noir-700 px-2.5 py-1.5 rounded-lg">
+<div class="flex items-center gap-1" title="Toplam Saldırı Gücü">
+<i class="fa-solid fa-gun text-crimson-500"></i>
+<span id="hud-attack" class="font-bold text-white">10</span>
+</div>
+<span class="text-noir-700">|</span>
+<div class="flex items-center gap-1" title="Toplam Savunma Gücü">
+<i class="fa-solid fa-shield-halved text-sky-400"></i>
+<span id="hud-defense" class="font-bold text-white">10</span>
+</div>
+</div>
+<div class="bg-noir-950/90 border border-noir-700 px-2 py-1.5 rounded-lg flex items-center gap-1.5" title="Çete Büyüklüğü">
+<i class="fa-solid fa-users text-purple-400"></i>
+<span id="hud-mafia-size" class="font-bold text-zinc-200">1</span>
+</div>
+</div>
+</div>
+<!-- Alt Satır: Enerji, Dayanıklılık, Can ve Seviye/XP Barları -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2.5">
+<div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2">
+<div class="flex justify-between items-center text-xs mb-1">
+<span class="font-semibold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-bolt"></i> Enerji</span>
+<span class="font-mono text-zinc-300"><span id="hud-energy">25</span>/<span id="hud-max-energy">25</span> <span id="timer-energy" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
+</div>
+<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+<div id="bar-energy" class="bg-gradient-to-r from-amber-600 to-yellow-400 h-full transition-all duration-300" style="width: 100%"></div>
+</div>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2">
+<div class="flex justify-between items-center text-xs mb-1">
+<span class="font-semibold text-crimson-500 flex items-center gap-1"><i class="fa-solid fa-fire-flame-curved"></i> Dayanıklılık</span>
+<span class="font-mono text-zinc-300"><span id="hud-stamina">10</span>/<span id="hud-max-stamina">10</span> <span id="timer-stamina" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
+</div>
+<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+<div id="bar-stamina" class="bg-gradient-to-r from-crimson-800 to-crimson-500 h-full transition-all duration-300" style="width: 100%"></div>
+</div>
+</div>
+<div id="hud-health-box" class="bg-noir-950/80 border border-noir-800 rounded-lg p-2 transition-all">
+  <div class="flex justify-between items-center text-xs mb-1 gap-1">
+    <span class="font-semibold text-emerald-400 flex items-center gap-1">
+      <i class="fa-solid fa-heart-pulse"></i> Can
+      <button onclick="healPlayer()" id="hud-quick-heal-btn" class="hidden px-1.5 py-0.2 rounded bg-crimson-600 hover:bg-crimson-500 text-white text-[10px] font-extrabold animate-pulse-fast">
+        <i class="fa-solid fa-kit-medical mr-0.5"></i><span id="hud-quick-heal-cost">$0</span>
+      </button>
+    </span>
+    <span class="font-mono text-zinc-300"><span id="hud-health">100</span>/<span id="hud-max-health">100</span> <span id="timer-health" class="text-[10px] text-zinc-500 ml-1">(01:30)</span></span>
+  </div>
+  <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+    <div id="bar-health" class="bg-gradient-to-r from-emerald-700 to-emerald-400 h-full transition-all duration-300" style="width: 100%"></div>
+  </div>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2 relative">
+<div class="flex justify-between items-center text-xs mb-1">
+<span class="font-bold text-sky-400 flex items-center gap-1.5">
+<i class="fa-solid fa-star text-gold-400"></i> Sv. <span id="hud-level">1</span>
+<span id="hud-sp-badge" class="hidden bg-gold-500 text-noir-950 text-[10px] font-extrabold px-1.5 py-0.2 rounded animate-pulse-fast">+<span id="hud-sp-count">0</span> YP</span>
+</span>
+<span class="font-mono text-zinc-300 text-[11px]"><span id="hud-xp">0</span> / <span id="hud-max-xp">100</span> XP</span>
+</div>
+<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+<div id="bar-xp" class="bg-gradient-to-r from-sky-600 to-cyan-400 h-full transition-all duration-300" style="width: 0%"></div>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<!-- ANA DÜZEN: SOL MENÜ + SAĞ İÇERİK ALANI -->
+<div class="flex-grow max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 flex flex-col lg:flex-row gap-5 items-start">
+<!-- SOL NAVİGASYON SEKMELERİ -->
+<aside class="w-full lg:w-60 xl:w-64 flex-shrink-0 lg:sticky lg:top-[132px] z-30">
+<nav class="glass-panel rounded-2xl p-2 sm:p-2.5 border border-noir-800 shadow-xl">
+<div class="hidden lg:flex items-center justify-between px-3 py-1.5 mb-1.5 border-b border-noir-800/80">
+<span class="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">Operasyon Menüsü</span>
+<i class="fa-solid fa-compass text-crimson-500 text-xs"></i>
+</div>
+<div class="flex lg:flex-col overflow-x-auto lg:overflow-visible no-scrollbar gap-1.5">
+<button onclick="switchTab('jobs')" id="nav-jobs" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-briefcase w-4 text-center"></i> <span>Görevler & Bölgeler</span>
+</button>
+<button onclick="switchTab('heists')" id="nav-heists" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-vault text-gold-400 w-4 text-center"></i> <span>Büyük Vurgun & Kontrat</span>
+<span id="nav-heists-badge" class="hidden text-[10px] font-black bg-gold-500 text-noir-950 px-1.5 py-0.2 rounded-full lg:ml-auto">0</span>
+</button>
+<button onclick="switchTab('fight')" id="nav-fight" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-skull-crossbones w-4 text-center"></i> <span>Savaş / Çatışma</span>
+</button>
+<button onclick="switchTab('shop')" id="nav-shop" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-gun w-4 text-center"></i> <span>Dükkan / Cephanelik</span>
+</button>
+<button onclick="switchTab('garage')" id="nav-garage" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-gem text-gold-400 w-4 text-center"></i> <span>Garaj & Lüks Yaşam</span>
+</button>
+<button onclick="switchTab('properties')" id="nav-properties" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-building w-4 text-center"></i> <span>Mülkler / Haraç</span>
+<span id="nav-income-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 lg:ml-auto"></span>
+</button>
+<button onclick="switchTab('hq')" id="nav-hq" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-chess-rook text-amber-400 w-4 text-center"></i> <span>Üs / Karargah</span>
+<span id="nav-heist-dot" class="hidden w-2 h-2 rounded-full bg-amber-400 lg:ml-auto"></span>
+</button>
+<button onclick="switchTab('club')" id="nav-club" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-martini-glass-citrus text-purple-400 w-4 text-center"></i> <span>Gece Kulübü</span>
+<span id="nav-club-badge" class="hidden text-[10px] font-black bg-purple-600 text-white px-1.5 py-0.2 rounded-full lg:ml-auto">0</span>
+</button>
+<button onclick="switchTab('work')" id="nav-work" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-clock text-emerald-400 w-4 text-center"></i> <span>İşe Gir (Yasal Kılıf)</span>
+<span id="nav-work-badge" class="hidden text-[10px] font-mono font-black bg-emerald-500 text-noir-950 px-1.5 py-0.2 rounded-full lg:ml-auto">00:00</span>
+</button>
+<button onclick="switchTab('bank')" id="nav-bank" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-hospital w-4 text-center"></i> <span>Banka, Hastane & Polis</span>
+</button>
+<button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
+<i class="fa-solid fa-trophy text-gold-400 w-4 text-center"></i> <span>Liderlik Tablosu</span>
+</button>
+</div>
+</nav>
+</aside>
+
+<!-- SAĞ İÇERİK SÜTUNU -->
+<div class="flex-1 min-w-0 w-full space-y-4">
+<!-- ANLIK BİLDİRİM BANNERI -->
+<div id="action-banner" class="hidden rounded-xl p-3.5 border shadow-lg transition-all duration-300 flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div id="banner-icon" class="mt-0.5 text-lg"></div>
+<div>
+<h4 id="banner-title" class="font-bold text-sm"></h4>
+<p id="banner-desc" class="text-xs sm:text-sm text-zinc-300 mt-0.5"></p>
+</div>
+</div>
+<button onclick="closeBanner()" class="text-zinc-400 hover:text-white p-1">
+<i class="fa-solid fa-xmark"></i>
+</button>
+</div>
+
+<!-- AKTİF VARDİYA CANLI ŞERİDİ -->
+<div id="work-active-strip" class="hidden glass-panel rounded-xl p-3 border border-emerald-500/60 bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-400 flex-shrink-0 animate-pulse-fast">
+<i id="work-strip-icon" class="fa-solid fa-briefcase"></i>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2 text-xs font-extrabold text-white">
+<span id="work-strip-name" class="truncate">Vardiya Aktif</span>
+<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-noir-950 border border-emerald-500/50 text-emerald-400" id="work-strip-timer">03:00</span>
+</div>
+<div class="w-full sm:w-64 bg-noir-950 h-1.5 rounded-full overflow-hidden mt-1.5 border border-noir-800">
+<div id="work-strip-bar" class="bg-gradient-to-r from-emerald-500 to-gold-400 h-full transition-all duration-300" style="width: 0%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end sm:self-auto">
+<button onclick="switchTab('work')" class="px-3 py-1.5 rounded-lg bg-noir-850 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">Detay</button>
+<button onclick="cancelWorkShift()" class="px-3 py-1.5 rounded-lg bg-crimson-800/90 hover:bg-crimson-700 text-white text-xs font-extrabold flex items-center gap-1">
+<i class="fa-solid fa-circle-stop"></i> Vardiyayı Bırak
+</button>
+</div>
+</div>
+
+<!-- ANA İÇERİK ALANI -->
+<main class="w-full">
+<!-- 1. SEKME: PROFİL, AİLE KONSEYİ, BAŞARILAR & PASİF AĞACI -->
+<section id="tab-home" class="tab-content tab-fade space-y-5">
+<div id="profile-hero-card" class="glass-panel rounded-2xl p-5 border border-gold-500/25 space-y-4 transition-all">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div id="profile-avatar-box" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-noir-800 via-noir-900 to-noir-950 border-2 border-gold-400/80 flex flex-col items-center justify-center shadow-2xl relative overflow-hidden flex-shrink-0">
+<img src="assets/don-portrait.jpg" alt="Don Portresi" class="w-full h-full object-cover object-top" onerror="this.style.display='none'; document.getElementById('profile-avatar-icon').classList.remove('hidden');" />
+<i id="profile-avatar-icon" class="hidden fa-solid fa-hat-cowboy text-3xl sm:text-4xl text-gold-400"></i>
+<span class="absolute bottom-1 right-1 text-[10px] font-black bg-crimson-700/95 text-white px-2 py-0.5 rounded-md border border-gold-400/60 shadow">
+SV.<span id="profile-lvl-badge">1</span>
+</span>
+</div>
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="font-mafia text-xl sm:text-2xl font-black text-white">Don <span id="profile-name">Vito</span></h2>
+<button onclick="openNameModal()" class="text-xs text-zinc-400 hover:text-gold-400 p-1" title="İsim Değiştir">
+<i class="fa-solid fa-pen"></i>
+</button>
+<span id="profile-luxury-title" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-gold-400 border border-gold-400/50">
+<i class="fa-solid fa-crown mr-1"></i>Varoş Sakini
+</span>
+</div>
+<div class="flex flex-wrap items-center gap-2 mt-1">
+<span id="profile-rank-title" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded bg-crimson-950/90 text-crimson-400 border border-crimson-800/60">Sokak Serserisi</span>
+<span class="text-xs text-zinc-400">• Çete: <strong id="profile-mafia-size" class="text-white">1</strong> Üye</span>
+<span class="text-xs text-zinc-400">• Ele Geçirilen Bölge: <strong id="profile-conquered-count" class="text-crimson-400">0 / 6</strong></span>
+<span class="text-xs text-zinc-400">• İtibar: <strong id="profile-respect-val" class="text-purple-400">0</strong></span>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap gap-1.5 bg-noir-950/90 p-1.5 rounded-xl border border-noir-800 self-start">
+<button onclick="switchProfileSubTab('overview')" id="prof-sub-overview" class="px-3 py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow flex items-center gap-1.5">
+<i class="fa-solid fa-user-tie"></i> Genel Bakış
+</button>
+<button onclick="switchProfileSubTab('council')" id="prof-sub-council" class="px-3 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5">
+<i class="fa-solid fa-chess-king text-amber-400"></i> Aile Konseyi
+</button>
+<button onclick="switchProfileSubTab('achievements')" id="prof-sub-achievements" class="px-3 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5 relative">
+<i class="fa-solid fa-trophy text-gold-400"></i> Başarılar
+<span id="prof-ach-badge" class="hidden bg-gold-500 text-noir-950 text-[10px] font-black px-1.5 rounded-full">0</span>
+</button>
+<button onclick="switchProfileSubTab('passivetree')" id="prof-sub-passivetree" class="px-3 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5">
+<i class="fa-solid fa-diagram-project text-emerald-400"></i> Pasif Ağacı
+</button>
+</div>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-noir-800/80 text-xs">
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Toplam Kazanılan Para</span>
+<span id="stat-total-earned" class="font-extrabold text-emerald-400 text-sm">$150</span>
+</div>
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Yapılan Soygun / Görev</span>
+<span id="profile-jobs-done" class="font-extrabold text-amber-400 text-sm">0</span>
+</div>
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Kazanılan Çatışma</span>
+<span id="profile-wins" class="font-extrabold text-crimson-400 text-sm">0</span>
+</div>
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Yenilen Bölge Patronu</span>
+<span id="stat-bosses-defeated" class="font-extrabold text-rose-400 text-sm">0 / 6</span>
+</div>
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Tamamlanan Başarı</span>
+<span id="stat-ach-count" class="font-extrabold text-gold-400 text-sm">0 / 16</span>
+</div>
+<div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
+<span class="text-zinc-500 block text-[10px]">Toplam Savaş Gücü</span>
+<span id="stat-combined-power" class="font-extrabold text-sky-400 text-sm">20</span>
+</div>
+</div>
+</div>
+<div id="profile-view-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="glass-panel rounded-2xl p-5 space-y-5 flex flex-col justify-between">
+<div class="space-y-4">
+<h3 class="font-mafia text-lg font-bold text-white border-b border-noir-700 pb-2.5">Çete Gücü & Kadro</h3>
+<div class="grid grid-cols-2 gap-3 text-xs">
+<div class="bg-noir-950/70 p-3 rounded-xl border border-noir-800">
+<span class="text-zinc-400 block">Saldırı Gücü</span>
+<span id="profile-attack" class="text-lg font-extrabold text-crimson-500">10</span>
+</div>
+<div class="bg-noir-950/70 p-3 rounded-xl border border-noir-800">
+<span class="text-zinc-400 block">Savunma Gücü</span>
+<span id="profile-defense" class="text-lg font-extrabold text-sky-400">10</span>
+</div>
+</div>
+<div class="bg-gradient-to-r from-noir-950 to-noir-900 border border-gold-500/30 rounded-xl p-4">
+<div class="flex justify-between items-center mb-2">
+<h4 class="text-sm font-bold text-gold-400 flex items-center gap-1.5">
+<i class="fa-solid fa-user-plus"></i> Çeteye Adam Topla
+</h4>
+<span class="text-[11px] bg-noir-800 text-zinc-300 px-2 py-0.5 rounded">Maks: 150</span>
+</div>
+<p class="text-xs text-zinc-400 mb-3 leading-relaxed">
+Çetendeki her üye savaşlarda ekstra <strong>1 Silah, 1 Zırh ve 1 Araç</strong> kuşanır ve <strong>Aile Konseyi</strong> üyelerinin kilidini açar!
+</p>
+<button onclick="recruitMember()" id="btn-recruit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+<i class="fa-solid fa-handshake"></i> Yeni Üye Al (<span id="recruit-cost">$2,500</span>)
+</button>
+</div>
+<div id="overview-equipment-summary" class="bg-noir-950/85 border border-gold-500/30 rounded-xl p-3.5 space-y-2 text-xs"></div>
+<div class="bg-noir-950/80 border border-emerald-900/40 rounded-xl p-3.5 space-y-1.5 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-bold text-emerald-400"><i class="fa-solid fa-seedling mr-1"></i>Aktif İmparatorluk Bonusları</span>
+<button onclick="switchProfileSubTab('passivetree')" class="text-[11px] text-gold-400 hover:underline font-bold">Ağaca Git →</button>
+</div>
+<div id="overview-passive-summary" class="text-[11px] text-zinc-400 leading-relaxed">
+Henüz pasif doktrin açılmadı.
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-noir-800 flex flex-wrap justify-between items-center gap-2 text-xs text-zinc-500">
+<span><i class="fa-solid fa-floppy-disk text-emerald-500 mr-1"></i>Otomatik Kayıt Aktif</span>
+<div class="flex items-center gap-3">
+<button onclick="openSaveModal()" class="text-gold-400 hover:text-gold-300 font-semibold underline flex items-center gap-1">
+<i class="fa-solid fa-file-export"></i> Dışa / İçe Aktar
+</button>
+<button onclick="openResetModal()" class="text-crimson-500 hover:text-crimson-400 underline">
+İlerlemeyi Sıfırla
+</button>
+</div>
+</div>
+</div>
+<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between border-b border-noir-700 pb-3 mb-4">
+<div>
+<h3 class="font-mafia text-lg font-bold text-white">Yetenek Dağıtımı</h3>
+<p class="text-xs text-zinc-400">Her seviye atladığında +3 Yetenek Puanı kazanırsın.</p>
+</div>
+<div class="bg-gold-500/15 border border-gold-500/40 px-3 py-1.5 rounded-xl text-center">
+<span class="text-[10px] text-gold-400 uppercase block font-bold">Kullanılabilir</span>
+<span id="sp-available" class="text-xl font-black text-gold-400">0</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="bg-noir-950/80 border border-noir-800 p-3 rounded-xl flex items-center justify-between">
+<div>
+<div class="font-bold text-sm text-white flex items-center gap-2">
+<i class="fa-solid fa-gun text-crimson-500 w-4"></i> Saldırı Gücü
+</div>
+<div class="text-xs text-zinc-400">Temel Saldırı: <span id="stat-base-attack" class="text-white font-semibold">10</span> (+2 / puan)</div>
+</div>
+<button onclick="upgradeStat('attack')" class="sp-btn px-3.5 py-2 rounded-lg bg-crimson-700 hover:bg-crimson-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all">+1 Artır</button>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 p-3 rounded-xl flex items-center justify-between">
+<div>
+<div class="font-bold text-sm text-white flex items-center gap-2">
+<i class="fa-solid fa-shield-halved text-sky-400 w-4"></i> Savunma Gücü
+</div>
+<div class="text-xs text-zinc-400">Temel Savunma: <span id="stat-base-defense" class="text-white font-semibold">10</span> (+2 / puan)</div>
+</div>
+<button onclick="upgradeStat('defense')" class="sp-btn px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all">+1 Artır</button>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 p-3 rounded-xl flex items-center justify-between">
+<div>
+<div class="font-bold text-sm text-white flex items-center gap-2">
+<i class="fa-solid fa-bolt text-amber-400 w-4"></i> Maks. Enerji
+</div>
+<div class="text-xs text-zinc-400">Kapasite: <span id="stat-max-energy" class="text-white font-semibold">25</span> (+5 / puan)</div>
+</div>
+<button onclick="upgradeStat('energy')" class="sp-btn px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-bold text-xs transition-all">+1 Artır</button>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 p-3 rounded-xl flex items-center justify-between">
+<div>
+<div class="font-bold text-sm text-white flex items-center gap-2">
+<i class="fa-solid fa-fire-flame-curved text-orange-500 w-4"></i> Maks. Dayanıklılık
+</div>
+<div class="text-xs text-zinc-400">Kapasite: <span id="stat-max-stamina" class="text-white font-semibold">10</span> (+2 / puan)</div>
+</div>
+<button onclick="upgradeStat('stamina')" class="sp-btn px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all">+1 Artır</button>
+</div>
+<div class="bg-noir-950/80 border border-noir-800 p-3 rounded-xl flex items-center justify-between">
+<div>
+<div class="font-bold text-sm text-white flex items-center gap-2">
+<i class="fa-solid fa-heart-pulse text-emerald-400 w-4"></i> Maks. Can (HP)
+</div>
+<div class="text-xs text-zinc-400">Kapasite: <span id="stat-max-health" class="text-white font-semibold">100</span> (+15 / puan)</div>
+</div>
+<button onclick="upgradeStat('health')" class="sp-btn px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all">+1 Artır</button>
+</div>
+</div>
+</div>
+</div>
+<div class="glass-panel rounded-2xl p-5 flex flex-col h-[500px]">
+<div class="flex items-center justify-between border-b border-noir-700 pb-3 mb-3">
+<h3 class="font-mafia text-lg font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-newspaper text-gold-400"></i> Yeraltı Günlüğü
+</h3>
+<span class="text-[11px] text-zinc-500">Canlı Akış</span>
+</div>
+<div id="activity-log" class="flex-grow overflow-y-auto space-y-2.5 pr-1 text-xs"></div>
+</div>
+</div>
+<div id="profile-view-council" class="hidden space-y-4 tab-fade">
+<div class="glass-panel rounded-2xl p-5 border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h3 class="font-mafia text-lg font-bold text-gold-400 flex items-center gap-2">
+<i class="fa-solid fa-chess-king"></i> Aile Konseyi & Özel Teğmenler (Capo)
+</h3>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+Çeten büyüdükçe ailene sadık teğmenler katılır. Her teğmene envanterindeki <strong>özel bir ekipmanı</strong> atayarak hem onun pasif konsey yeteneğini güçlendirebilir hem de çetene ekstra savaş gücü kazandırabilirsin!
+</p>
+</div>
+<div class="bg-noir-950/90 border border-noir-800 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap">
+<span class="text-zinc-400">Aktif Konsey Üyesi:</span>
+<strong id="council-active-count" class="text-gold-400 text-sm ml-1">0 / 5</strong>
+</div>
+</div>
+<div id="council-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</div>
+<div id="profile-view-achievements" class="hidden space-y-4 tab-fade">
+<div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-gold-500/30">
+<div>
+<h3 class="font-mafia text-lg font-bold text-gold-400 flex items-center gap-2">
+<i class="fa-solid fa-trophy"></i> Yeraltı Sabıka Kaydı & Soygun Başarıları
+</h3>
+<p class="text-xs text-zinc-400 mt-0.5">Soygunlar, bölge patronları ve ticari hamlelerle başarıların kilidini aç, kalıcı ödülleri topla!</p>
+</div>
+<div class="flex items-center gap-2 bg-noir-950 px-3.5 py-2 rounded-xl border border-noir-800 text-xs">
+<span class="text-zinc-400">Tamamlanan:</span>
+<span id="ach-header-progress" class="font-black text-gold-400 text-sm">0 / 16</span>
+</div>
+</div>
+<div id="achievements-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</div>
+<div id="profile-view-passivetree" class="hidden space-y-5 tab-fade">
+<div class="glass-panel rounded-2xl p-5 border border-emerald-700/40 space-y-4">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-2xl flex-shrink-0">
+<i class="fa-solid fa-diagram-project"></i>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-mafia text-xl font-black text-white">Yeraltı Doktrinleri & Pasif Ağacı</h3>
+<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-gold-500/20 text-gold-400 border border-gold-500/40">Uzun Vadeli Yatırım</span>
+</div>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+Her düğüm kalıcı pasif avantajlar sağlar. Üst kademe doktrinleri açmak için önceki doktrinlerde ustalaşman ve seviye atlaman gerekir.
+</p>
+</div>
+</div>
+<div class="bg-noir-950/90 border border-noir-800 rounded-xl p-3 text-right min-w-[180px]">
+<span class="text-[10px] text-zinc-400 uppercase block">Toplam Yatırım Seviyesi</span>
+<span id="tree-total-levels" class="font-mafia text-xl font-black text-gold-400">0 / 215</span>
+</div>
+</div>
+<div id="passive-active-bonuses" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3 border-t border-noir-800/80 text-[11px]"></div>
+</div>
+<div id="passive-tree-branches" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5"></div>
+</div>
+</section>
+
+<!-- 2. SEKME: GÖREVLER & BÖLGE HAKİMİYETİ -->
+<section id="tab-jobs" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-4 space-y-3 border border-crimson-800/35">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="font-mafia text-xl font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-map-location-dot text-crimson-500"></i> Şehir Haritası & Bölge Hakimiyeti
+</h2>
+<p class="text-xs text-zinc-400">Bir bölgedeki 8 operasyonun tamamını en az <strong>Gümüş Kademe</strong> yap, <strong>Bölge Patronunu</strong> indir ve bölgenin kalıcı bonusunu ele geçir!</p>
+</div>
+<div class="flex items-center gap-3 bg-noir-950/90 px-3 py-2 rounded-xl border border-noir-800 self-start text-xs">
+<div><span class="text-zinc-400">Operasyon Gücü:</span><strong id="jobs-header-power" class="text-white ml-1">20</strong></div>
+<span class="text-noir-700">|</span>
+<div><span class="text-zinc-400">Hakimiyet:</span><strong id="jobs-conquered-badge" class="text-gold-400 ml-1">0/6</strong></div>
+</div>
+</div>
+<div id="city-svg-map-wrap" class="pt-2 border-t border-noir-800"></div>
+<div id="job-tier-buttons" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-noir-800/70"></div>
+</div>
+<div id="region-conquest-panel"></div>
+<div id="jobs-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- 2.5 SEKME: BÜYÜK VURGUNLAR & SÜRELİ SUÇ KONTRATLARI -->
+<section id="tab-heists" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-5 border border-gold-500/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0">
+<i class="fa-solid fa-vault"></i>
+</div>
+<div>
+<h2 class="font-mafia text-xl font-bold text-white">Planlı Büyük Vurgunlar & Suç Kontratları</h2>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+3 aşamalı yüksek riskli büyük soygunlar planlayarak devasa ganimetler vur veya süreli yeraltı kontratlarını tamamlayıp ekstra ödüller topla!
+</p>
+</div>
+</div>
+<div class="flex gap-1.5 bg-noir-950 p-1.5 rounded-xl border border-noir-800 self-start">
+<button onclick="switchHeistSubTab('planned')" id="heist-sub-planned" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow flex items-center gap-1.5">
+<i class="fa-solid fa-masks-theater"></i> Büyük Vurgunlar
+</button>
+<button onclick="switchHeistSubTab('contracts')" id="heist-sub-contracts" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5">
+<i class="fa-solid fa-file-contract text-gold-400"></i> Suç Kontratları
+<span id="contracts-sub-badge" class="hidden bg-gold-500 text-noir-950 text-[10px] font-black px-1.5 rounded-full">0</span>
+</button>
+</div>
+</div>
+<div id="heist-view-planned" class="space-y-5 tab-fade">
+<div id="planned-heist-setup" class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-4"></div>
+<div id="planned-heists-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+</div>
+<div id="heist-view-contracts" class="hidden space-y-4 tab-fade">
+<div id="contracts-header-bar" class="glass-panel rounded-2xl p-4 border border-amber-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+<div id="contracts-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+</div>
+</section>
+
+<!-- 3. SEKME: SAVAŞ / ÇATIŞMA -->
+<section id="tab-fight" class="tab-content hidden tab-fade space-y-6">
+<div class="space-y-4">
+<div class="glass-panel rounded-2xl p-5 border border-gold-500/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="space-y-1">
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="font-mafia text-xl font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-crown text-gold-400"></i> Rakip Mafya Aileleri & Haraç Ağı
+</h2>
+<span id="families-tribute-badge" class="text-xs font-extrabold bg-emerald-950/90 text-emerald-400 border border-emerald-700/60 px-2.5 py-0.5 rounded-lg">Aile Haracı: +$0 / dk</span>
+</div>
+<p class="text-xs text-zinc-300 leading-relaxed">
+Zorluk seviyesi giderek artan <strong>8 büyük mafya ailesine</strong> meydan oku. Çete büyüklüğü şartını karşılayıp gereken zafer sayısına ulaştığında aileyi <strong>haraca bağlarsın</strong>; sonrasında saldırmaya devam ederek ailenin dakikalık ortalama gelirinden aldığın <strong>haraç payı oranını</strong> yükseltebilirsin!
+</p>
+</div>
+<div class="flex items-center gap-3 bg-noir-950/90 px-3.5 py-2.5 rounded-xl border border-noir-800 self-start text-xs whitespace-nowrap">
+<div><span class="text-zinc-400 block text-[10px]">Çeten / Saldırı</span><strong id="families-power-summary" class="text-white">1 Üye • 10 Sld</strong></div>
+<span class="text-noir-700">|</span>
+<div><span class="text-zinc-400 block text-[10px]">Haraca Bağlanan</span><strong id="families-subjugated-count" class="text-gold-400">0 / 8 Aile</strong></div>
+</div>
+</div>
+<div id="families-container" class="flex flex-col gap-3.5"></div>
+</div>
+<div class="space-y-4 pt-2 border-t border-noir-800/80">
+<div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h2 class="font-mafia text-lg font-bold text-white flex items-center gap-2">
+<i class="fa-solid fa-crosshairs text-crimson-500"></i> Sokak Çatışmaları (Hızlı Baskınlar)
+</h2>
+<p class="text-xs text-zinc-400">Bağımsız sokak çetelerine saldır, kasalarındaki nakit parayı anında yağmala ve saygınlık kazan. (Her saldırı <strong>1 Dayanıklılık</strong> harcar, 25 Can altı saldırı yapılamaz.)</p>
+</div>
+<button onclick="refreshRivals()" class="px-4 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-xs font-bold text-white flex items-center gap-2 self-start md:self-auto">
+<i class="fa-solid fa-rotate"></i> Yeni Rakipler Ara
+</button>
+</div>
+<div id="rivals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</div>
+</section>
+
+<!-- 4. SEKME: DÜKKAN / CEPHANELİK (assets/armory-banner.jpg) -->
+<section id="tab-shop" class="tab-content hidden tab-fade space-y-5">
+<div class="noir-banner-card glass-panel p-5 space-y-4">
+<img src="assets/armory-banner.jpg" alt="Karaborsa ve Cephanelik" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-crimson-700/40 to-amber-500/20 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0 shadow-lg">
+<i class="fa-solid fa-boxes-packing"></i>
+</div>
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Karaborsa & Cephanelik</h2>
+<span id="shop-liman-discount-badge" class="hidden text-[11px] font-extrabold bg-emerald-950 text-emerald-400 border border-emerald-700/60 px-2 py-0.5 rounded">
+<i class="fa-solid fa-anchor mr-1"></i>Liman Hakimiyeti: -%12 İndirim
+</span>
+</div>
+<p class="text-xs text-zinc-200 mt-1 leading-relaxed drop-shadow">
+Çetende <strong class="text-gold-400" id="shop-mafia-count">1</strong> üye bulunuyor. Savaşlarda her bir üyen için envanterindeki <strong class="text-white">en güçlü 1 Silah, 1 Zırh ve 1 Araç</strong> otomatik olarak kuşanılır.
+</p>
+</div>
+</div>
+<div class="flex flex-wrap gap-1.5 bg-noir-950/95 p-1.5 rounded-xl border border-noir-800 self-start">
+<button onclick="filterShop('all')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-crimson-700 text-white" data-cat="all"><i class="fa-solid fa-border-all mr-1"></i>Tümü</button>
+<button onclick="filterShop('weapon')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="weapon"><i class="fa-solid fa-gun mr-1"></i>Silahlar</button>
+<button onclick="filterShop('armor')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="armor"><i class="fa-solid fa-shield-halved mr-1"></i>Zırhlar</button>
+<button onclick="filterShop('vehicle')" class="shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white" data-cat="vehicle"><i class="fa-solid fa-car-side mr-1"></i>Araçlar</button>
+</div>
+</div>
+<div id="shop-loadout-summary" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-noir-800/80"></div>
+</div>
+<div id="shop-container" class="space-y-6"></div>
+</section>
+
+<!-- 4.5 SEKME: KİŞİSEL GARAJ & LÜKS YAŞAM -->
+<section id="tab-garage" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-5 border border-gold-500/40 space-y-4">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0">
+<i class="fa-solid fa-gem"></i>
+</div>
+<div>
+<h2 class="font-mafia text-xl font-bold text-white">Kişisel Garaj, Malikaneler & Statü Sembolleri</h2>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Malikaneler, özel jetler ve klasik koleksiyon araçları satın alarak <strong>İtibar Puanı</strong> kazan, <strong>Maksimum Enerji/Dayanıklılık</strong> kapasiteni kalıcı büyüt ve zayıf rakipleri savaşmadan haraca bağla!
+</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5 bg-noir-950/90 p-3 rounded-xl border border-noir-800 text-xs min-w-[230px]">
+<div><span class="text-zinc-500 block text-[10px]">Toplam İtibar</span><span id="garage-total-respect" class="font-black text-gold-400 text-base">0</span></div>
+<div><span class="text-zinc-500 block text-[10px]">Statü Unvanı</span><span id="garage-status-title" class="font-extrabold text-purple-300 text-xs">Varoş Sakini</span></div>
+</div>
+</div>
+<div id="garage-bonus-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-noir-800/80 text-xs"></div>
+</div>
+<div id="luxury-container" class="space-y-6"></div>
+</section>
+
+<!-- 5. SEKME: MÜLKLER / HARAÇ -->
+<section id="tab-properties" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-emerald-800/40">
+<div>
+<h2 class="font-mafia text-xl font-bold text-white">Şehir Mülkleri & Haraç Ağı</h2>
+<p class="text-xs text-zinc-400 mt-0.5">Satın aldığın mekanlar her <strong>60 saniyede</strong> bir kasana pasif gelir üretir.</p>
+<div class="flex items-center gap-4 mt-2 text-xs">
+<span class="text-zinc-300">Dakikalık Gelir: <strong id="prop-income-rate" class="text-emerald-400">$0 / dk</strong></span>
+<span class="text-zinc-300">Biriken Haraç: <strong id="prop-vault-amount" class="text-gold-400 text-sm">$0</strong></span>
+</div>
+<div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-noir-800/80">
+<button onclick="switchPropertySubTab('buildings')" id="subtab-buildings" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-noir-950 shadow transition-all flex items-center gap-1.5"><i class="fa-solid fa-building"></i> Şehir Mülkleri</button>
+<button onclick="switchPropertySubTab('facilities')" id="subtab-facilities" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5"><i class="fa-solid fa-flask-vial text-emerald-400"></i> Tesisler (Üretim)</button>
+<span id="facility-slot-badge" class="text-[11px] font-bold bg-noir-950 border border-amber-700/50 text-amber-400 px-2.5 py-1 rounded-lg">Tesis Limiti: 0 / 2</span>
+</div>
+</div>
+<button onclick="collectIncome()" id="btn-collect-income" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2">
+<i class="fa-solid fa-sack-dollar"></i> Biriken Haracı Topla (<span id="btn-collect-val">$0</span>)
+</button>
+</div>
+<div id="income-breakdown-box" class="glass-panel rounded-2xl p-4 border border-noir-800 space-y-2"></div>
+<div id="properties-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+<div id="facilities-container" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- 5.2 SEKME: ÜS / KARARGAH (assets/hq-bunker.jpg game.js içinde render edilir) -->
+<section id="tab-hq" class="tab-content hidden tab-fade space-y-5">
+<div id="hq-header-panel" class="noir-banner-card glass-panel p-5 border-amber-700/50"></div>
+<div id="hq-main-content" class="space-y-6"></div>
+</section>
+
+<!-- 5.5 SEKME: GECE KULÜBÜ (assets/club-lounge.jpg & assets/casino-table.jpg) -->
+<section id="tab-club" class="tab-content hidden tab-fade space-y-5">
+<div class="noir-banner-card glass-panel p-5 border-purple-700/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<img src="assets/club-lounge.jpg" alt="Club Noir VIP Lounge" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 space-y-1">
+<div class="flex items-center gap-2.5">
+<span class="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/50 flex items-center justify-center text-purple-300 shadow-lg"><i class="fa-solid fa-champagne-glasses"></i></span>
+<div>
+<h2 class="font-mafia text-xl font-bold text-white drop-shadow">Club Noir & VIP Lounge</h2>
+<p class="text-xs text-zinc-200 drop-shadow">Özel karışım içkilerle enerjini tazele, VIP locada mal dağıt veya arka odada kumar masasına otur.</p>
+</div>
+</div>
+</div>
+<div class="relative z-10 bg-noir-950/90 border border-purple-700/40 rounded-xl p-3 min-w-[260px]">
+<div class="flex justify-between items-center text-xs mb-1.5">
+<span class="font-bold text-purple-400 flex items-center gap-1.5"><i class="fa-solid fa-wine-bottle"></i> Alkol Toleransı</span>
+<span class="font-mono text-zinc-300"><span id="club-intox">0</span>% <span id="club-timer" class="text-[10px] text-zinc-500 ml-1">(Ayık)</span></span>
+</div>
+<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+<div id="bar-intox" class="bg-gradient-to-r from-purple-600 to-pink-500 h-full transition-all duration-300" style="width: 0%"></div>
+</div>
+<p class="text-[10px] text-zinc-400 mt-1">Tolerans her 45 saniyede %5 düşer.</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 bg-noir-950/90 p-1.5 rounded-xl border border-noir-800 w-fit">
+<button onclick="switchClubSubTab('bar')" id="club-sub-bar" class="px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-purple-700 text-white shadow flex items-center gap-1.5"><i class="fa-solid fa-martini-glass-citrus"></i> Bar & VIP Mal Satışı</button>
+<button onclick="switchClubSubTab('casino')" id="club-sub-casino" class="px-4 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5"><i class="fa-solid fa-dice text-gold-400"></i> Yeraltı Kumar Masası (Blackjack & Barbut)</button>
+</div>
+<div id="club-view-bar" class="space-y-5 tab-fade">
+<div id="club-management-panel" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+<div class="flex items-center justify-between pt-1">
+<h3 class="font-mafia text-base font-bold text-purple-300 flex items-center gap-2"><i class="fa-solid fa-wine-glass-empty"></i> Bar Menüsü & Enerji İçecekleri</h3>
+<span id="club-discount-badge" class="hidden text-xs font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-700/50 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-tag mr-1"></i>Mekan Sahibi İndirimi Aktif</span>
+</div>
+<div id="drinks-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</div>
+<div id="club-view-casino" class="hidden space-y-5 tab-fade">
+<!-- YERALTI KUMAR MASASI ATMOSFER BANNERI (assets/casino-table.jpg) -->
+<div class="noir-banner-card glass-panel p-4 border-gold-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<img src="assets/casino-table.jpg" alt="Yeraltı Kumar Masası" class="noir-banner-bg" onerror="this.style.display='none'" />
+<div class="noir-banner-overlay"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gold-500/20 border border-gold-400/60 flex items-center justify-center text-gold-400 text-xl flex-shrink-0">
+<i class="fa-solid fa-coins"></i>
+</div>
+<div>
+<h3 class="font-mafia text-base sm:text-lg font-black text-gold-400 drop-shadow">Arka Oda Yüksek Bahis Masaları</h3>
+<p class="text-xs text-zinc-200 drop-shadow">Şansına güveniyorsan Blackjack'te krupiyeyi alt et ya da Barbut masasında 5x zar at!</p>
+</div>
+</div>
+<span class="relative z-10 text-[11px] font-extrabold uppercase tracking-wider bg-noir-950/90 text-amber-300 border border-gold-500/40 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+VIP Özel Salon
+</span>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+<div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col justify-between gap-4">
+<div class="space-y-3">
+<div class="flex items-center justify-between border-b border-noir-800 pb-3">
+<div class="flex items-center gap-2.5">
+<span class="w-10 h-10 rounded-xl bg-crimson-700/20 border border-crimson-600/50 flex items-center justify-center text-gold-400 text-lg"><i class="fa-solid fa-diamond"></i></span>
+<div>
+<h3 class="font-mafia text-lg font-bold text-white">Yeraltı Blackjack (21)</h3>
+<p class="text-[11px] text-zinc-400">Krupiyeyi geç, 21'i aşmadan iki katını al. Doğal Blackjack 2.5x öder!</p>
+</div>
+</div>
+<span id="bj-bet-badge" class="text-xs font-extrabold bg-noir-950 border border-gold-500/40 text-gold-400 px-2.5 py-1 rounded-lg">Bahis: $0</span>
+</div>
+<div class="bg-gradient-to-b from-emerald-950/60 to-noir-950/95 border border-emerald-800/50 rounded-2xl p-4 space-y-4 min-h-[250px] flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-xs mb-2">
+<span class="text-zinc-400 font-bold uppercase tracking-wider">Krupiye</span>
+<span id="bj-dealer-score" class="font-mono font-bold text-zinc-300">-</span>
+</div>
+<div id="bj-dealer-cards" class="flex flex-wrap gap-2 min-h-[76px] items-center"><span class="text-xs text-zinc-500 italic">Bahis seçip kart dağıt...</span></div>
+</div>
+<div id="bj-status-msg" class="text-center text-xs font-bold py-1.5 px-3 rounded-lg bg-noir-950/80 border border-noir-800 text-zinc-300">Masa açık. Bahsini koy ve kart iste!</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-2">
+<span class="text-gold-400 font-bold uppercase tracking-wider">Senin Elin</span>
+<span id="bj-player-score" class="font-mono font-bold text-gold-400">-</span>
+</div>
+<div id="bj-player-cards" class="flex flex-wrap gap-2 min-h-[76px] items-center"></div>
+</div>
+</div>
+</div>
+<div class="space-y-2.5 pt-2 border-t border-noir-800">
+<div id="bj-bet-controls" class="space-y-2">
+<div class="flex flex-wrap gap-1.5">
+<button onclick="setCasinoBet('bj', 100)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$100</button>
+<button onclick="setCasinoBet('bj', 500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$500</button>
+<button onclick="setCasinoBet('bj', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$2.5K</button>
+<button onclick="setCasinoBet('bj', 10000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$10K</button>
+<button onclick="setCasinoBet('bj', 50000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$50K</button>
+<button onclick="setCasinoBetPct('bj', 0.05)" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-700/60 text-xs font-bold text-amber-300">%5 Nakit</button>
+</div>
+<div class="flex gap-2">
+<input type="number" id="bj-bet-input" min="50" value="250" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+<button onclick="bjDeal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs whitespace-nowrap shadow"><i class="fa-solid fa-play mr-1"></i> Kart Dağıt</button>
+</div>
+</div>
+<div id="bj-play-controls" class="hidden grid grid-cols-3 gap-2">
+<button onclick="bjHit()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-xs shadow"><i class="fa-solid fa-plus mr-1"></i> Kart Çek</button>
+<button onclick="bjStand()" class="py-2.5 rounded-xl bg-crimson-700 hover:bg-crimson-600 text-white font-extrabold text-xs shadow"><i class="fa-solid fa-hand mr-1"></i> Kal</button>
+<button onclick="bjDouble()" id="bj-double-btn" class="py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs shadow"><i class="fa-solid fa-angles-up mr-1"></i> 2x Katla</button>
+</div>
+</div>
+</div>
+<div class="glass-panel rounded-2xl p-5 border border-purple-500/40 flex flex-col justify-between gap-4">
+<div class="space-y-3">
+<div class="flex items-center justify-between border-b border-noir-800 pb-3">
+<div class="flex items-center gap-2.5">
+<span class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/50 flex items-center justify-center text-purple-300 text-lg"><i class="fa-solid fa-dice"></i></span>
+<div>
+<h3 class="font-mafia text-lg font-bold text-white">Arka Oda Barbut (Çift Zar)</h3>
+<p class="text-[11px] text-zinc-400">Hızlı zar masası: Alt/Üst 2x, tam 7 tutturmak tam 5x kazandırır!</p>
+</div>
+</div>
+<span id="barbut-streak" class="text-xs font-bold text-purple-300 bg-noir-950 border border-purple-700/40 px-2.5 py-1 rounded-lg">Seri: 0</span>
+</div>
+<div class="bg-gradient-to-b from-purple-950/40 to-noir-950/95 border border-purple-800/40 rounded-2xl p-5 min-h-[250px] flex flex-col items-center justify-center gap-4">
+<div class="flex items-center gap-6">
+<div id="barbut-die-1" class="w-20 h-20 rounded-2xl bg-noir-900 border-2 border-gold-500/60 flex items-center justify-center text-4xl text-gold-400 shadow-2xl"><i class="fa-solid fa-dice-three"></i></div>
+<div id="barbut-die-2" class="w-20 h-20 rounded-2xl bg-noir-900 border-2 border-gold-500/60 flex items-center justify-center text-4xl text-gold-400 shadow-2xl"><i class="fa-solid fa-dice-four"></i></div>
+</div>
+<div class="text-center">
+<span class="text-[11px] text-zinc-400 uppercase tracking-widest">Zar Toplamı</span>
+<div id="barbut-total" class="font-mafia text-3xl font-black text-white">7</div>
+</div>
+<div id="barbut-status-msg" class="w-full text-center text-xs font-bold py-2 px-3 rounded-lg bg-noir-950/85 border border-noir-800 text-zinc-300">Bahis miktarını belirle ve zarları masaya bırak!</div>
+</div>
+</div>
+<div class="space-y-2.5 pt-2 border-t border-noir-800">
+<div class="flex flex-wrap gap-1.5">
+<button onclick="setCasinoBet('barbut', 100)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$100</button>
+<button onclick="setCasinoBet('barbut', 500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$500</button>
+<button onclick="setCasinoBet('barbut', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$2.5K</button>
+<button onclick="setCasinoBet('barbut', 10000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$10K</button>
+<button onclick="setCasinoBet('barbut', 50000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$50K</button>
+<button onclick="setCasinoBetPct('barbut', 0.05)" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-700/60 text-xs font-bold text-amber-300">%5 Nakit</button>
+</div>
+<input type="number" id="barbut-bet-input" min="50" value="250" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+<div class="grid grid-cols-3 gap-2">
+<button onclick="playBarbut('low')" class="py-2.5 px-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-xs shadow transition-all">Alt (2–6)<span class="block text-[10px] text-sky-200">2x Öder</span></button>
+<button onclick="playBarbut('seven')" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow transition-all">Şanslı 7<span class="block text-[10px] text-noir-900 font-black">5x Öder!</span></button>
+<button onclick="playBarbut('high')" class="py-2.5 px-2 rounded-xl bg-crimson-700 hover:bg-crimson-600 text-white font-extrabold text-xs shadow transition-all">Üst (8–12)<span class="block text-[10px] text-crimson-200">2x Öder</span></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 5.8 SEKME: İŞE GİR (YASAL KILIF & KISA MOLA VARDİYALARI) -->
+<section id="tab-work" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-5 border border-emerald-700/45 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-2xl flex-shrink-0">
+<i class="fa-solid fa-clock"></i>
+</div>
+<div>
+<h2 class="font-mafia text-xl font-bold text-white">Yasal Kılıf & Kısa Mola Vardiyaları</h2>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa süreli yasal işlere girerek dikkat dağıt ve toparlan. <strong>Vardiya süresince suç, savaş, içki ve kumar aksiyonları kilitlenir;</strong> ancak mülk ve tesislerin arkada üretmeye devam eder.
+</p>
+</div>
+</div>
+<div class="bg-noir-950/90 border border-noir-800 px-3.5 py-2.5 rounded-xl text-xs whitespace-nowrap self-start">
+<span class="text-zinc-400 block text-[10px]">Tamamlanan Vardiya</span>
+<strong id="work-completed-count" class="text-emerald-400 text-sm">0 Vardiya</strong>
+</div>
+</div>
+<div id="work-active-panel" class="hidden"></div>
+<div id="work-jobs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- 6. SEKME: BANKA, HASTANE & POLİS RÜŞVET MERKEZİ -->
+<section id="tab-bank" class="tab-content hidden tab-fade space-y-6">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="glass-panel rounded-2xl p-5 space-y-4">
+<div class="flex items-center gap-3 border-b border-noir-700 pb-3">
+<div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-gold-400 text-xl"><i class="fa-solid fa-building-columns"></i></div>
+<div>
+<h2 class="font-mafia text-lg font-bold text-white">İsviçre Bankası</h2>
+<p class="text-xs text-zinc-400">Paranı baskınlardan koru (<strong id="bank-fee-label">%10</strong> komisyon).</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Üzerindeki Nakit</span><div id="bank-page-cash" class="text-base font-extrabold text-emerald-400 mt-0.5">$150</div></div>
+<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Banka Bakiyesi</span><div id="bank-page-balance" class="text-base font-extrabold text-gold-400 mt-0.5">$0</div></div>
+</div>
+<div class="space-y-1.5">
+<label id="bank-deposit-label" class="text-xs font-semibold text-zinc-300">Para Yatır (%10 Komisyon)</label>
+<div class="flex gap-1.5">
+<input type="number" id="input-deposit" min="1" placeholder="Miktar..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+<button onclick="depositMoney()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-bold text-xs">Yatır</button>
+<button onclick="depositAll()" class="px-2.5 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-gold-400 font-bold text-xs">Tümü</button>
+</div>
+</div>
+<div class="space-y-1.5 pt-2 border-t border-noir-800">
+<label class="text-xs font-semibold text-zinc-300">Para Çek (Komisyonsuz)</label>
+<div class="flex gap-1.5">
+<input type="number" id="input-withdraw" min="1" placeholder="Miktar..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+<button onclick="withdrawMoney()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Çek</button>
+<button onclick="withdrawAll()" class="px-2.5 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-emerald-400 font-bold text-xs">Tümü</button>
+</div>
+</div>
+</div>
+<div class="glass-panel rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+<div class="space-y-4">
+<div class="flex items-center gap-3 border-b border-noir-700 pb-3">
+<div class="w-11 h-11 rounded-xl bg-crimson-600/15 border border-crimson-600/40 flex items-center justify-center text-crimson-500 text-xl"><i class="fa-solid fa-kit-medical"></i></div>
+<div>
+<h2 class="font-mafia text-lg font-bold text-white">Yeraltı Kliniği</h2>
+<p class="text-xs text-zinc-400">Soru sormayan doktorlar yaralarını anında sarar.</p>
+</div>
+</div>
+<div class="bg-noir-950 p-3.5 rounded-xl border border-noir-800 space-y-2">
+<div class="flex justify-between text-xs"><span class="text-zinc-400">Mevcut Can:</span><span class="font-bold text-white"><span id="hosp-health">100</span> / <span id="hosp-max-health">100</span> HP</span></div>
+<div class="w-full bg-noir-800 h-2.5 rounded-full overflow-hidden"><div id="hosp-health-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 100%"></div></div>
+<p class="text-[11px] text-zinc-500">Savaş yapabilmek için en az <strong>25 HP</strong> canın olmalıdır.</p>
+</div>
+</div>
+<div class="space-y-2.5 pt-2">
+<div class="flex justify-between items-center text-xs bg-noir-950/70 px-3.5 py-2.5 rounded-xl border border-noir-800"><span class="text-zinc-300">Tam İyileşme Ücreti:</span><span id="heal-cost" class="font-extrabold text-emerald-400">$0</span></div>
+<button onclick="healPlayer()" id="btn-heal" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+<i class="fa-solid fa-heart-circle-plus"></i> Yaraları Sar (Tam İyileş)
+</button>
+</div>
+</div>
+<div class="glass-panel rounded-2xl p-5 space-y-4 flex flex-col justify-between border border-sky-800/40">
+<div class="space-y-3">
+<div class="flex items-center gap-3 border-b border-noir-700 pb-3">
+<div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 text-xl"><i class="fa-solid fa-handcuffs"></i></div>
+<div>
+<h2 class="font-mafia text-lg font-bold text-white">Emniyet & Rüşvet Ağı</h2>
+<p class="text-xs text-zinc-400">Polis baskısını kontrol altında tut.</p>
+</div>
+</div>
+<div class="bg-noir-950 p-3.5 rounded-xl border border-noir-800 space-y-2">
+<div class="flex justify-between items-center text-xs"><span class="text-zinc-400">Aranma Seviyesi:</span><span id="police-stars-display" class="font-extrabold text-amber-400 text-sm">0 / 5 Yıldız</span></div>
+<div class="w-full bg-noir-800 h-2.5 rounded-full overflow-hidden"><div id="police-heat-bar" class="bg-gradient-to-r from-sky-500 via-amber-500 to-crimson-600 h-full transition-all duration-300" style="width: 0%"></div></div>
+<p id="police-penalty-desc" class="text-[11px] text-zinc-400">Şu an temizsin. Suç işledikçe aranma seviyen artar; yüksek yıldızlarda başarı şansı düşer ve polis baskını riski oluşur.</p>
+</div>
+<div class="bg-noir-950/90 p-3 rounded-xl border border-noir-800 space-y-2">
+<div class="flex justify-between items-center text-xs"><span class="font-bold text-sky-300"><i class="fa-solid fa-user-shield mr-1"></i>Maaşlı Emniyet Bağlantısı</span><span class="font-mono font-bold text-gold-400">Sv. <span id="police-conn-lvl">0</span>/10</span></div>
+<p class="text-[11px] text-zinc-400">Her seviye aranma düşüş süresini <strong>4 saniye</strong> hızlandırır ve polis baskını ceza oranını azaltır.</p>
+<button onclick="upgradePoliceConnection()" id="btn-police-conn" class="w-full py-2 px-3 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-40 text-white font-bold text-xs transition-all">Bağlantı Satın Al (<span id="police-conn-cost">$5,000</span>)</button>
+</div>
+</div>
+<div class="pt-2">
+<button onclick="bribePolice()" id="btn-bribe-police" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+<i class="fa-solid fa-money-bill-transfer"></i> Dosyaları Yaktır / Rüşvet Ver (<span id="bribe-cost">$0</span>)
+</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 7. SEKME: LİDERLİK TABLOSU -->
+<section id="tab-leaderboard" class="tab-content hidden tab-fade space-y-5">
+<div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0"><i class="fa-solid fa-trophy"></i></div>
+<div>
+<h2 class="font-mafia text-xl font-bold text-white">Yeraltı Liderlik Tablosu (Top 50 Don)</h2>
+<p class="text-xs text-zinc-300 mt-1 leading-relaxed">Şehrin en güçlü mafya babaları <strong>Toplam Savaş Gücü</strong> ve <strong>Seviye</strong> sıralamasına göre listelenir. Sıralamada yer almak için hesabınla giriş yap!</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+<button onclick="syncAndRefreshLeaderboard()" id="btn-lb-sync" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow flex items-center gap-1.5 transition-all"><i class="fa-solid fa-cloud-arrow-up"></i> Güncelle & Yenile</button>
+<button onclick="loadLeaderboard(true)" class="px-3.5 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-xs font-bold text-white flex items-center gap-1.5 transition-all"><i class="fa-solid fa-rotate"></i> Yenile</button>
+</div>
+</div>
+<div id="leaderboard-guest-notice" class="hidden glass-panel rounded-2xl p-4 border border-amber-600/40 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+<div class="text-amber-200"><i class="fa-solid fa-circle-info text-gold-400 mr-1.5"></i>Şu an <strong>Misafir</strong> olarak oynuyorsun. İlerlemeni buluta kaydetmek ve liderlik tablosuna girmek için ücretsiz hesap oluştur!</div>
+<button onclick="openAuthModal('register')" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-extrabold text-xs whitespace-nowrap"><i class="fa-solid fa-user-plus mr-1"></i> Kayıt Ol / Giriş Yap</button>
+</div>
+<div class="glass-panel rounded-2xl border border-noir-800 overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
+<thead class="bg-noir-950/90 border-b border-noir-800 text-[11px] uppercase tracking-wider text-zinc-400">
+<tr>
+<th class="px-4 py-3 w-16 text-center">Sıra</th>
+<th class="px-4 py-3">Don / Oyuncu</th>
+<th class="px-4 py-3 text-center">Seviye</th>
+<th class="px-4 py-3 text-right">Savaş Gücü</th>
+<th class="px-4 py-3 text-right">İtibar</th>
+<th class="px-4 py-3 text-right hidden sm:table-cell">Son Aktiflik</th>
+</tr>
+</thead>
+<tbody id="leaderboard-tbody" class="divide-y divide-noir-800/70">
+<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-400">Liderlik tablosu yükleniyor...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+
+<!-- MODALLAR -->
+<div id="modal-name" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-sm w-full p-6 space-y-4 border border-noir-700">
+<h3 class="font-mafia text-lg font-bold text-white">Mafya Lakabını Değiştir</h3>
+<input type="text" id="input-player-name" maxlength="18" placeholder="Yeni lakabın..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+<div class="flex justify-end gap-2">
+<button onclick="closeModal('modal-name')" class="px-4 py-2 rounded-xl bg-noir-800 text-zinc-300 text-xs font-bold">İptal</button>
+<button onclick="savePlayerName()" class="px-4 py-2 rounded-xl bg-gold-500 text-noir-950 text-xs font-bold">Kaydet</button>
+</div>
+</div>
+</div>
+
+<div id="modal-reset" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-sm w-full p-6 space-y-4 border border-crimson-800">
+<h3 class="font-mafia text-lg font-bold text-crimson-500">İlerlemeyi Sıfırla?</h3>
+<p class="text-xs text-zinc-300 leading-relaxed">Tüm paran, seviyen, başarıların, pasif ağacın, lüks garajın, bölgelerin ve mülklerin kalıcı olarak silinecek. Emin misin?</p>
+<div class="flex justify-end gap-2">
+<button onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-noir-800 text-zinc-300 text-xs font-bold">Vazgeç</button>
+<button onclick="confirmResetGame()" class="px-4 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white text-xs font-bold">Evet, Sıfırla</button>
+</div>
+</div>
+</div>
+
+<div id="modal-levelup" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-gold-500/70 shadow-2xl">
+<div class="w-16 h-16 rounded-full bg-gold-500/20 border border-gold-400 mx-auto flex items-center justify-center text-3xl text-gold-400"><i class="fa-solid fa-crown"></i></div>
+<h3 class="font-mafia text-2xl font-black text-gold-400">SEVİYE ATLADIN!</h3>
+<p class="text-sm text-zinc-200">Artık <strong class="text-white text-lg">Seviye <span id="levelup-new-lvl">2</span></strong> oldun!</p>
+<div class="bg-noir-950/90 border border-noir-800 rounded-xl p-3 text-xs text-zinc-300 space-y-1">
+<p class="text-emerald-400 font-bold"><i class="fa-solid fa-check"></i> Enerji, Dayanıklılık ve Can tamamen yenilendi!</p>
+<p class="text-gold-400 font-bold"><i class="fa-solid fa-plus"></i> +3 Yetenek Puanı kazandın!</p>
+</div>
+<button onclick="closeModal('modal-levelup')" class="w-full py-3 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 text-noir-950 font-extrabold text-sm">Sokaklara Geri Dön</button>
+</div>
+</div>
+
+<div id="modal-job-anim" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="job-anim-card" class="glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-gold-500/60 shadow-2xl relative overflow-hidden">
+<div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+<span id="job-anim-tag" class="text-gold-400"><i class="fa-solid fa-clapperboard mr-1"></i> Operasyon Sürüyor</span>
+<span id="job-anim-energy" class="text-amber-400">-2 Enerji</span>
+</div>
+<h3 id="job-anim-title" class="font-mafia text-xl sm:text-2xl font-black text-white">Yankesicilik Yap</h3>
+<div id="job-anim-stage" class="h-32 rounded-xl bg-noir-950/95 border border-noir-800 flex items-center justify-center relative overflow-hidden"></div>
+<p id="job-anim-status" class="text-xs sm:text-sm font-medium text-zinc-300 italic">Kalabalığın arasına karışıp hedefin cüzdanına uzanıyorsun...</p>
+<div id="job-anim-bar-wrap" class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-noir-800">
+<div id="job-anim-bar" class="bg-gradient-to-r from-crimson-600 via-amber-500 to-gold-400 h-full w-0"></div>
+</div>
+<div id="job-anim-rewards" class="hidden space-y-3 pt-1 tab-fade">
+<div id="job-anim-rewards-list" class="bg-noir-950/95 border border-emerald-700/50 rounded-xl p-3.5 space-y-2 text-xs"></div>
+<button onclick="closeJobAnimModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2"><i class="fa-solid fa-check"></i> Tamam</button>
+</div>
+</div>
+</div>
+
+<div id="modal-offline" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4 border-2 border-emerald-500/60 shadow-2xl">
+<div class="flex items-center gap-3 border-b border-noir-800 pb-3">
+<div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-400 text-2xl"><i class="fa-solid fa-moon"></i></div>
+<div>
+<h3 class="font-mafia text-xl font-black text-white">Sen Yokken Neler Oldu?</h3>
+<p id="offline-duration-label" class="text-xs text-emerald-400 font-semibold">Şehirde geçirdiğin süre hesaplandı</p>
+</div>
+</div>
+<div id="offline-summary-list" class="bg-noir-950/90 border border-noir-800 rounded-xl p-4 space-y-2 text-xs"></div>
+<button onclick="closeModal('modal-offline')" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-noir-950 font-extrabold text-sm shadow-lg">İmparatorluğa Dön</button>
+</div>
+</div>
+
+<div id="modal-noir-event" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-lg w-full p-6 space-y-4 border-2 border-crimson-600/70 shadow-2xl">
+<div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-widest text-crimson-400">
+<span><i class="fa-solid fa-envelope-open-text mr-1"></i> Yeraltı Habercisi • Acil Karar</span>
+<span class="bg-crimson-950 border border-crimson-700/60 px-2 py-0.5 rounded text-crimson-300">İkilem</span>
+</div>
+<div class="flex items-start gap-3.5">
+<div id="noir-event-icon-box" class="w-14 h-14 rounded-2xl bg-noir-950 border border-gold-500/50 flex items-center justify-center text-gold-400 text-2xl flex-shrink-0"><i id="noir-event-icon" class="fa-solid fa-user-secret"></i></div>
+<div>
+<h3 id="noir-event-title" class="font-mafia text-xl font-black text-white"></h3>
+<p id="noir-event-desc" class="text-xs sm:text-sm text-zinc-300 mt-1 leading-relaxed"></p>
+</div>
+</div>
+<div id="noir-event-choices" class="space-y-2.5 pt-2"></div>
+</div>
+</div>
+
+<div id="modal-heist" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="heist-modal-card" class="glass-panel rounded-2xl max-w-lg w-full p-6 space-y-4 border-2 border-gold-500/70 shadow-2xl">
+<div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-widest">
+<span id="heist-modal-stage-tag" class="text-gold-400"><i class="fa-solid fa-vault mr-1"></i> Aşama 1 / 3</span>
+<span id="heist-modal-approach-tag" class="text-zinc-400">Sessiz Sızma</span>
+</div>
+<h3 id="heist-modal-title" class="font-mafia text-xl sm:text-2xl font-black text-white"></h3>
+<div id="heist-modal-visual" class="rounded-xl bg-noir-950/95 border border-noir-800 p-4 space-y-3"></div>
+<p id="heist-modal-narrative" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+<div id="heist-modal-loot" class="bg-emerald-950/35 border border-emerald-700/50 rounded-xl p-3 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+<div id="heist-modal-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1"></div>
+</div>
+</div>
+
+<div id="modal-save-io" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-lg w-full p-6 space-y-4 border border-gold-500/40 shadow-2xl">
+<div class="flex items-center justify-between border-b border-noir-800 pb-3">
+<h3 class="font-mafia text-lg font-bold text-gold-400 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Kayıt Yedekleme (Dışa / İçe Aktar)</h3>
+<button onclick="closeModal('modal-save-io')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="space-y-2">
+<label class="text-xs font-bold text-zinc-300 block">Mevcut Kayıt Kodun (Dışa Aktar)</label>
+<textarea id="save-export-box" readonly rows="3" class="w-full bg-noir-950 border border-noir-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 focus:outline-none"></textarea>
+<button onclick="copyExportSave()" class="w-full py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-extrabold text-xs transition-all"><i class="fa-solid fa-copy mr-1"></i> Kayıt Kodunu Panoya Kopyala</button>
+</div>
+<div class="space-y-2 pt-3 border-t border-noir-800">
+<label class="text-xs font-bold text-zinc-300 block">Yedek Kodu Yükle (İçe Aktar)</label>
+<textarea id="save-import-box" rows="3" placeholder="Daha önce kopyaladığın Base64 kayıt kodunu buraya yapıştır..." class="w-full bg-noir-950 border border-noir-700 rounded-xl p-2.5 text-[11px] font-mono text-white focus:outline-none focus:border-gold-500"></textarea>
+<div class="flex justify-end gap-2">
+<button onclick="closeModal('modal-save-io')" class="px-4 py-2 rounded-xl bg-noir-800 text-zinc-300 text-xs font-bold">Kapat</button>
+<button onclick="importSaveCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 text-xs font-extrabold"><i class="fa-solid fa-file-import mr-1"></i> Kaydı Yükle</button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="modal-auth" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4 border-2 border-gold-500/50 shadow-2xl">
+<div class="flex items-center justify-between border-b border-noir-800 pb-3">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson-700 to-noir-950 border border-gold-500/50 flex items-center justify-center text-gold-400 text-lg"><i class="fa-solid fa-user-secret"></i></div>
+<div>
+<h3 class="font-mafia text-lg font-black text-white">ÇETE SAVAŞLARI HESABI</h3>
+<p class="text-[11px] text-zinc-400">Bulut kayıt & Liderlik Tablosu için giriş yap</p>
+</div>
+</div>
+<button onclick="closeModal('modal-auth')" class="text-zinc-400 hover:text-white p-1" title="Misafir olarak devam et"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="grid grid-cols-2 gap-1.5 bg-noir-950 p-1 rounded-xl border border-noir-800">
+<button onclick="switchAuthMode('login')" id="auth-tab-login" class="py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow"><i class="fa-solid fa-right-to-bracket mr-1"></i> Giriş Yap</button>
+<button onclick="switchAuthMode('register')" id="auth-tab-register" class="py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-400 hover:text-white"><i class="fa-solid fa-user-plus mr-1"></i> Kayıt Ol</button>
+</div>
+<div id="auth-feedback" class="hidden rounded-xl p-3 text-xs font-semibold border"></div>
+<form onsubmit="submitAuthForm(event)" class="space-y-3">
+<div>
+<label class="text-xs font-bold text-zinc-300 block mb-1">Kullanıcı Adı</label>
+<div class="relative">
+<i class="fa-solid fa-user text-zinc-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+<input type="text" id="auth-username" required minlength="3" maxlength="20" autocomplete="username" placeholder="Örn: DonVito34" class="w-full bg-noir-950 border border-noir-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+</div>
+<p class="text-[10px] text-zinc-500 mt-1">3–20 karakter, harf/rakam/_/- kullanabilirsin (e-posta gerekmez).</p>
+</div>
+<div>
+<label class="text-xs font-bold text-zinc-300 block mb-1">Şifre</label>
+<div class="relative">
+<i class="fa-solid fa-lock text-zinc-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+<input type="password" id="auth-password" required minlength="6" autocomplete="current-password" placeholder="En az 6 karakter..." class="w-full bg-noir-950 border border-noir-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+</div>
+</div>
+<div id="auth-transfer-wrap" class="hidden bg-noir-950/90 border border-noir-800 rounded-xl p-2.5">
+<label class="flex items-start gap-2 cursor-pointer text-xs text-zinc-300">
+<input type="checkbox" id="auth-transfer-guest" checked class="mt-0.5 accent-amber-500">
+<span>Mevcut tarayıcıdaki ilerlememi (<strong>Sv.<span id="auth-guest-lvl">1</span></strong>) yeni hesabıma aktar</span>
+</label>
+</div>
+<button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-50 text-noir-950 font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+<i class="fa-solid fa-right-to-bracket"></i> <span id="auth-submit-text">Giriş Yap</span>
+</button>
+</form>
+<div class="pt-2 border-t border-noir-800 text-center">
+<button onclick="continueAsGuest()" class="text-xs text-zinc-400 hover:text-white underline font-semibold">Misafir Olarak Devam Et (Sadece bu tarayıcıya kaydedilir)</button>
+</div>
+</div>
+</div>
+
+<div id="modal-account" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4 border border-emerald-600/50 shadow-2xl">
+<div class="flex items-center justify-between border-b border-noir-800 pb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xl"><i class="fa-solid fa-cloud"></i></div>
+<div>
+<span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Bulut Hesabı Aktif</span>
+<h3 id="acc-modal-username" class="font-mafia text-lg font-bold text-white">Don Vito</h3>
+</div>
+</div>
+<button onclick="closeModal('modal-account')" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="bg-noir-950/90 border border-noir-800 rounded-xl p-3.5 space-y-2 text-xs">
+<div class="flex justify-between"><span class="text-zinc-400">Bulut Kayıt Durumu:</span><span id="acc-sync-status" class="font-bold text-emerald-400">Senkronize</span></div>
+<div class="flex justify-between"><span class="text-zinc-400">Son Bulut Kaydı:</span><span id="acc-last-sync" class="font-mono text-zinc-200">-</span></div>
+<div class="flex justify-between"><span class="text-zinc-400">Seviye / Savaş Gücü:</span><span id="acc-stats-summary" class="font-bold text-gold-400">Sv.1 • 20 Güç</span></div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<button onclick="manualCloudSave()" id="btn-manual-cloud-save" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-xs shadow flex items-center justify-center gap-1.5 transition-all"><i class="fa-solid fa-cloud-arrow-up"></i> Şimdi Buluta Kaydet</button>
+<button onclick="manualCloudReload()" class="py-2.5 px-3 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-zinc-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"><i class="fa-solid fa-cloud-arrow-down"></i> Buluttan Yükle</button>
+</div>
+<div class="pt-3 border-t border-noir-800 flex items-center justify-between">
+<button onclick="closeModal('modal-account'); switchTab('leaderboard');" class="text-xs text-gold-400 hover:text-gold-300 font-bold flex items-center gap-1"><i class="fa-solid fa-trophy"></i> Liderlik Tablosunu Gör</button>
+<button onclick="logoutAccount()" class="px-4 py-2 rounded-xl bg-crimson-800/80 hover:bg-crimson-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all"><i class="fa-solid fa-right-from-bracket"></i> Çıkış Yap</button>
+</div>
+</div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
