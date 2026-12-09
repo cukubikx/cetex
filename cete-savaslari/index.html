@@ -120,7 +120,7 @@ tailwind.config = {
 <span>Nakit</span>
 <i class="fa-solid fa-building-columns text-[8px] text-emerald-400/70"></i>
 </div>
-<div id="hud-cash" class="font-bold text-emerald-400">$150</div>
+<div id="hud-cash" class="font-bold text-emerald-400">$15</div>
 </div>
 </button>
 <button onclick="openBankDirect()" class="bg-noir-950/90 hover:bg-noir-800 border border-amber-900/50 hover:border-gold-400/70 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-left transition-all cursor-pointer shadow group" title="İsviçre Bankası Bakiyen — Bankayı açmak için tıkla">
@@ -343,7 +343,7 @@ SV.<span id="profile-lvl-badge">1</span>
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-3 border-t border-noir-800/80 text-xs">
 <div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
 <span class="text-zinc-500 block text-[10px]">Toplam Kazanılan Para</span>
-<span id="stat-total-earned" class="font-extrabold text-emerald-400 text-sm">$150</span>
+<span id="stat-total-earned" class="font-extrabold text-emerald-400 text-sm">$15</span>
 </div>
 <div class="bg-noir-950/80 p-2.5 rounded-xl border border-noir-800">
 <span class="text-zinc-500 block text-[10px]">Yapılan Soygun / Görev</span>
@@ -392,7 +392,7 @@ SV.<span id="profile-lvl-badge">1</span>
 Çetendeki her üye savaşlarda ekstra <strong>1 Silah, 1 Zırh ve 1 Araç</strong> kuşanır ve <strong>Aile Konseyi</strong> üyelerinin kilidini açar!
 </p>
 <button onclick="recruitMember()" id="btn-recruit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-handshake"></i> Yeni Üye Al (<span id="recruit-cost">$2,500</span>)
+<i class="fa-solid fa-handshake"></i> Yeni Üye Al (<span id="recruit-cost">$120</span>)
 </button>
 </div>
 <div id="overview-equipment-summary" class="bg-noir-950/85 border border-gold-500/30 rounded-xl p-3.5 space-y-2 text-xs"></div>
@@ -825,15 +825,15 @@ VIP Özel Salon
 <div class="space-y-2.5 pt-2 border-t border-noir-800">
 <div id="bj-bet-controls" class="space-y-2">
 <div class="flex flex-wrap gap-1.5">
+<button onclick="setCasinoBet('bj', 5)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$5</button>
+<button onclick="setCasinoBet('bj', 25)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$25</button>
 <button onclick="setCasinoBet('bj', 100)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$100</button>
 <button onclick="setCasinoBet('bj', 500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$500</button>
-<button onclick="setCasinoBet('bj', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$2.5K</button>
-<button onclick="setCasinoBet('bj', 10000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$10K</button>
-<button onclick="setCasinoBet('bj', 50000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$50K</button>
+<button onclick="setCasinoBet('bj', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$2.5K</button>
 <button onclick="setCasinoBetPct('bj', 0.05)" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-700/60 text-xs font-bold text-amber-300">%5 Nakit</button>
 </div>
 <div class="flex gap-2">
-<input type="number" id="bj-bet-input" min="50" value="250" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+<input type="number" id="bj-bet-input" min="5" value="10" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
 <button onclick="bjDeal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs whitespace-nowrap shadow"><i class="fa-solid fa-play mr-1"></i> Kart Dağıt</button>
 </div>
 </div>
@@ -870,14 +870,14 @@ VIP Özel Salon
 </div>
 <div class="space-y-2.5 pt-2 border-t border-noir-800">
 <div class="flex flex-wrap gap-1.5">
+<button onclick="setCasinoBet('barbut', 5)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$5</button>
+<button onclick="setCasinoBet('barbut', 25)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$25</button>
 <button onclick="setCasinoBet('barbut', 100)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$100</button>
 <button onclick="setCasinoBet('barbut', 500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$500</button>
-<button onclick="setCasinoBet('barbut', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$2.5K</button>
-<button onclick="setCasinoBet('barbut', 10000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">$10K</button>
-<button onclick="setCasinoBet('barbut', 50000)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$50K</button>
+<button onclick="setCasinoBet('barbut', 2500)" class="px-2.5 py-1.5 rounded-lg bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-gold-400">$2.5K</button>
 <button onclick="setCasinoBetPct('barbut', 0.05)" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-700/60 text-xs font-bold text-amber-300">%5 Nakit</button>
 </div>
-<input type="number" id="barbut-bet-input" min="50" value="250" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+<input type="number" id="barbut-bet-input" min="5" value="10" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
 <div class="grid grid-cols-3 gap-2">
 <button onclick="playBarbut('low')" class="py-2.5 px-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-xs shadow transition-all">Alt (2–6)<span class="block text-[10px] text-sky-200">2x Öder</span></button>
 <button onclick="playBarbut('seven')" class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow transition-all">Şanslı 7<span class="block text-[10px] text-noir-900 font-black">5x Öder!</span></button>
@@ -924,7 +924,7 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 </div>
 </div>
 <div class="grid grid-cols-2 gap-2.5">
-<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Üzerindeki Nakit</span><div id="bank-page-cash" class="text-base font-extrabold text-emerald-400 mt-0.5">$150</div></div>
+<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Üzerindeki Nakit</span><div id="bank-page-cash" class="text-base font-extrabold text-emerald-400 mt-0.5">$15</div></div>
 <div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Banka Bakiyesi</span><div id="bank-page-balance" class="text-base font-extrabold text-gold-400 mt-0.5">$0</div></div>
 </div>
 <div class="space-y-1.5">
@@ -983,7 +983,7 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 <div class="bg-noir-950/90 p-3 rounded-xl border border-noir-800 space-y-2">
 <div class="flex justify-between items-center text-xs"><span class="font-bold text-sky-300"><i class="fa-solid fa-user-shield mr-1"></i>Maaşlı Emniyet Bağlantısı</span><span class="font-mono font-bold text-gold-400">Sv. <span id="police-conn-lvl">0</span>/10</span></div>
 <p class="text-[11px] text-zinc-400">Her seviye aranma düşüş süresini <strong>4 saniye</strong> hızlandırır ve polis baskını ceza oranını azaltır.</p>
-<button onclick="upgradePoliceConnection()" id="btn-police-conn" class="w-full py-2 px-3 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-40 text-white font-bold text-xs transition-all">Bağlantı Satın Al (<span id="police-conn-cost">$5,000</span>)</button>
+<button onclick="upgradePoliceConnection()" id="btn-police-conn" class="w-full py-2 px-3 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-40 text-white font-bold text-xs transition-all">Bağlantı Satın Al (<span id="police-conn-cost">$220</span>)</button>
 </div>
 </div>
 <div class="pt-2">

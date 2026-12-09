@@ -5,7 +5,7 @@ const DEFAULT_STATE = {
 name: "Vito",
 level: 1,
 xp: 0,
-cash: 150,
+cash: 15,
 bank: 0,
 energy: 25,
 maxEnergy: 25,
@@ -32,6 +32,9 @@ propertyUpgrades: {},
 facilities: {},
 facilityStock: {},
 clubStock: {},
+clubOnSale: {},
+clubSalesVault: 0,
+clubSalesXp: 0,
 clubOwnedLevel: 0,
 clubMarketDemand: 1.15,
 clubMarketTrend: "up",
@@ -56,12 +59,13 @@ workCompleted: 0,
 passiveTree: {},
 achievementsClaimed: {},
 stats: {
-totalCashEarned: 150,
+totalCashEarned: 15,
 totalEnergySpent: 0,
 lootDrops: 0
 },
 timers: {
 energy: 120,
+clubSales: 20,
 stamina: 120,
 health: 90,
 income: 60,
@@ -72,7 +76,7 @@ market: 240,
 contracts: 1200
 },
 logs: [
-{ time: "Başlangıç", text: "Şehre yeni indin. Cebinde $150 ve belinde sustalı bıçak var. Bölgeleri ele geçir, konseyini kur ve imparatorluğun zirvesine çık!", type: "info" }
+{ time: "Başlangıç", text: "Şehre yeni indin. Cebinde $15 ve belinde sustalı bıçak var. Küçük işlerle başla, tesislerini kur ve kendi gece kulübünde satış yap!", type: "info" }
 ]
 };
 let gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -121,6 +125,9 @@ gameState.hqBuildings = { ...DEFAULT_STATE.hqBuildings, ...(parsed.hqBuildings |
 gameState.heistCrew = parsed.heistCrew || {};
 gameState.propertyUpgrades = parsed.propertyUpgrades || {};
 gameState.clubStock = parsed.clubStock || {};
+gameState.clubOnSale = parsed.clubOnSale || {};
+gameState.clubSalesVault = parsed.clubSalesVault || 0;
+gameState.clubSalesXp = parsed.clubSalesXp || 0;
 if (!parsed.clubStock && parsed.facilityStock) {
 const cap = getClubStorageCap();
 let used = 0;
@@ -252,19 +259,19 @@ if (rb.wantedDecayBonus > 0) baseSec = Math.floor(baseSec * (1 - rb.wantedDecayB
 return Math.max(8, baseSec);
 }
 function getBribeCost() {
-const heat = gameState.wantedHeat || 0;
-if (heat <= 0) return 0;
-const cb = getCouncilBonuses();
-const baseRaw = heat * (18 + gameState.level * 14);
-const wealthScale = (heat / 100) * (gameState.cash * 0.035 + calculateMinuteIncome() * 0.6);
-return Math.max(50, Math.floor((baseRaw + wealthScale) * (1 - cb.bribeDiscount)));
+  const heat = gameState.wantedHeat || 0;
+  if (heat <= 0) return 0;
+  const cb = getCouncilBonuses();
+  const baseRaw = heat * (1.2 + gameState.level * 1.1);
+  const wealthScale = (heat / 100) * (gameState.cash * 0.035 + calculateMinuteIncome() * 0.6);
+  return Math.max(5, Math.floor((baseRaw + wealthScale) * (1 - cb.bribeDiscount)));
 }
 function addWantedHeat(amount, silent = false) {
 const oldStars = getWantedStars();
 gameState.wantedHeat = Math.min(100, (gameState.wantedHeat || 0) + amount);
 const newStars = getWantedStars();
 // 4 veya 5 yıldızda polis baskını riski (%18 ihtimalle üstündeki nakde el koyma)
-if (newStars >= 4 && gameState.cash > 200 && Math.random() < 0.18) {
+if (newStars >= 4 && gameState.cash > 20 && Math.random() < 0.18) {
 const fineRate = Math.max(0.06, 0.22 - (gameState.policeConnLevel || 0) * 0.015);
 const fine = Math.floor(gameState.cash * fineRate);
 if (fine > 0) {
@@ -302,8 +309,8 @@ saveGame();
 updateUI();
 }
 function getPoliceConnCost() {
-const lvl = gameState.policeConnLevel || 0;
-return Math.floor(5000 * Math.pow(1.65, lvl));
+  const lvl = gameState.policeConnLevel || 0;
+  return Math.floor(220 * Math.pow(1.62, lvl));
 }
 function upgradePoliceConnection() {
 const lvl = gameState.policeConnLevel || 0;
@@ -880,118 +887,244 @@ nextLvl === 1 ? "Gece Kulübü Artık Senin!" : "Gece Kulübü Genişletildi!",
 saveGame();
 updateUI();
 }
+function getTotalClubOnSale() {
+  if (!gameState.clubOnSale) return 0;
+  return Object.values(gameState.clubOnSale).reduce((a, b) => a + (b || 0), 0);
+}
+
+function getClubSalesPerTick() {
+  const clubTier = CLUB_TIERS.find(t => t.level === (gameState.clubOwnedLevel || 0));
+  return clubTier ? clubTier.salesPerTick : 2;
+}
+
+function getClubRetailUnitPrice(fac, isRetailShelf = true) {
+  const pb = getPassiveBonuses();
+  const clubTier = CLUB_TIERS.find(t => t.level === gameState.clubOwnedLevel);
+  const clubPriceBonus = (clubTier ? clubTier.priceBonus : 0.75) * pb.clubSaleMult;
+  const demandMult = gameState.clubMarketDemand || 1.0;
+  const state = (gameState.facilities && gameState.facilities[fac.id]) || { quality: 1 };
+  const qualityBonus = 1 + ((state.quality || 1) - 1) * 0.25;
+  // Rafa koyup müşterilere zamanla satmak, toptan hızlı satışa göre +%25 daha kârlıdır
+  const retailMult = isRetailShelf ? 1.25 : 1.0;
+  return Math.max(1, Math.floor(fac.unitValue * qualityBonus * clubPriceBonus * demandMult * retailMult));
+}
+
 function getClubSaleSummary() {
-const pb = getPassiveBonuses();
-const clubTier = CLUB_TIERS.find(t => t.level === gameState.clubOwnedLevel);
-const clubPriceBonus = (clubTier ? clubTier.priceBonus : 0.75) * pb.clubSaleMult;
-const demandMult = gameState.clubMarketDemand || 1.0;
-let totalUnits = 0;
-let totalRevenue = 0;
-const breakdown = [];
-for (const fac of FACILITIES_DATA) {
-const units = (gameState.clubStock && gameState.clubStock[fac.id]) || 0;
-if (units > 0) {
-const state = (gameState.facilities && gameState.facilities[fac.id]) || { quality: 1 };
-const qualityBonus = 1 + ((state.quality || 1) - 1) * 0.25;
-const unitPrice = Math.floor(fac.unitValue * qualityBonus * clubPriceBonus * demandMult);
-const subTotal = units * unitPrice;
-totalUnits += units;
-totalRevenue += subTotal;
-breakdown.push({ fac, units, unitPrice, subTotal });
+  const pb = getPassiveBonuses();
+  const clubTier = CLUB_TIERS.find(t => t.level === gameState.clubOwnedLevel);
+  const clubPriceBonus = (clubTier ? clubTier.priceBonus : 0.75) * pb.clubSaleMult;
+  const demandMult = gameState.clubMarketDemand || 1.0;
+  let totalUnits = 0;
+  let totalRevenue = 0;
+  const breakdown = [];
+  for (const fac of FACILITIES_DATA) {
+    const units = (gameState.clubStock && gameState.clubStock[fac.id]) || 0;
+    if (units > 0) {
+      const unitPrice = getClubRetailUnitPrice(fac, false);
+      const retailPrice = getClubRetailUnitPrice(fac, true);
+      const subTotal = units * unitPrice;
+      totalUnits += units;
+      totalRevenue += subTotal;
+      breakdown.push({ fac, units, unitPrice, retailPrice, subTotal });
+    }
+  }
+  return { totalUnits, totalRevenue, breakdown, clubPriceBonus, demandMult };
 }
+
+// Kulüp deposundaki ürünleri kulüp barına/rafına satışa koy (zamanla satılır)
+function putOnClubSale(facId = "all") {
+  if (!gameState.clubStock) gameState.clubStock = {};
+  if (!gameState.clubOnSale) gameState.clubOnSale = {};
+  const targets = facId === "all" ? FACILITIES_DATA : FACILITIES_DATA.filter(f => f.id === facId);
+  let moved = 0;
+  for (const fac of targets) {
+    const qty = gameState.clubStock[fac.id] || 0;
+    if (qty > 0) {
+      gameState.clubOnSale[fac.id] = (gameState.clubOnSale[fac.id] || 0) + qty;
+      gameState.clubStock[fac.id] = 0;
+      moved += qty;
+    }
+  }
+  if (moved <= 0) {
+    showBanner("Depoda Ürün Yok!", "Önce tesislerde biriken ürünleri kulüp deposuna aktar.", "info");
+    return;
+  }
+  SoundFX.playClick();
+  addLog(`Gece Kulübünde ${moved} birim kendi üretimin satışa çıkarıldı (Her 20 sn'de ${getClubSalesPerTick()} adet satılır).`, "info");
+  showBanner(
+    "Ürünler Kulüpte Satışa Konuldu!",
+    `<strong>${moved} birim</strong> ürün bar menüsüne eklendi. Müşteriler her <strong>20 saniyede ${getClubSalesPerTick()} adet</strong> hızla satın alıp kasanı dolduracak (+%25 perakende kârı)!`,
+    "success"
+  );
+  saveGame();
+  updateUI();
 }
-return { totalUnits, totalRevenue, breakdown, clubPriceBonus, demandMult };
+
+// Satıştaki ürünü geri depoya çek (kendin tüketmek istersen)
+function removeFromClubSale(facId) {
+  if (!gameState.clubOnSale || !gameState.clubOnSale[facId]) return;
+  const qty = gameState.clubOnSale[facId];
+  gameState.clubOnSale[facId] = 0;
+  gameState.clubStock[facId] = (gameState.clubStock[facId] || 0) + qty;
+  SoundFX.playClick();
+  saveGame();
+  updateUI();
 }
+
+// Her 20 saniyede (ve çevrimdışıyken) müşterilerin satışa konulan ürünleri satın alması
+function processClubTimedSales(ticks = 1) {
+  if (!gameState.clubOnSale || ticks <= 0) return { soldUnits: 0, earnedCash: 0 };
+  let capacity = getClubSalesPerTick() * ticks;
+  let soldUnits = 0;
+  let earnedCash = 0;
+
+  // Satışta olan ürünler arasında dengeli dağıtım
+  const activeFacs = FACILITIES_DATA.filter(f => (gameState.clubOnSale[f.id] || 0) > 0);
+  if (activeFacs.length === 0) return { soldUnits: 0, earnedCash: 0 };
+
+  let safety = 0;
+  while (capacity > 0 && safety < 200) {
+    safety++;
+    let anySoldThisRound = false;
+    const perItem = Math.max(1, Math.floor(capacity / activeFacs.length));
+    for (const fac of activeFacs) {
+      if (capacity <= 0) break;
+      const avail = gameState.clubOnSale[fac.id] || 0;
+      if (avail <= 0) continue;
+      const take = Math.min(avail, perItem, capacity);
+      if (take > 0) {
+        gameState.clubOnSale[fac.id] = avail - take;
+        const unitPrice = getClubRetailUnitPrice(fac, true);
+        soldUnits += take;
+        earnedCash += take * unitPrice;
+        capacity -= take;
+        anySoldThisRound = true;
+      }
+    }
+    if (!anySoldThisRound) break;
+  }
+
+  if (soldUnits > 0) {
+    gameState.clubSalesVault = (gameState.clubSalesVault || 0) + earnedCash;
+    gameState.clubSalesXp = (gameState.clubSalesXp || 0) + Math.max(1, Math.floor(soldUnits * 0.5));
+    trackContractProgress("club_units", soldUnits);
+  }
+  return { soldUnits, earnedCash };
+}
+
+function collectClubSalesVault() {
+  const cash = gameState.clubSalesVault || 0;
+  const xp = gameState.clubSalesXp || 0;
+  if (cash <= 0 && xp <= 0) return;
+  gameState.cash += cash;
+  spawnFloatingText("hud-cash", `+${formatMoney(cash)}`, "text-emerald-400");
+  recordCashEarned(cash);
+  trackContractProgress("cash", cash);
+  gameState.clubSalesVault = 0;
+  gameState.clubSalesXp = 0;
+  SoundFX.playCash();
+  if (xp > 0) gainXp(xp);
+  addLog(`Gece Kulübü satış kasası toplandı: +${formatMoney(cash)} ve +${xp} XP.`, "success");
+  showBanner("Kulüp Hasılatı Toplandı!", `Müşterilerin aldığı ürünlerden biriken <strong class="text-emerald-400">+${formatMoney(cash)}</strong> ve <strong class="text-sky-400">+${xp} XP</strong> hesabına aktarıldı!`, "success");
+  saveGame();
+  updateUI();
+}
+
 function sellClubGoods(facId = "all") {
-const summary = getClubSaleSummary();
-if (summary.totalUnits <= 0) {
-showBanner("Kulüp Deposunda Mal Yok!", "Önce tesislerde biriken ürünleri Gece Kulübü deposuna aktar.", "info");
-return;
+  const summary = getClubSaleSummary();
+  if (summary.totalUnits <= 0) {
+    showBanner("Kulüp Deposunda Mal Yok!", "Önce tesislerde biriken ürünleri Gece Kulübü deposuna aktar.", "info");
+    return;
+  }
+  let soldUnits = 0;
+  let earnedCash = 0;
+  let soldLabel = "";
+  if (facId === "all") {
+    soldUnits = summary.totalUnits;
+    earnedCash = summary.totalRevenue;
+    gameState.clubStock = {};
+    soldLabel = "Tüm Depo Ürünleri (Toptan)";
+  } else {
+    const entry = summary.breakdown.find(b => b.fac.id === facId);
+    if (!entry) return;
+    soldUnits = entry.units;
+    earnedCash = entry.subTotal;
+    gameState.clubStock[facId] = 0;
+    soldLabel = `${entry.units}x ${entry.fac.unitName}`;
+  }
+  gameState.cash += earnedCash;
+  spawnFloatingText("hud-cash", `+${formatMoney(earnedCash)}`, "text-emerald-400");
+  recordCashEarned(earnedCash);
+  trackContractProgress("club_units", soldUnits);
+  trackContractProgress("cash", earnedCash);
+  SoundFX.playCash();
+  const xpGain = Math.max(2, Math.floor(soldUnits * 0.4));
+  gainXp(xpGain);
+  addLog(`Gece Kulübünde toptan ${soldUnits} birim satıldı (${soldLabel}): +${formatMoney(earnedCash)}.`, "success");
+  showBanner("Toptan Satış Tamamlandı!", `<strong>${soldLabel}</strong> hızlıca elden çıkarıldı: <strong class="text-emerald-400">+${formatMoney(earnedCash)}</strong>`, "success");
+  saveGame();
+  updateUI();
 }
-let soldUnits = 0;
-let earnedCash = 0;
-let soldLabel = "";
-if (facId === "all") {
-soldUnits = summary.totalUnits;
-earnedCash = summary.totalRevenue;
-gameState.clubStock = {};
-soldLabel = "Tüm VIP Depo Ürünleri";
-} else {
-const entry = summary.breakdown.find(b => b.fac.id === facId);
-if (!entry) return;
-soldUnits = entry.units;
-earnedCash = entry.subTotal;
-gameState.clubStock[facId] = 0;
-soldLabel = `${entry.units}x ${entry.fac.unitName}`;
-}
-gameState.cash += earnedCash;
-spawnFloatingText("hud-cash", `+${formatMoney(earnedCash)}`, "text-emerald-400");
-recordCashEarned(earnedCash);
-trackContractProgress("club_units", soldUnits);
-trackContractProgress("cash", earnedCash);
-SoundFX.playCash();
-const xpGain = Math.max(5, Math.floor(soldUnits * 0.6));
-gainXp(xpGain);
-addLog(`Gece Kulübünde ${soldUnits} birim mal satıldı (${soldLabel}): +${formatMoney(earnedCash)} ve +${xpGain} XP.`, "success");
-showBanner(
-"VIP Satış Tamamlandı!",
-`Kulüpteki müşterilere <strong>${soldLabel}</strong> dağıtıldı!<br>Kazanç: <strong class="text-emerald-400">+${formatMoney(earnedCash)}</strong> | Saygınlık: <strong class="text-sky-400">+${xpGain} XP</strong>`,
-"success"
-);
-saveGame();
-updateUI();
-}
+
 function getDrinkPrice(drink) {
-const levelScale = 1 + (gameState.level - 1) * 0.08;
-const intoxScale = 1 + (gameState.intoxication / 100) * 1.0;
-const clubTier = CLUB_TIERS.find(t => t.level === gameState.clubOwnedLevel);
-const discountMult = clubTier ? (1 - clubTier.drinkDiscount) : 1;
-const incomeSurcharge = calculateMinuteIncome() * (drink.energy / 180) * 0.35;
-return Math.max(15, Math.floor((drink.basePrice * levelScale + incomeSurcharge) * intoxScale * discountMult));
+  const levelScale = 1 + (gameState.level - 1) * 0.06;
+  const intoxScale = 1 + (gameState.intoxication / 100) * 0.85;
+  const clubTier = CLUB_TIERS.find(t => t.level === gameState.clubOwnedLevel);
+  const discountMult = clubTier ? (1 - clubTier.drinkDiscount) : 1;
+  const incomeSurcharge = calculateMinuteIncome() * (drink.energy / 220) * 0.12;
+  return Math.max(3, Math.floor((drink.basePrice * levelScale + incomeSurcharge) * intoxScale * discountMult));
 }
+
 function buyDrink(drinkId) {
-if (guardNotWorking()) return;
-const drink = DRINKS_DATA.find(d => d.id === drinkId);
-if (!drink) return;
-if (gameState.intoxication + drink.intox > 100) {
-showBanner(
-"Alkol Toleransı Sınırı!",
-`Bu içki toleransını <strong>%${gameState.intoxication + drink.intox}</strong> seviyesine çıkarır (Maks. <strong>%100</strong>). Daha hafif bir içki seç veya biraz ayılmayı bekle!`,
-"danger"
-);
-return;
-}
-const price = getDrinkPrice(drink);
-if (gameState.cash < price) {
-showBanner("Yetersiz Nakit!", `Barmen bu içki için <strong>${formatMoney(price)}</strong> nakit istiyor.`, "danger");
-return;
-}
-const effMaxE = getEffectiveMaxEnergy();
-const effMaxS = getEffectiveMaxStamina();
-if (gameState.energy >= effMaxE && (drink.stamina === 0 || gameState.stamina >= effMaxS)) {
-showBanner("Zaten Zindesin!", "Enerjin ve dayanıklılığın zaten tamamen dolu!", "info");
-return;
-}
-gameState.cash -= price;
-const oldEnergy = gameState.energy;
-const oldStamina = gameState.stamina;
-gameState.energy = Math.min(effMaxE, gameState.energy + drink.energy);
-if (drink.stamina > 0) {
-gameState.stamina = Math.min(effMaxS, gameState.stamina + drink.stamina);
-}
-if (drink.health > 0) {
-gameState.health = Math.min(gameState.maxHealth, gameState.health + drink.health);
-}
-gameState.intoxication = Math.min(100, gameState.intoxication + drink.intox);
-const gainedEnergy = gameState.energy - oldEnergy;
-const gainedStamina = gameState.stamina - oldStamina;
-let effectText = `<strong class="text-amber-400">+${gainedEnergy} Enerji</strong>`;
-if (gainedStamina > 0) effectText += `, <strong class="text-crimson-400">+${gainedStamina} Dayanıklılık</strong>`;
-if (drink.health > 0) effectText += `, <strong class="text-emerald-400">+${drink.health} Can</strong>`;
-addLog(`Gece Kulübünde "${drink.name}" içildi (-${formatMoney(price)}): +${gainedEnergy} Enerji.`, "info");
-showBanner(`Şerefe! ${drink.name}`, `İçkini yudumladın: ${effectText} yenilendi! (Tolerans: %${gameState.intoxication})`, "success");
-saveGame();
-updateUI();
+  if (guardNotWorking()) return;
+  const drink = DRINKS_DATA.find(d => d.id === drinkId);
+  if (!drink) return;
+  if (gameState.intoxication + drink.intox > 100) {
+    showBanner("Alkol Toleransı Sınırı!", `Bu ürün toleransını <strong>%${gameState.intoxication + drink.intox}</strong> seviyesine çıkarır (Maks. <strong>%100</strong>).`, "danger");
+    return;
+  }
+  const effMaxE = getEffectiveMaxEnergy();
+  const effMaxS = getEffectiveMaxStamina();
+  if (gameState.energy >= effMaxE && (drink.stamina === 0 || gameState.stamina >= effMaxS)) {
+    showBanner("Zaten Zindesin!", "Enerjin ve dayanıklılığın zaten tamamen dolu!", "info");
+    return;
+  }
+
+  // Kendi kulüp stoğunda bu üründen varsa ÜCRETSİZ tüket
+  const ownStock = drink.facilityId ? ((gameState.clubStock && gameState.clubStock[drink.facilityId]) || 0) : 0;
+  let usedOwnStock = false;
+  let price = 0;
+
+  if (ownStock > 0) {
+    gameState.clubStock[drink.facilityId] = ownStock - 1;
+    usedOwnStock = true;
+  } else {
+    price = getDrinkPrice(drink);
+    if (gameState.cash < price) {
+      showBanner("Yetersiz Nakit!", `Barmen bu ürün için <strong>${formatMoney(price)}</strong> nakit istiyor.`, "danger");
+      return;
+    }
+    gameState.cash -= price;
+  }
+
+  const oldEnergy = gameState.energy;
+  const oldStamina = gameState.stamina;
+  gameState.energy = Math.min(effMaxE, gameState.energy + drink.energy);
+  if (drink.stamina > 0) gameState.stamina = Math.min(effMaxS, gameState.stamina + drink.stamina);
+  if (drink.health > 0) gameState.health = Math.min(gameState.maxHealth, gameState.health + drink.health);
+  gameState.intoxication = Math.min(100, gameState.intoxication + drink.intox);
+
+  const gainedEnergy = gameState.energy - oldEnergy;
+  const gainedStamina = gameState.stamina - oldStamina;
+  let effectText = `<strong class="text-amber-400">+${gainedEnergy} Enerji</strong>`;
+  if (gainedStamina > 0) effectText += `, <strong class="text-crimson-400">+${gainedStamina} Dayanıklılık</strong>`;
+  if (drink.health > 0) effectText += `, <strong class="text-emerald-400">+${drink.health} Can</strong>`;
+
+  const costNote = usedOwnStock ? "Kendi Üretimin — Ücretsiz" : `-${formatMoney(price)}`;
+  addLog(`Gece Kulübünde "${drink.name}" tüketildi (${costNote}): +${gainedEnergy} Enerji.`, "info");
+  showBanner(`Şerefe! ${drink.name}`, `${effectText} yenilendi! (${costNote} • Tolerans: %${gameState.intoxication})`, "success");
+  saveGame();
+  updateUI();
 }
 function gainXp(amount) {
 gameState.xp += amount;
@@ -1014,10 +1147,10 @@ document.getElementById("modal-levelup").classList.remove("hidden");
 }
 }
 function getRecruitCost() {
-const pb = getPassiveBonuses();
-const n = Math.max(0, gameState.mafiaSize - 1);
-const raw = 2500 * Math.pow(1.085, n) + n * 1800;
-return Math.floor(raw * (1 - pb.recruitDiscount));
+  const pb = getPassiveBonuses();
+  const n = Math.max(0, gameState.mafiaSize - 1);
+  const raw = 120 * Math.pow(1.085, n) + n * 85;
+  return Math.floor(raw * (1 - pb.recruitDiscount));
 }
 function recruitMember() {
 if (gameState.mafiaSize >= 150) return;
@@ -1665,7 +1798,7 @@ const scale = 0.65 + (idx * 0.16) + (Math.random() * 0.12);
 const rLevel = Math.max(1, Math.round(gameState.level * scale));
 const rMafia = Math.max(1, Math.round(gameState.mafiaSize * scale));
 const rDefense = Math.max(8, Math.round(baseRef * scale));
-const rCash = Math.floor((220 + Math.pow(rLevel, 1.48) * 320 + rDefense * 1.8) * (0.75 + Math.random() * 0.55));
+const rCash = Math.floor((14 + Math.pow(rLevel, 1.42) * 16 + rDefense * 0.15) * (0.75 + Math.random() * 0.55));
 return { id: idx + 1, name, level: rLevel, mafia: rMafia, defense: rDefense, cash: rCash };
 });
 }
@@ -1687,12 +1820,12 @@ showBanner("Yetersiz Dayanıklılık!", "Gözdağı verip haraç almak için en 
 return;
 }
 gameState.stamina -= 1;
-const tribute = Math.max(40, Math.floor(rival.cash * 0.28));
+const tribute = Math.max(5, Math.floor(rival.cash * 0.28));
 const xpGain = Math.max(6, Math.floor(5 + rival.level * 3));
 gameState.cash += tribute;
 recordCashEarned(tribute);
 gameState.wins += 1;
-rival.cash = Math.max(100, rival.cash - tribute);
+rival.cash = Math.max(15, rival.cash - tribute);
 SoundFX.playCash();
 trackContractProgress("wins", 1);
 trackContractProgress("cash", tribute);
@@ -1725,7 +1858,7 @@ const myStats = calculateTotalStats();
 const myRoll = myStats.totalAttack * (0.88 + Math.random() * 0.24);
 const rivalRoll = rival.defense * (0.88 + Math.random() * 0.24);
 if (myRoll >= rivalRoll) {
-const stolenCash = Math.max(30, Math.floor(rival.cash * (0.20 + Math.random() * 0.18) * pb.warLootMult));
+const stolenCash = Math.max(3, Math.floor(rival.cash * (0.20 + Math.random() * 0.18) * pb.warLootMult));
 const rawHpLost = Math.max(3, Math.floor(6 + (rival.defense / Math.max(1, myStats.totalAttack)) * 10));
 const hpLost = Math.max(1, Math.floor(rawHpLost * (1 - cb.damageReduction)));
 const xpGain = Math.max(8, Math.floor(8 + rival.level * 4));
@@ -1735,7 +1868,7 @@ spawnFloatingText("hud-health", `-${hpLost} HP`, "text-crimson-400");
 recordCashEarned(stolenCash);
 gameState.health = Math.max(1, gameState.health - hpLost);
 gameState.wins += 1;
-rival.cash = Math.max(100, rival.cash - stolenCash);
+rival.cash = Math.max(15, rival.cash - stolenCash);
 SoundFX.playGun();
 trackContractProgress("wins", 1);
 trackContractProgress("cash", stolenCash);
@@ -1753,7 +1886,7 @@ showBanner(
 } else {
 const rawHpLost = Math.max(10, Math.floor(14 + Math.random() * 12));
 const hpLost = Math.max(4, Math.floor(rawHpLost * (1 - cb.damageReduction)));
-const maxPenalty = Math.max(5000, Math.floor(rival.cash * 1.5));
+const maxPenalty = Math.max(150, Math.floor(rival.cash * 1.5));
 const cashLost = Math.min(maxPenalty, Math.floor(gameState.cash * 0.08));
 gameState.health = Math.max(1, gameState.health - hpLost);
 gameState.cash = Math.max(0, gameState.cash - cashLost);
@@ -1769,8 +1902,8 @@ saveGame();
 updateUI();
 }
 function getItemBuyPrice(item) {
-const rb = getRegionBonuses();
-return Math.max(50, Math.floor(item.price * (1 - rb.shopDiscount)));
+  const rb = getRegionBonuses();
+  return Math.max(5, Math.floor(item.price * (1 - rb.shopDiscount)));
 }
 function buyItem(itemId, qty = 1) {
 const item = ITEMS_DATA.find(i => i.id === itemId);
@@ -1868,7 +2001,7 @@ updateUI();
 // ==========================================
 // 5.5 ÜS / KARARGAH & SOYGUN EKİBİ
 // ==========================================
-const HQ_FOUND_COST = 35000;
+const HQ_FOUND_COST = 1500;
 function foundHeadquarters() {
 if (gameState.hqBuilt) return;
 if (gameState.cash < HQ_FOUND_COST) {
@@ -2253,11 +2386,11 @@ document.getElementById("input-withdraw").value = gameState.bank;
 withdrawMoney();
 }
 function getHealCost() {
-const pb = getPassiveBonuses();
-const missingHp = gameState.maxHealth - gameState.health;
-const raw = missingHp * (20 + gameState.level * 12);
-const incomeScale = (missingHp / Math.max(1, gameState.maxHealth)) * calculateMinuteIncome() * 0.45;
-return Math.floor((raw + incomeScale) * (1 - pb.healDiscount));
+  const pb = getPassiveBonuses();
+  const missingHp = gameState.maxHealth - gameState.health;
+  const raw = missingHp * (0.8 + gameState.level * 0.6);
+  const incomeScale = (missingHp / Math.max(1, gameState.maxHealth)) * calculateMinuteIncome() * 0.45;
+  return Math.max(3, Math.floor((raw + incomeScale) * (1 - pb.healDiscount)));
 }
 function healPlayer() {
 const missingHp = gameState.maxHealth - gameState.health;
@@ -2399,6 +2532,17 @@ changed = true;
 } else {
 gameState.timers.intox = pb.intoxInterval;
 }
+// Gece Kulübü Rafa Konulan Ürünlerin Zamanla Satılması (20 saniyede bir)
+if (getTotalClubOnSale() > 0) {
+  gameState.timers.clubSales = (typeof gameState.timers.clubSales === "number" ? gameState.timers.clubSales : 20) - 1;
+  if (gameState.timers.clubSales <= 0) {
+    const res = processClubTimedSales(1);
+    gameState.timers.clubSales = 20;
+    if (res.soldUnits > 0) changed = true;
+  }
+} else {
+  gameState.timers.clubSales = 20;
+}
 // Gece Kulübü Piyasa Talebi Zamanlayıcısı (4 Dakikada Bir Değişir - Reroll İstismarını Önler)
 gameState.timers.market = (typeof gameState.timers.market === "number" ? gameState.timers.market : 240) - 1;
 if (gameState.timers.market <= 0) {
@@ -2430,6 +2574,8 @@ if (heistCdChanged) changed = true;
 gameState.lastTickTime = Date.now();
 const marketTimerEl = document.getElementById("club-market-timer");
 if (marketTimerEl) marketTimerEl.textContent = formatTime(gameState.timers.market);
+const clubSalesTimerEl = document.getElementById("club-sales-timer");
+if (clubSalesTimerEl) clubSalesTimerEl.textContent = formatTime(gameState.timers.clubSales || 20);
 const contractsTimerEl = document.getElementById("contracts-timer-display");
 if (contractsTimerEl) contractsTimerEl.textContent = formatTime(gameState.timers.contracts);
 if (activeTab === "heists") updateHeistCooldownTexts();
@@ -2473,9 +2619,13 @@ if (screenGlow) screenGlow.classList.toggle("wanted-glow-active", getWantedStars
   if (collectBtn) collectBtn.disabled = gameState.vaultCash <= 0;
   const intoxEl = document.getElementById("club-intox");
   if (intoxEl) intoxEl.textContent = gameState.intoxication;
+const clubVaultEl = document.getElementById("club-sales-vault-val");
+if (clubVaultEl) clubVaultEl.textContent = formatMoney(gameState.clubSalesVault || 0);
+if (activeTab === "club") renderClub();
 }
 
 }, 1000);
+
 // ==========================================
 // 7. ARAYÜZ (UI) RENDER İŞLEMLERİ
 // ==========================================
@@ -2643,6 +2793,7 @@ navHeistsBadge.classList.add("hidden");
 const collectSources = (gameState.vaultCash > 0 ? 1 : 0)
 + (((gameState.heistVaultCash || 0) > 0 || (gameState.heistVaultXp || 0) > 0) ? 1 : 0)
 + readyAchCount
++ ((gameState.clubSalesVault || 0) > 0 ? 1 : 0)
 + readyContracts;
 const collectBtn = document.getElementById("hud-collect-all-btn");
 const collectCountEl = document.getElementById("hud-collect-count");
@@ -3292,7 +3443,7 @@ const newWins = prev.wins + 1;
 gameState.rivalFamilies[fam.id] = { wins: newWins };
 const curr = getFamilyState(fam);
 // Savaş ganimeti: ailenin dakikalık gelirinin %35-%55'i kadar anlık yağma
-const lootCash = Math.max(80, Math.floor(fam.avgIncome * (0.35 + Math.random() * 0.20) * pb.warLootMult));
+const lootCash = Math.max(8, Math.floor(fam.avgIncome * (0.35 + Math.random() * 0.20) * pb.warLootMult));
 const rawHpLost = Math.max(4, Math.floor(7 + (fam.defense / Math.max(1, myStats.totalAttack)) * 11));
 const hpLost = Math.max(1, Math.floor(rawHpLost * (1 - cb.damageReduction)));
 gameState.cash += lootCash;
@@ -3337,7 +3488,7 @@ showBanner(
 } else {
 const rawHpLost = Math.max(12, Math.floor(15 + fam.rank * 2 + Math.random() * 10));
 const hpLost = Math.max(4, Math.floor(rawHpLost * (1 - cb.damageReduction)));
-const maxPenalty = Math.max(3000, Math.floor(fam.avgIncome * 2));
+const maxPenalty = Math.max(120, Math.floor(fam.avgIncome * 2));
 const cashLost = Math.min(maxPenalty, Math.floor(gameState.cash * 0.06));
 gameState.health = Math.max(1, gameState.health - hpLost);
 gameState.cash = Math.max(0, gameState.cash - cashLost);
@@ -4102,7 +4253,7 @@ function renderHeadquarters() {
             <i class="fa-solid fa-flask-vial"></i>
           </div>
           <h3 class="font-bold text-sm text-white">Ekstra Tesis Kapasitesi</h3>
-          <p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 10 tesisin tamamını aynı anda çalıştır!</p>
+          <p class="text-xs text-zinc-400 leading-relaxed">Normalde en fazla 2 üretim tesisi kurabilirsin. Karargahındaki <strong>Komuta Merkezi</strong>ni geliştirerek 12 tesisin tamamını aynı anda çalıştır!</p>
         </div>
         <div class="glass-panel rounded-2xl p-5 border border-noir-800 space-y-2">
           <div class="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
@@ -4260,168 +4411,214 @@ function renderHeadquarters() {
   `;
 }
 function renderClub() {
-document.getElementById("club-intox").textContent = gameState.intoxication;
-document.getElementById("bar-intox").style.width = `${gameState.intoxication}%`;
-const ownedLvl = gameState.clubOwnedLevel || 0;
-const currentTier = CLUB_TIERS.find(t => t.level === ownedLvl);
-const nextTier = CLUB_TIERS.find(t => t.level === ownedLvl + 1);
-const discBadge = document.getElementById("club-discount-badge");
-if (currentTier) {
-discBadge.classList.remove("hidden");
-discBadge.innerHTML = `<i class="fa-solid fa-tag mr-1"></i>${currentTier.name} (%${Math.round(currentTier.drinkDiscount * 100)} İndirim)`;
-} else {
-discBadge.classList.add("hidden");
-}
-const mgmtPanel = document.getElementById("club-management-panel");
-const saleSummary = getClubSaleSummary();
-const totalClubStock = getTotalClubStock();
-const totalFacStock = getTotalFacilityStock();
-const storageCap = getClubStorageCap();
-let ownershipCard = "";
-if (!currentTier) {
-const canBuy = gameState.cash >= nextTier.buyCost;
-ownershipCard = `
-<div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col justify-between gap-4">
-<div class="space-y-2">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Mekan Mülkiyeti</span>
-<h3 class="font-mafia text-lg font-bold text-white">Club Noir'ı Satın Al</h3>
-<p class="text-xs text-zinc-300 leading-relaxed">${nextTier.desc}</p>
-<div class="text-xs text-amber-400 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-xl">
-<i class="fa-solid fa-circle-info mr-1"></i>Mekanı satın almadan da tesis mallarını arka kapıdan satabilirsin ancak <strong>%25 daha düşük</strong> fiyata gider!
-</div>
-</div>
-<button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-key"></i> Mekanı Satın Al (${formatMoney(nextTier.buyCost)})
-</button>
-</div>
-`;
-} else {
-const canUpgrade = nextTier && gameState.cash >= nextTier.buyCost;
-ownershipCard = `
-<div class="glass-panel rounded-2xl p-5 border border-gold-500/50 bg-amber-950/10 flex flex-col justify-between gap-4">
-<div class="space-y-2.5">
-<div class="flex items-center justify-between">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Senin Mekanın • Seviye ${currentTier.level}/4</span>
-<span class="text-xs font-bold text-emerald-400 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/50">Satış Bonusu: x${currentTier.priceBonus.toFixed(2)}</span>
-</div>
-<h3 class="font-mafia text-lg font-bold text-white">${currentTier.name}</h3>
-<p class="text-xs text-zinc-300 leading-relaxed">${currentTier.desc}</p>
-<div class="grid grid-cols-2 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-xs">
-<div>
-<span class="text-zinc-400 block text-[10px]">İçki İndirimi</span>
-<span class="font-extrabold text-emerald-400">%${Math.round(currentTier.drinkDiscount * 100)}</span>
-</div>
-<div>
-<span class="text-zinc-400 block text-[10px]">VIP Depo Kapasitesi</span>
-<span class="font-extrabold text-purple-300">${totalClubStock} / ${storageCap} Birim</span>
-</div>
-</div>
-</div>
-${nextTier ? `
-<button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-crown"></i> Yükselt: ${nextTier.name} (${formatMoney(nextTier.buyCost)})
-</button>
-` : `
-<div class="w-full py-2.5 px-4 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-300 font-extrabold text-xs text-center">
-<i class="fa-solid fa-crown mr-1"></i> Maksimum Kulüp Prestijine Ulaşıldı
-</div>
-`}
-</div>
-`;
-}
-let stockRowsHtml = "";
-if (saleSummary.breakdown.length > 0) {
-stockRowsHtml = saleSummary.breakdown.map(b => `
-<div class="flex items-center justify-between bg-noir-950/90 px-3 py-2 rounded-xl border border-noir-800 text-xs">
-<div>
-<span class="font-bold text-white">${b.units}x ${b.fac.unitName}</span>
-<span class="text-[11px] text-zinc-400 block">Birim: ${formatMoney(b.unitPrice)}</span>
-</div>
-<button onclick="sellClubGoods('${b.fac.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-xs transition-all">
-Sat (+${formatMoney(b.subTotal)})
-</button>
-</div>
-`).join("");
-} else {
-stockRowsHtml = `
-<div class="bg-noir-950/70 border border-noir-800 rounded-xl p-3.5 text-center text-xs text-zinc-400">
-Depoda henüz satılacak ürün yok. <button onclick="switchTab('properties'); switchPropertySubTab('facilities');" class="text-emerald-400 underline font-bold">Mülkler → Tesisler</button> sekmesinden üretim tesisi kurabilirsin.
-</div>
-`;
-}
-const marketCard = `
-<div class="glass-panel rounded-2xl p-5 border border-purple-500/40 flex flex-col justify-between gap-4">
-<div class="space-y-2.5">
-<div class="flex items-center justify-between">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400">VIP Loca Dağıtım Ağı</span>
-<span class="text-xs font-bold px-2 py-0.5 rounded bg-noir-950 border border-purple-700/50 ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'} flex items-center gap-1.5">
-<span>Talep: x${saleSummary.demandMult.toFixed(2)} ${gameState.clubMarketTrend === 'up' ? '<span class="text-emerald-400">▲</span>' : '<span class="text-crimson-400">▼</span>'}</span>
-<span class="text-[10px] text-zinc-400 font-mono">(<span id="club-market-timer">${formatTime(gameState.timers.market || 240)}</span>)</span>
-</span>
-</div>
-<div class="flex items-center justify-between">
-<h3 class="font-mafia text-lg font-bold text-white">Tesis Ürünleri Satışı</h3>
-<span class="text-xs text-zinc-400">Depo: <strong class="text-white">${totalClubStock}/${storageCap}</strong></span>
-</div>
-<div class="space-y-2 max-h-[145px] overflow-y-auto pr-1">
-${stockRowsHtml}
-</div>
-</div>
-<div class="space-y-2">
-<div class="flex items-center justify-between bg-noir-950/90 border border-amber-700/40 px-3 py-2 rounded-xl text-xs">
-<div>
-<span class="text-zinc-400 block text-[10px]">Tesislerde Biriken (Sınırsız)</span>
-<strong class="text-amber-400">${totalFacStock.toLocaleString()} Birim Bekliyor</strong>
-</div>
-<button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-all">
-<i class="fa-solid fa-truck-ramp-box mr-1"></i> Depoya Aktar (${totalClubStock}/${storageCap})
-</button>
-</div>
-<button onclick="sellClubGoods('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-hand-holding-dollar"></i> Tümünü VIP Müşterilere Sat (${formatMoney(saleSummary.totalRevenue)})
-</button>
-</div>
-</div>
-`;
-mgmtPanel.innerHTML = ownershipCard + marketCard;
-const container = document.getElementById("drinks-container");
-container.innerHTML = DRINKS_DATA.map(drink => {
-const price = getDrinkPrice(drink);
-const overIntox = (gameState.intoxication + drink.intox) > 100;
-const canBuy = gameState.cash >= price && !overIntox;
-return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-purple-600/60 transition-all">
-<div class="space-y-2.5">
-<div class="flex items-start justify-between gap-2">
-<div class="flex items-center gap-3">
-<div class="w-11 h-11 rounded-xl bg-purple-950/70 border border-purple-700/50 flex items-center justify-center text-lg text-purple-300">
-<i class="fa-solid ${drink.icon}"></i>
-</div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400 block">${drink.tag}</span>
-<h3 class="font-bold text-sm sm:text-base text-white">${drink.name}</h3>
-</div>
-</div>
-</div>
-<p class="text-xs text-zinc-400 leading-relaxed">${drink.desc}</p>
-<div class="flex flex-wrap gap-1.5 text-[11px] pt-1">
-<span class="bg-amber-950/80 text-amber-400 border border-amber-800/60 px-2 py-0.5 rounded font-bold">
-+${drink.energy} Enerji
-</span>
-${drink.stamina > 0 ? `<span class="bg-crimson-950/80 text-crimson-400 border border-crimson-800/60 px-2 py-0.5 rounded font-bold">+${drink.stamina} Dayanıklılık</span>` : ''}
-${drink.health > 0 ? `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded font-bold">+${drink.health} Can</span>` : ''}
-<span class="bg-purple-950/80 text-purple-300 border border-purple-800/60 px-2 py-0.5 rounded font-semibold">
-+%${drink.intox} Tolerans
-</span>
-</div>
-</div>
-<button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-wine-glass"></i> ${overIntox ? `Tolerans Sınırı (%${gameState.intoxication + drink.intox})` : `Sipariş Ver (${formatMoney(price)})`}
-</button>
-</div>
-`;
-}).join("");
-}
+  document.getElementById("club-intox").textContent = gameState.intoxication;
+  document.getElementById("bar-intox").style.width = `${gameState.intoxication}%`;
+  const ownedLvl = gameState.clubOwnedLevel || 0;
+  const currentTier = CLUB_TIERS.find(t => t.level === ownedLvl);
+  const nextTier = CLUB_TIERS.find(t => t.level === ownedLvl + 1);
+  const discBadge = document.getElementById("club-discount-badge");
+  if (currentTier) {
+    discBadge.classList.remove("hidden");
+    discBadge.innerHTML = `<i class="fa-solid fa-tag mr-1"></i>${currentTier.name} (%${Math.round(currentTier.drinkDiscount * 100)} İndirim)`;
+  } else {
+    discBadge.classList.add("hidden");
+  }
+
+  const mgmtPanel = document.getElementById("club-management-panel");
+  const saleSummary = getClubSaleSummary();
+  const totalClubStock = getTotalClubStock();
+  const totalFacStock = getTotalFacilityStock();
+  const totalOnSale = getTotalClubOnSale();
+  const storageCap = getClubStorageCap();
+  const salesPerTick = getClubSalesPerTick();
+  const salesVault = gameState.clubSalesVault || 0;
+
+  let ownershipCard = "";
+  if (!currentTier) {
+    const canBuy = gameState.cash >= nextTier.buyCost;
+    ownershipCard = `
+      <div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Mekan Mülkiyeti</span>
+          <h3 class="font-mafia text-lg font-bold text-white">Club Noir'ı Satın Al</h3>
+          <p class="text-xs text-zinc-300 leading-relaxed">${nextTier.desc}</p>
+          <div class="text-xs text-amber-400 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-xl">
+            <i class="fa-solid fa-circle-info mr-1"></i>Mekanı satın almadan da tesis ürünlerini satışa koyabilirsin ancak <strong>her 20 sn'de 2 adet</strong> ve <strong>%25 düşük</strong> fiyata satılır!
+          </div>
+        </div>
+        <button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-key"></i> Mekanı Satın Al (${formatMoney(nextTier.buyCost)})
+        </button>
+      </div>
+    `;
+  } else {
+    const canUpgrade = nextTier && gameState.cash >= nextTier.buyCost;
+    ownershipCard = `
+      <div class="glass-panel rounded-2xl p-5 border border-gold-500/50 bg-amber-950/10 flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Senin Mekanın • Seviye ${currentTier.level}/4</span>
+            <span class="text-xs font-bold text-emerald-400 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/50">Satış Hızı: ${salesPerTick} adet / 20sn</span>
+          </div>
+          <h3 class="font-mafia text-lg font-bold text-white">${currentTier.name}</h3>
+          <p class="text-xs text-zinc-300 leading-relaxed">${currentTier.desc}</p>
+          <div class="grid grid-cols-2 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-xs">
+            <div>
+              <span class="text-zinc-400 block text-[10px]">İçki İndirimi / Fiyat Bonusu</span>
+              <span class="font-extrabold text-emerald-400">%${Math.round(currentTier.drinkDiscount * 100)} / x${currentTier.priceBonus.toFixed(2)}</span>
+            </div>
+            <div>
+              <span class="text-zinc-400 block text-[10px]">VIP Depo Kapasitesi</span>
+              <span class="font-extrabold text-purple-300">${totalClubStock} / ${storageCap} Birim</span>
+            </div>
+          </div>
+        </div>
+        ${nextTier ? `
+          <button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-crown"></i> Yükselt: ${nextTier.name} (${formatMoney(nextTier.buyCost)})
+          </button>
+        ` : `
+          <div class="w-full py-2.5 px-4 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-300 font-extrabold text-xs text-center">
+            <i class="fa-solid fa-crown mr-1"></i> Maksimum Kulüp Prestijine Ulaşıldı
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  // Kulüp Deposundaki Ürünler (Satışa koyulmaya veya içilmeye hazır)
+  let stockRowsHtml = "";
+  if (saleSummary.breakdown.length > 0) {
+    stockRowsHtml = saleSummary.breakdown.map(b => `
+      <div class="flex items-center justify-between gap-2 bg-noir-950/90 px-3 py-2 rounded-xl border border-noir-800 text-xs">
+        <div class="min-w-0">
+          <span class="font-bold text-white block truncate">${b.units}x ${b.fac.unitName}</span>
+          <span class="text-[10px] text-zinc-400">Kulüp Satışı: <strong class="text-emerald-400">${formatMoney(b.retailPrice)}/ad</strong> • Toptan: ${formatMoney(b.unitPrice)}</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button onclick="putOnClubSale('${b.fac.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-[11px] transition-all">
+            Satışa Koy
+          </button>
+          <button onclick="sellClubGoods('${b.fac.id}')" class="px-2 py-1.5 rounded-lg bg-noir-800 hover:bg-noir-700 text-zinc-300 font-bold text-[10px]" title="Anında toptan sat">
+            Toptan
+          </button>
+        </div>
+      </div>
+    `).join("");
+  } else {
+    stockRowsHtml = `
+      <div class="bg-noir-950/70 border border-noir-800 rounded-xl p-3 text-center text-xs text-zinc-400">
+        Depoda bekleyen ürün yok. <button onclick="switchTab('properties'); switchPropertySubTab('facilities');" class="text-emerald-400 underline font-bold">Mülkler → Tesisler</button> sekmesinden üretip buraya aktarabilirsin.
+      </div>
+    `;
+  }
+
+  // Şu An Kulüpte Satışta Olan (Zamanla Satılan) Ürünler
+  const activeSaleEntries = FACILITIES_DATA
+    .map(fac => ({ fac, qty: (gameState.clubOnSale && gameState.clubOnSale[fac.id]) || 0 }))
+    .filter(x => x.qty > 0);
+
+  const onSaleHtml = activeSaleEntries.length > 0
+    ? activeSaleEntries.map(e => `
+        <div class="flex items-center justify-between bg-emerald-950/25 px-3 py-1.5 rounded-lg border border-emerald-800/40 text-xs">
+          <div>
+            <span class="font-bold text-emerald-300">${e.qty}x ${e.fac.unitName}</span>
+            <span class="text-[10px] text-zinc-400 ml-1.5">(${formatMoney(getClubRetailUnitPrice(e.fac, true))}/ad)</span>
+          </div>
+          <button onclick="removeFromClubSale('${e.fac.id}')" class="text-[10px] text-zinc-400 hover:text-white underline">Depoya Çek</button>
+        </div>
+      `).join("")
+    : `<div class="text-[11px] text-zinc-500 text-center py-2">Şu an barda satışta ürün yok. Depodan "Satışa Koy" diyerek müşterilere satmaya başla!</div>`;
+
+  const marketCard = `
+    <div class="glass-panel rounded-2xl p-5 border border-purple-500/40 flex flex-col justify-between gap-3.5">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400">Kendi Kulübünde Perakende Satış (+%25 Kâr)</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-noir-950 border border-purple-700/50 ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'} flex items-center gap-1.5">
+            <span>Talep: x${saleSummary.demandMult.toFixed(2)} ${gameState.clubMarketTrend === 'up' ? '<span class="text-emerald-400">▲</span>' : '<span class="text-crimson-400">▼</span>'}</span>
+            <span class="text-[10px] text-zinc-400 font-mono">(<span id="club-market-timer">${formatTime(gameState.timers.market || 240)}</span>)</span>
+          </span>
+        </div>
+
+        <!-- Depo Aktarımı -->
+        <div class="flex items-center justify-between bg-noir-950/90 border border-amber-700/40 px-3 py-2 rounded-xl text-xs">
+          <div>
+            <span class="text-zinc-400 block text-[10px]">Tesislerde Üretilen (Sınırsız)</span>
+            <strong class="text-amber-400">${totalFacStock.toLocaleString()} Ürün Bekliyor</strong>
+          </div>
+          <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-all">
+            <i class="fa-solid fa-truck-ramp-box mr-1"></i> Depoya Aktar (${totalClubStock}/${storageCap})
+          </button>
+        </div>
+
+        <!-- Depodaki Ürünler -->
+        <div class="space-y-1.5 max-h-[125px] overflow-y-auto pr-1">
+          ${stockRowsHtml}
+        </div>
+
+        <!-- Zamanla Satış Rafı -->
+        <div class="bg-noir-950/90 border border-emerald-700/40 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-extrabold text-emerald-400"><i class="fa-solid fa-store mr-1"></i>Barda Satışta (${totalOnSale} Adet)</span>
+            <span class="text-zinc-400 font-mono">Sonraki Satış: <strong id="club-sales-timer" class="text-white">${formatTime(gameState.timers.clubSales || 20)}</strong> (${salesPerTick}/tur)</span>
+          </div>
+          <div class="space-y-1 max-h-[90px] overflow-y-auto pr-1">
+            ${onSaleHtml}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button onclick="putOnClubSale('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 hover:from-purple-500 hover:to-fuchsia-400 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-tags"></i> Tümünü Satışa Koy (${saleSummary.totalUnits})
+        </button>
+        <button onclick="collectClubSalesVault()" ${salesVault <= 0 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cash-register"></i> Hasılatı Topla (<span id="club-sales-vault-val">${formatMoney(salesVault)}</span>)
+        </button>
+      </div>
+    </div>
+  `;
+
+  mgmtPanel.innerHTML = ownershipCard + marketCard;
+
+  // Bar Menüsü (12 Ürün — Kendi stoğunda varsa ÜCRETSİZ iç!)
+  const container = document.getElementById("drinks-container");
+  container.innerHTML = DRINKS_DATA.map(drink => {
+    const ownStock = drink.facilityId ? ((gameState.clubStock && gameState.clubStock[drink.facilityId]) || 0) : 0;
+    const price = getDrinkPrice(drink);
+    const overIntox = (gameState.intoxication + drink.intox) > 100;
+    const canBuy = (ownStock > 0 || gameState.cash >= price) && !overIntox;
+    return `
+      <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 ${ownStock > 0 ? 'border-emerald-500/50 bg-emerald-950/10' : 'hover:border-purple-600/60'} transition-all">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-purple-950/70 border border-purple-700/50 flex items-center justify-center text-lg text-purple-300">
+                <i class="fa-solid ${drink.icon}"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400 block">${drink.tag}</span>
+                <h3 class="font-bold text-sm sm:text-base text-white">${drink.name}</h3>
+              </div>
+            </div>
+            ${ownStock > 0 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 whitespace-nowrap">Stok: ${ownStock}</span>` : ''}
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">${drink.desc}</p>
+          <div class="flex flex-wrap gap-1.5 text-[11px] pt-1">
+            <span class="bg-amber-950/80 text-amber-400 border border-amber-800/60 px-2 py-0.5 rounded font-bold">+${drink.energy} Enerji</span>
+            ${drink.stamina > 0 ? `<span class="bg-crimson-950/80 text-crimson-400 border border-crimson-800/60 px-2 py-0.5 rounded font-bold">+${drink.stamina} Dayanıklılık</span>` : ''}
+            ${drink.health > 0 ? `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded font-bold">+${drink.health} Can</span>` : ''}
+            <span class="bg-purple-950/80 text-purple-300 border border-purple-800/60 px-2 py-0.5 rounded font-semibold">+%${drink.intox} Tolerans</span>
+          </div>
+        </div>
+        <button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl ${ownStock > 0 ? 'bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-noir-950' : 'bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-wine-glass"></i> ${overIntox ? `Tolerans Sınırı (%${gameState.intoxication + drink.intox})` : ownStock > 0 ? `Kendi Stoğundan İç (Ücretsiz)` : `Sipariş Ver (${formatMoney(price)})`}
+        </button>
+      </div>
+    `;
+  }).join("");
+} 
 function renderBankAndHospital() {
 const pb = getPassiveBonuses();
 const feePct = (pb.bankFeeRate * 100).toFixed(1).replace(".0", "");
@@ -4693,33 +4890,46 @@ offlineStockAdded += produced;
 }
 }
 }
+let offlineClubSalesCash = 0; // <-- EKLENDİ
+if (elapsed >= 20 && getTotalClubOnSale() > 0) {
+  const saleTicks = Math.floor(elapsed / 20);
+  const res = processClubTimedSales(saleTicks);
+  offlineClubSalesCash = res.earnedCash;
+}
+
 const heistStats = calculateMinuteHeistStats();
 if (fullMins > 0 && gameState.hqBuilt && heistStats.totalCrew > 0) {
-offlineHeistCash = heistStats.cash * fullMins;
-offlineHeistXp = heistStats.xp * fullMins;
-gameState.heistVaultCash = (gameState.heistVaultCash || 0) + offlineHeistCash;
-gameState.heistVaultXp = (gameState.heistVaultXp || 0) + offlineHeistXp;
+  offlineHeistCash = heistStats.cash * fullMins;
+  offlineHeistXp = heistStats.xp * fullMins;
+  gameState.heistVaultCash = (gameState.heistVaultCash || 0) + offlineHeistCash;
+  gameState.heistVaultXp = (gameState.heistVaultXp || 0) + offlineHeistXp;
 }
+
 const gainedE = gameState.energy - oldE;
 const gainedS = gameState.stamina - oldS;
 const gainedH = gameState.health - oldH;
-if (gainedE > 0 || gainedS > 0 || gainedH > 0 || offlineVaultCash > 0 || offlineBankCash > 0 || offlineStockAdded > 0 || offlineHeistCash > 0 || offlineWorkDone) {
-const hrs = Math.floor(elapsed / 3600);
-const mins = Math.floor((elapsed % 3600) / 60);
-const durText = hrs > 0 ? `${hrs} saat ${mins} dakika` : `${mins} dakika`;
-document.getElementById("offline-duration-label").textContent = `Şehirde ${durText} boyunca imparatorluğun çalıştı!`;
-const rows = [];
-if (offlineWorkDone) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-clock text-emerald-400 mr-1.5"></i>Vardiya Tamamlandı (${offlineWorkDone.job.name})</span><strong class="text-emerald-400">+${formatMoney(offlineWorkDone.salary)} (${offlineWorkDone.bonusSummary})</strong></div>`);
-if (gainedE > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Enerji Yenilendi</span><strong class="text-amber-400">+${gainedE}</strong></div>`);
-if (gainedS > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-fire text-crimson-400 mr-1.5"></i>Dayanıklılık Yenilendi</span><strong class="text-crimson-400">+${gainedS}</strong></div>`);
-if (gainedH > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-heart text-emerald-400 mr-1.5"></i>Can İyileşti</span><strong class="text-emerald-400">+${gainedH} HP</strong></div>`);
-if (offlineVaultCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-building text-gold-400 mr-1.5"></i>Mülk & Tesis Kasası</span><strong class="text-emerald-400">+${formatMoney(offlineVaultCash)}</strong></div>`);
-if (offlineBankCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-vault text-gold-400 mr-1.5"></i>Bankaya Aklanan Gelir</span><strong class="text-gold-400">+${formatMoney(offlineBankCash)}</strong></div>`);
-if (offlineStockAdded > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-boxes-stacked text-purple-400 mr-1.5"></i>Kulüp Deposuna Üretilen Mal</span><strong class="text-purple-300">+${offlineStockAdded} Birim</strong></div>`);
-if (offlineHeistCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-mask text-amber-400 mr-1.5"></i>Karargah Soygun Kasası</span><strong class="text-gold-400">+${formatMoney(offlineHeistCash)} & +${offlineHeistXp} XP</strong></div>`);
-document.getElementById("offline-summary-list").innerHTML = rows.join("");
-document.getElementById("modal-offline").classList.remove("hidden");
-addLog(`Çevrimdışı kalındı (${durText}): İmparatorluk arka planda gelir ve kaynak üretti.`, "gold");
+
+// 👇 BURAYA "|| offlineClubSalesCash > 0" EKLENDİ
+if (gainedE > 0 || gainedS > 0 || gainedH > 0 || offlineVaultCash > 0 || offlineBankCash > 0 || offlineStockAdded > 0 || offlineHeistCash > 0 || offlineWorkDone || offlineClubSalesCash > 0) {
+  const hrs = Math.floor(elapsed / 3600);
+  const mins = Math.floor((elapsed % 3600) / 60);
+  const durText = hrs > 0 ? `${hrs} saat ${mins} dakika` : `${mins} dakika`;
+  document.getElementById("offline-duration-label").textContent = `Şehirde ${durText} boyunca imparatorluğun çalıştı!`;
+  const rows = [];
+  if (offlineWorkDone) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-clock text-emerald-400 mr-1.5"></i>Vardiya Tamamlandı (${offlineWorkDone.job.name})</span><strong class="text-emerald-400">+${formatMoney(offlineWorkDone.salary)} (${offlineWorkDone.bonusSummary})</strong></div>`);
+  if (gainedE > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i>Enerji Yenilendi</span><strong class="text-amber-400">+${gainedE}</strong></div>`);
+  if (gainedS > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-fire text-crimson-400 mr-1.5"></i>Dayanıklılık Yenilendi</span><strong class="text-crimson-400">+${gainedS}</strong></div>`);
+  if (gainedH > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-heart text-emerald-400 mr-1.5"></i>Can İyileşti</span><strong class="text-emerald-400">+${gainedH} HP</strong></div>`);
+  if (offlineVaultCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-building text-gold-400 mr-1.5"></i>Mülk & Tesis Kasası</span><strong class="text-emerald-400">+${formatMoney(offlineVaultCash)}</strong></div>`);
+  if (offlineBankCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-vault text-gold-400 mr-1.5"></i>Bankaya Aklanan Gelir</span><strong class="text-gold-400">+${formatMoney(offlineBankCash)}</strong></div>`);
+  if (offlineStockAdded > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-boxes-stacked text-purple-400 mr-1.5"></i>Kulüp Deposuna Üretilen Mal</span><strong class="text-purple-300">+${offlineStockAdded} Birim</strong></div>`);
+  if (offlineHeistCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-mask text-amber-400 mr-1.5"></i>Karargah Soygun Kasası</span><strong class="text-gold-400">+${formatMoney(offlineHeistCash)} & +${offlineHeistXp} XP</strong></div>`);
+  // 👇 BURAYA KULÜP SATIŞ SATIRI EKLENDİ
+  if (offlineClubSalesCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-champagne-glasses text-purple-400 mr-1.5"></i>Gece Kulübü Satış Hasılatı</span><strong class="text-emerald-400">+${formatMoney(offlineClubSalesCash)}</strong></div>`);
+
+  document.getElementById("offline-summary-list").innerHTML = rows.join("");
+  document.getElementById("modal-offline").classList.remove("hidden");
+  addLog(`Çevrimdışı kalındı (${durText}): İmparatorluk arka planda gelir ve kaynak üretti.`, "gold");
 }
 }
 // ==========================================
@@ -4738,6 +4948,18 @@ trackContractProgress("cash", vCash);
 gameState.vaultCash = 0;
 totalCash += vCash;
 parts.push(`Mülk Haracı: ${formatMoney(vCash)}`);
+}
+if ((gameState.clubSalesVault || 0) > 0 || (gameState.clubSalesXp || 0) > 0) {
+  const cCash = gameState.clubSalesVault || 0;
+  const cXp = gameState.clubSalesXp || 0;
+  gameState.cash += cCash;
+  recordCashEarned(cCash);
+  trackContractProgress("cash", cCash);
+  gameState.clubSalesVault = 0;
+  gameState.clubSalesXp = 0;
+  totalCash += cCash;
+  totalXp += cXp;
+  parts.push(`Kulüp Satışı: ${formatMoney(cCash)}`);
 }
 if ((gameState.heistVaultCash || 0) > 0 || (gameState.heistVaultXp || 0) > 0) {
 const hCash = gameState.heistVaultCash || 0;
@@ -4805,7 +5027,7 @@ updateUI();
 // 12. CEPHANELİK EKONOMİSİ (SATMA & 5x BİRLEŞTİRME)
 // ==========================================
 function getItemSellPrice(item) {
-return Math.max(25, Math.floor(item.price * 0.50));
+  return Math.max(2, Math.floor(item.price * 0.50));
 }
 function getNextTierItem(itemId) {
 const item = ITEMS_DATA.find(i => i.id === itemId);
@@ -4840,7 +5062,7 @@ if (unused <= 0) return;
 sellItem(itemId, unused);
 }
 function getItemCraftFee(nextItem) {
-return Math.max(100, Math.floor(nextItem.price * 0.20));
+  return Math.max(8, Math.floor(nextItem.price * 0.20));
 }
 function craftNextTierItem(itemId) {
 const item = ITEMS_DATA.find(i => i.id === itemId);
@@ -5261,7 +5483,7 @@ const lvl = gameState.level || 1;
 const templates = [
 { type: "jobs", title: "Sokak Operasyonları", target: 4 + Math.min(8, Math.floor(lvl / 2)), desc: t => `Toplam ${t} adet suç operasyonu veya soygun tamamla.`, icon: "fa-briefcase" },
 { type: "wins", title: "Bölge Gözdağı", target: 2 + Math.min(5, Math.floor(lvl / 3)), desc: t => `Rakip çetelere karşı ${t} çatışma kazan veya gözdağı ver.`, icon: "fa-skull-crossbones" },
-{ type: "cash", title: "Hızlı Nakit Akışı", target: Math.floor(800 * Math.pow(1.32, Math.min(20, lvl - 1))), desc: t => `Herhangi bir kaynaktan toplam ${formatMoney(t)} nakit kazan.`, icon: "fa-sack-dollar" },
+{ type: "cash", title: "Hızlı Nakit Akışı", target: Math.floor(45 * Math.pow(1.30, Math.min(20, lvl - 1))), desc: t => `Herhangi bir kaynaktan toplam ${formatMoney(t)} nakit kazan.`, icon: "fa-sack-dollar" },
 { type: "items", title: "Cephanelik Takviyesi", target: 2 + Math.min(4, Math.floor(lvl / 4)), desc: t => `Dükkandan ${t} ekipman satın al veya tezgahında birleştir.`, icon: "fa-gun" },
 { type: "club_units", title: "Gece Kulübü Dağıtımı", target: 15 + lvl * 5, desc: t => `Gece Kulübünde VIP müşterilere toplam ${t} birim mal sat.`, icon: "fa-martini-glass-citrus" }
 ];
@@ -5271,7 +5493,7 @@ const hasFac = getBuiltFacilitiesCount() > 0;
 const filtered = hasFac ? shuffled : shuffled.filter(x => x.type !== "club_units");
 const chosen = filtered.slice(0, 3);
 gameState.contracts = chosen.map((tpl, idx) => {
-const rewardCash = Math.floor((1100 + lvl * 1350) * (1 + idx * 0.25));
+const rewardCash = Math.floor((55 + lvl * 65) * (1 + idx * 0.25));
 const rewardXp = Math.floor((45 + lvl * 28) * (1 + idx * 0.2));
 const rewardSp = idx === 2 ? 1 : 0;
 return {
@@ -5320,7 +5542,7 @@ saveGame();
 updateUI();
 }
 function refreshContractsManual() {
-const fee = Math.floor(400 + gameState.level * 350);
+const fee = Math.floor(20 + gameState.level * 18);
 if (gameState.cash < fee) {
 showBanner("Yetersiz Nakit!", `Kontrat listesini yenilemek için <strong>${formatMoney(fee)}</strong> nakit gerekiyor.`, "danger");
 return;
@@ -5419,7 +5641,7 @@ ${cd > 0 ? `Bekleme: ${formatTime(cd)}` : 'Hazır'}
 `;
 }).join("");
 } else {
-const fee = Math.floor(400 + gameState.level * 350);
+const fee = Math.floor(20 + gameState.level * 18);
 document.getElementById("contracts-header-bar").innerHTML = `
 <div class="text-xs space-y-0.5">
 <div class="font-bold text-gold-400 flex items-center gap-2">
@@ -5510,7 +5732,7 @@ if (input) input.value = amt;
 SoundFX.playClick();
 }
 function setCasinoBetPct(game, pct) {
-const amt = Math.max(50, Math.floor(gameState.cash * pct));
+const amt = Math.max(5, Math.floor(gameState.cash * pct));
 setCasinoBet(game, amt);
 }
 function createBjDeck() {
@@ -5575,8 +5797,8 @@ playCtrl.classList.add("hidden");
 function bjDeal() {
 if (guardNotWorking()) return;
 const bet = parseInt(document.getElementById("bj-bet-input").value);
-if (isNaN(bet) || bet < 50) {
-showBanner("Geçersiz Bahis", "Minimum masa bahsi <strong>$50</strong> olmalıdır.", "danger");
+if (isNaN(bet) || bet < 5) {
+showBanner("Geçersiz Bahis", "Minimum masa bahsi <strong>$5</strong> olmalıdır.", "danger");
 return;
 }
 if (gameState.cash < bet) {
@@ -5671,8 +5893,8 @@ const DICE_ICONS = ["", "fa-dice-one", "fa-dice-two", "fa-dice-three", "fa-dice-
 function playBarbut(choice) {
 if (guardNotWorking()) return;
 const bet = parseInt(document.getElementById("barbut-bet-input").value);
-if (isNaN(bet) || bet < 50) {
-showBanner("Geçersiz Bahis", "Barbut masasında minimum bahis <strong>$50</strong>'dir.", "danger");
+if (isNaN(bet) || bet < 5) {
+showBanner("Geçersiz Bahis", "Barbut masasında minimum bahis <strong>$5</strong>'dir.", "danger");
 return;
 }
 if (gameState.cash < bet) {
@@ -5906,7 +6128,7 @@ regBtn.className = "py-2 rounded-lg text-xs font-extrabold transition-all bg-cri
 loginBtn.className = "py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-400 hover:text-white";
 submitText.textContent = "Hesap Oluştur ve Başla";
 passInput.setAttribute("autocomplete", "new-password");
-const hasGuestProgress = !currentAuthUser && (gameState.level > 1 || gameState.jobsDone > 0 || gameState.cash !== 150 || gameState.bank > 0);
+const hasGuestProgress = !currentAuthUser && (gameState.level > 1 || gameState.jobsDone > 0 || gameState.cash !== 15 || gameState.bank > 0);
 if (hasGuestProgress) {
 document.getElementById("auth-guest-lvl").textContent = gameState.level;
 transferWrap.classList.remove("hidden");
