@@ -1,8 +1,15 @@
-body {
+html {
   background-color: #07070a;
+}
+body {
+  background-color: transparent;
   color: #e4e4e7;
   user-select: none;
   position: relative;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
 }
 #noir-backdrop {
   position: fixed;
@@ -57,7 +64,7 @@ body {
   border-color: rgba(250, 204, 21, 0.55) !important;
   box-shadow: 0 6px 20px -4px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
-/* Karargah Üst Banner Stili */
+/* Bölüm Banner Kartları */
 .noir-banner-card {
   position: relative;
   overflow: hidden;
@@ -76,45 +83,25 @@ body {
   transition: transform 0.5s ease, opacity 0.3s ease;
   pointer-events: none;
 }
+/* Dükkan ve Gece Kulübü görsellerini %60 küçültüp sağ tarafa yumuşak geçişle sığdırır */
+#tab-shop .noir-banner-bg,
+#tab-club .noir-banner-bg {
+  left: auto;
+  right: 0;
+  width: 40%;
+  height: 100%;
+  opacity: 0.50;
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 45%, transparent 100%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 45%, transparent 100%);
+}
 .noir-banner-card:hover .noir-banner-bg {
   transform: scale(1.03);
-  opacity: 0.48;
+  opacity: 0.55;
 }
 .noir-banner-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(9, 9, 12, 0.94) 0%, rgba(12, 11, 16, 0.82) 55%, rgba(9, 9, 12, 0.72) 100%);
-  pointer-events: none;
-}
-/* Küçültülmüş (%60 küçültülmüş kompakt) Dükkan & Gece Kulübü Görsel Çerçevesi */
-.compact-scene-thumb {
-  width: 168px;
-  height: 78px;
-  border-radius: 0.75rem;
-  overflow: hidden;
-  border: 1px solid rgba(250, 204, 21, 0.35);
-  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.8);
-  flex-shrink: 0;
-  position: relative;
-}
-@media (min-width: 640px) {
-  .compact-scene-thumb {
-    width: 204px;
-    height: 88px;
-  }
-}
-.compact-scene-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-.compact-scene-thumb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(90deg, rgba(9, 9, 12, 0.94) 0%, rgba(12, 11, 16, 0.80) 58%, rgba(9, 9, 12, 0.55) 100%);
   pointer-events: none;
 }
 @keyframes pulseFast {
@@ -224,7 +211,7 @@ body {
   justify-content: space-between;
   padding: 5px 6px;
   font-weight: 800;
-  border: 1px solid rgba(255,255,255,0.6);
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .playing-card-back {
   background: linear-gradient(135deg, #7f1d1d 0%, #18181c 100%);
