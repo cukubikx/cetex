@@ -801,17 +801,17 @@ return Object.values(gameState.clubStock).reduce((a, b) => a + (b || 0), 0);
 }
 // Gece Kulübü VIP Depo sınırı: Başlangıçta 100 birim, Üs/Karargah yükseltmeleriyle artar
 function getClubStorageCap() {
-let cap = 100;
-if (gameState.hqBuilt && gameState.hqBuildings) {
-const cmdLvl = gameState.hqBuildings.b_command || 1;
-const logLvl = gameState.hqBuildings.b_logistics || 0;
-const roomLvl = gameState.hqBuildings.b_heist_room || 0;
-const armLvl = gameState.hqBuildings.b_armory || 0;
-cap += Math.max(0, cmdLvl - 1) * 150 + logLvl * 250 + roomLvl * 50 + armLvl * 50;
-}
-return cap;
-}
-// Tesislerde sınırsız biriken ürünleri Gece Kulübü VIP Deposuna aktar
+  const clubTier = CLUB_TIERS.find(t => t.level === (gameState.clubOwnedLevel || 0));
+  let cap = clubTier ? clubTier.maxStorage : 100;
+  if (gameState.hqBuilt && gameState.hqBuildings) {
+    const cmdLvl = gameState.hqBuildings.b_command || 1;
+    const logLvl = gameState.hqBuildings.b_logistics || 0;
+    const roomLvl = gameState.hqBuildings.b_heist_room || 0;
+    const armLvl = gameState.hqBuildings.b_armory || 0;
+    cap += Math.max(0, cmdLvl - 1) * 150 + logLvl * 250 + roomLvl * 50 + armLvl * 50;
+  }
+  return cap;
+}// Tesislerde sınırsız biriken ürünleri Gece Kulübü VIP Deposuna aktar
 function transferFacilitiesToClub(facId = "all") {
 if (!gameState.facilityStock) gameState.facilityStock = {};
 if (!gameState.clubStock) gameState.clubStock = {};
@@ -925,6 +925,7 @@ gameState.clubStock[facId] = 0;
 soldLabel = `${entry.units}x ${entry.fac.unitName}`;
 }
 gameState.cash += earnedCash;
+spawnFloatingText("hud-cash", `+${formatMoney(earnedCash)}`, "text-emerald-400");
 recordCashEarned(earnedCash);
 trackContractProgress("club_units", soldUnits);
 trackContractProgress("cash", earnedCash);
@@ -1083,6 +1084,20 @@ banner.classList.remove("hidden");
 function closeBanner() {
 document.getElementById("action-banner").classList.add("hidden");
 }
+
+function spawnFloatingText(targetId, text, colorClass = "text-emerald-400") {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = `floating-stat-pop ${colorClass}`;
+  el.textContent = text;
+  el.style.left = `${rect.left + rect.width / 2}px`;
+  el.style.top = `${rect.top + window.scrollY}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
 // ==========================================
 // 5. GÖREVLER (1.5 SN ANİMASYON), SAVAŞ, DÜKKAN & MÜLK AKSİYONLARI
 // ==========================================
@@ -1713,8 +1728,11 @@ const rawHpLost = Math.max(3, Math.floor(6 + (rival.defense / Math.max(1, myStat
 const hpLost = Math.max(1, Math.floor(rawHpLost * (1 - cb.damageReduction)));
 const xpGain = Math.max(8, Math.floor(8 + rival.level * 4));
 gameState.cash += stolenCash;
+spawnFloatingText("hud-cash", `+${formatMoney(stolenCash)}`, "text-emerald-400");
+spawnFloatingText("hud-health", `-${hpLost} HP`, "text-crimson-400");
 recordCashEarned(stolenCash);
 gameState.health = Math.max(1, gameState.health - hpLost);
+spawnFloatingText("hud-health", `-${hpLost} HP`, "text-crimson-400");
 gameState.wins += 1;
 rival.cash = Math.max(100, rival.cash - stolenCash);
 SoundFX.playGun();
@@ -2427,9 +2445,32 @@ clubTimerEl.textContent = gameState.intoxication > 0 ? `(-%5 için ${formatTime(
 if (tickActiveWork()) changed = true;
 updateWorkTickDisplay();
 if (changed) {
-saveGame();
-updateUI();
+  saveGame();
+  updateBackgroundCountersOnly();
 }
+
+function updateBackgroundCountersOnly() {
+  const effMaxE = getEffectiveMaxEnergy();
+  const effMaxS = getEffectiveMaxStamina();
+  document.getElementById("hud-energy").textContent = gameState.energy;
+  document.getElementById("bar-energy").style.width = `${Math.min(100, (gameState.energy / effMaxE) * 100)}%`;
+  document.getElementById("hud-stamina").textContent = gameState.stamina;
+  document.getElementById("bar-stamina").style.width = `${Math.min(100, (gameState.stamina / effMaxS) * 100)}%`;
+  document.getElementById("hud-health").textContent = gameState.health;
+  document.getElementById("bar-health").style.width = `${Math.min(100, (gameState.health / gameState.maxHealth) * 100)}%`;
+  document.getElementById("hud-cash").textContent = formatMoney(gameState.cash);
+  document.getElementById("hud-bank").textContent = formatMoney(gameState.bank);
+
+  const vaultEl = document.getElementById("prop-vault-amount");
+  if (vaultEl) vaultEl.textContent = formatMoney(gameState.vaultCash);
+  const collectValEl = document.getElementById("btn-collect-val");
+  if (collectValEl) collectValEl.textContent = formatMoney(gameState.vaultCash);
+  const collectBtn = document.getElementById("btn-collect-income");
+  if (collectBtn) collectBtn.disabled = gameState.vaultCash <= 0;
+  const intoxEl = document.getElementById("club-intox");
+  if (intoxEl) intoxEl.textContent = gameState.intoxication;
+}
+
 }, 1000);
 // ==========================================
 // 7. ARAYÜZ (UI) RENDER İŞLEMLERİ
@@ -2494,6 +2535,10 @@ document.getElementById("hud-defense").textContent = stats.totalDefense.toLocale
 document.getElementById("hud-mafia-size").textContent = gameState.mafiaSize;
 // Aranma Yıldızları HUD
 const stars = getWantedStars();
+const screenGlow = document.getElementById("wanted-screen-glow");
+if (screenGlow) {
+  screenGlow.classList.toggle("wanted-glow-active", stars >= 4);
+}
 const starsEl = document.getElementById("hud-wanted-stars");
 const wantedBtn = document.getElementById("hud-wanted-btn");
 const sirenIcon = document.getElementById("hud-siren-icon");
@@ -2531,6 +2576,17 @@ document.getElementById("bar-stamina").style.width = `${Math.min(100, (gameState
 document.getElementById("hud-health").textContent = gameState.health;
 document.getElementById("hud-max-health").textContent = gameState.maxHealth;
 document.getElementById("bar-health").style.width = `${Math.min(100, (gameState.health / gameState.maxHealth) * 100)}%`;
+
+const hpBox = document.getElementById("hud-health-box");
+const qHealBtn = document.getElementById("hud-quick-heal-btn");
+const qHealCostEl = document.getElementById("hud-quick-heal-cost");
+if (hpBox && qHealBtn && qHealCostEl) {
+  const isLowHp = gameState.health < 25;
+  hpBox.classList.toggle("low-health-pulse", isLowHp);
+  qHealBtn.classList.toggle("hidden", !isLowHp);
+  if (isLowHp) qHealCostEl.textContent = formatMoney(getHealCost());
+}
+
 document.getElementById("hud-level").textContent = gameState.level;
 document.getElementById("hud-xp").textContent = gameState.xp.toLocaleString();
 document.getElementById("hud-max-xp").textContent = maxXp.toLocaleString();
@@ -3793,6 +3849,50 @@ pCont.classList.add("hidden");
 updateUI();
 }
 function renderProperties() {
+const pb = getPassiveBonuses();
+let propOnly = 0;
+for (const p of PROPERTIES_DATA) propOnly += (gameState.properties[p.id] || 0) * getPropertyUnitIncome(p);
+let facOnly = 0;
+if (gameState.facilities) {
+  for (const f of FACILITIES_DATA) {
+    if (gameState.facilities[f.id]?.built) facOnly += getFacilityIncome(f, gameState.facilities[f.id]);
+  }
+}
+const famOnly = calculateFamiliesMinuteTribute();
+const luxOnly = getLuxuryStats().passiveCash;
+
+propOnly = Math.floor(propOnly * pb.propIncomeMult);
+facOnly = Math.floor(facOnly * pb.propIncomeMult);
+const famScaled = Math.floor(famOnly * pb.propIncomeMult);
+const luxScaled = Math.floor(luxOnly * pb.propIncomeMult);
+const sumTotal = Math.max(1, propOnly + facOnly + famScaled + luxScaled);
+
+const pPct = Math.round((propOnly / sumTotal) * 100);
+const fPct = Math.round((facOnly / sumTotal) * 100);
+const rPct = Math.round((famScaled / sumTotal) * 100);
+const lPct = Math.max(0, 100 - pPct - fPct - rPct);
+
+const breakdownBox = document.getElementById("income-breakdown-box");
+if (breakdownBox) {
+  breakdownBox.innerHTML = `
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-bold text-zinc-200"><i class="fa-solid fa-chart-pie text-gold-400 mr-1.5"></i>Dakikalık Gelir Dağılımı</span>
+      <span class="font-extrabold text-emerald-400">${formatMoney(minIncome)} / dk</span>
+    </div>
+    <div class="w-full h-2.5 rounded-full bg-noir-950 overflow-hidden flex">
+      <div style="width:${pPct}%" class="bg-gold-400" title="Şehir Mülkleri"></div>
+      <div style="width:${fPct}%" class="bg-emerald-500" title="Üretim Tesisleri"></div>
+      <div style="width:${rPct}%" class="bg-crimson-500" title="Aile Haraçları"></div>
+      <div style="width:${lPct}%" class="bg-purple-500" title="Lüks Garaj"></div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-1">
+      <div><span class="text-gold-400 font-bold">● Mülkler:</span> ${formatMoney(propOnly)}/dk</div>
+      <div><span class="text-emerald-400 font-bold">● Tesisler:</span> ${formatMoney(facOnly)}/dk</div>
+      <div><span class="text-crimson-400 font-bold">● Aile Haracı:</span> ${formatMoney(famScaled)}/dk</div>
+      <div><span class="text-purple-400 font-bold">● Lüks Yaşam:</span> ${formatMoney(luxScaled)}/dk</div>
+    </div>
+  `;
+}
 const minIncome = calculateMinuteIncome();
 document.getElementById("prop-income-rate").textContent = `${formatMoney(minIncome)} / dk`;
 document.getElementById("prop-vault-amount").textContent = formatMoney(gameState.vaultCash);
@@ -4824,13 +4924,31 @@ function renderCitySvgMap() {
     `;
   }).join("");
 
+  const routesHtml = `
+    <g stroke="rgba(250, 204, 21, 0.35)" stroke-width="2" fill="none">
+      <line x1="235" y1="90" x2="285" y2="75" class="smuggling-route" />
+      <line x1="145" y1="137" x2="145" y2="230" class="smuggling-route" />
+      <line x1="395" y1="122" x2="435" y2="175" class="smuggling-route" />
+      <line x1="510" y1="75" x2="635" y2="75" class="smuggling-route" />
+      <line x1="580" y1="225" x2="645" y2="265" class="smuggling-route" />
+    </g>
+  `;
+  const radarHtml = getWantedStars() >= 4 ? `
+    <g pointer-events="none">
+      <circle cx="400" cy="80" r="26" fill="none" stroke="#ef4444" stroke-width="2" class="police-radar-ring" />
+      <circle cx="460" cy="220" r="26" fill="none" stroke="#3b82f6" stroke-width="2" class="police-radar-ring" />
+    </g>
+  ` : "";
+
   wrap.innerHTML = `
     <div class="w-full rounded-xl bg-noir-950/95 border border-gold-500/35 p-1.5 overflow-x-auto shadow-inner">
       <svg viewBox="0 0 900 350" class="w-full min-w-[640px] h-auto select-none rounded-lg">
         <rect x="0" y="0" width="900" height="350" fill="#0b0b0e" />
         <image href="assets/city-map.jpg" x="0" y="0" width="900" height="350" preserveAspectRatio="xMidYMid slice" />
         <rect x="0" y="0" width="900" height="350" fill="rgba(7, 7, 10, 0.22)" />
+        ${routesHtml}
         ${rectsHtml}
+        ${radarHtml}
       </svg>
     </div>
   `;
@@ -6212,6 +6330,36 @@ if (!sessionStorage.getItem("cete_guest_dismissed")) {
 openAuthModal("login");
 }
 }
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+  if (e.key === "Escape") {
+    ["modal-name", "modal-reset", "modal-save-io", "modal-auth", "modal-account", "modal-offline", "modal-levelup"].forEach(id => {
+      const m = document.getElementById(id);
+      if (m && !m.classList.contains("hidden")) m.classList.add("hidden");
+    });
+    return;
+  }
+
+  if (e.key === "Enter" || e.key === " ") {
+    const rewardsBox = document.getElementById("job-anim-rewards");
+    const animModal = document.getElementById("modal-job-anim");
+    if (animModal && !animModal.classList.contains("hidden") && rewardsBox && !rewardsBox.classList.contains("hidden")) {
+      e.preventDefault();
+      closeJobAnimModal();
+      return;
+    }
+  }
+
+  const tabMap = {
+    "1": "jobs", "2": "heists", "3": "fight", "4": "shop", "5": "garage",
+    "6": "properties", "7": "hq", "8": "club", "9": "work", "0": "bank"
+  };
+  if (tabMap[e.key]) {
+    switchTab(tabMap[e.key]);
+  }
+});
 
 window.addEventListener("DOMContentLoaded", () => {
 bootstrapApp();

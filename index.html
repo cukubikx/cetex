@@ -49,6 +49,7 @@ tailwind.config = {
 <body class="min-h-screen flex flex-col font-sans antialiased">
 <!-- ARKA PLAN: NOIR MAFYA METROPOL GÖRSELİ (assets/noir-city-bg.jpg) -->
 <div id="noir-backdrop" aria-hidden="true"></div>
+<div id="wanted-screen-glow" aria-hidden="true"></div>
 
 <!-- ÜST DURUM ÇUBUĞU (HUD) -->
 <header class="sticky top-0 z-40 bg-noir-900/95 border-b border-gold-500/25 backdrop-blur-md shadow-2xl">
@@ -169,14 +170,19 @@ tailwind.config = {
 <div id="bar-stamina" class="bg-gradient-to-r from-crimson-800 to-crimson-500 h-full transition-all duration-300" style="width: 100%"></div>
 </div>
 </div>
-<div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2">
-<div class="flex justify-between items-center text-xs mb-1">
-<span class="font-semibold text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-heart-pulse"></i> Can (HP)</span>
-<span class="font-mono text-zinc-300"><span id="hud-health">100</span>/<span id="hud-max-health">100</span> <span id="timer-health" class="text-[10px] text-zinc-500 ml-1">(01:30)</span></span>
-</div>
-<div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
-<div id="bar-health" class="bg-gradient-to-r from-emerald-700 to-emerald-400 h-full transition-all duration-300" style="width: 100%"></div>
-</div>
+<div id="hud-health-box" class="bg-noir-950/80 border border-noir-800 rounded-lg p-2 transition-all">
+  <div class="flex justify-between items-center text-xs mb-1 gap-1">
+    <span class="font-semibold text-emerald-400 flex items-center gap-1">
+      <i class="fa-solid fa-heart-pulse"></i> Can
+      <button onclick="healPlayer()" id="hud-quick-heal-btn" class="hidden px-1.5 py-0.2 rounded bg-crimson-600 hover:bg-crimson-500 text-white text-[10px] font-extrabold animate-pulse-fast">
+        <i class="fa-solid fa-kit-medical mr-0.5"></i><span id="hud-quick-heal-cost">$0</span>
+      </button>
+    </span>
+    <span class="font-mono text-zinc-300"><span id="hud-health">100</span>/<span id="hud-max-health">100</span> <span id="timer-health" class="text-[10px] text-zinc-500 ml-1">(01:30)</span></span>
+  </div>
+  <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+    <div id="bar-health" class="bg-gradient-to-r from-emerald-700 to-emerald-400 h-full transition-all duration-300" style="width: 100%"></div>
+  </div>
 </div>
 <div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2 relative">
 <div class="flex justify-between items-center text-xs mb-1">
@@ -718,6 +724,7 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <i class="fa-solid fa-sack-dollar"></i> Biriken Haracı Topla (<span id="btn-collect-val">$0</span>)
 </button>
 </div>
+<div id="income-breakdown-box" class="glass-panel rounded-2xl p-4 border border-noir-800 space-y-2"></div>
 <div id="properties-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 <div id="facilities-container" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 </section>
