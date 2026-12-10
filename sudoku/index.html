@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUDOKU — Neon Siber Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #070913;
+      --panel-bg: rgba(15, 23, 42, 0.72);
+      --panel-border: rgba(56, 189, 248, 0.18);
+      --cyan-neon: #22d3ee;
+      --violet-neon: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.12), transparent 38%),
+        radial-gradient(circle at 85% 88%, rgba(168, 85, 247, 0.14), transparent 42%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism paneller */
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Tam kare 9x9 Sudoku Tahtası */
+    .sudoku-board {
+      width: min(92vw, 440px);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      box-sizing: border-box;
+      background: rgba(10, 15, 30, 0.94);
+      border: 2px solid rgba(34, 211, 238, 0.65);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow:
+        0 0 28px rgba(34, 211, 238, 0.14),
+        0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Her bir Sudoku hücresi */
+    .sudoku-cell {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-right: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: transparent;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    /* Sağ ve alt dış kenar fazlalıklarını temizle */
+    .sudoku-cell[data-col="8"] {
+      border-right: none;
+    }
+    .sudoku-cell[data-row="8"] {
+      border-bottom: none;
+    }
+
+    /* Keskin 3x3 alt ızgara çizgileri (hizalama bozmadan) */
+    .sudoku-cell[data-col="2"],
+    .sudoku-cell[data-col="5"] {
+      border-right: 2px solid rgba(34, 211, 238, 0.55);
+    }
+    .sudoku-cell[data-row="2"],
+    .sudoku-cell[data-row="5"] {
+      border-bottom: 2px solid rgba(34, 211, 238, 0.55);
+    }
+
+    /* Hücre vurgulama durumları (nötr görsel yardımcılar) */
+    .cell-peer {
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .cell-same-num {
+      background: rgba(168, 85, 247, 0.24);
+    }
+    .cell-selected {
+      background: rgba(34, 211, 238, 0.24) !important;
+      box-shadow: inset 0 0 0 2px rgba(34, 211, 238, 0.9);
+      z-index: 2;
+    }
+
+    /* Yalnızca son hamle kontrolü sonrası açığa çıkarılan hatalı hücreler */
+    .cell-revealed-error {
+      background: rgba(244, 63, 94, 0.26) !important;
+      box-shadow: inset 0 0 0 1.5px rgba(251, 113, 133, 0.85);
+    }
+    .cell-revealed-error .cell-digit {
+      color: #fda4af !important;
+    }
+
+    /* Sayı stilleri */
+    .cell-digit {
+      font-size: clamp(1.05rem, 4.8vw, 1.55rem);
+      line-height: 1;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .cell-fixed .cell-digit {
+      color: #f1f5f9;
+      font-weight: 800;
+    }
+    .cell-user .cell-digit {
+      color: #22d3ee;
+      font-weight: 700;
+    }
+
+    /* Hücre içi 3x3 not ızgarası — kesinlikle hücreyi kaydırmaz */
+    .notes-grid {
+      position: absolute;
+      inset: 2px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      pointer-events: none;
+    }
+    .note-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.5rem, 2.1vw, 0.68rem);
+      line-height: 1;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .note-item.note-highlight {
+      color: #c084fc;
+      font-weight: 800;
+    }
+
+    /* Zafer dalga animasyonu */
+    @keyframes victoryWave {
+      0% {
+        background-color: rgba(34, 211, 238, 0.08);
+        transform: scale(1);
+      }
+      50% {
+        background-color: rgba(34, 211, 238, 0.42);
+        box-shadow: inset 0 0 14px rgba(168, 85, 247, 0.65);
+        transform: scale(0.95);
+      }
+      100% {
+        background-color: transparent;
+        transform: scale(1);
+      }
+    }
+    .animate-victory-wave {
+      animation: victoryWave 0.65s ease-out forwards;
+    }
+
+    /* Aktif zorluk sekmesi */
+    .diff-tab {
+      transition: all 0.16s ease;
+    }
+    .diff-tab.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(168, 85, 247, 0.28));
+      color: #ffffff;
+      border-color: rgba(34, 211, 238, 0.6);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.2);
+    }
+
+    /* Not modu aktif parlaması */
+    .notes-active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(34, 211, 238, 0.24)) !important;
+      border-color: rgba(192, 132, 252, 0.8) !important;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Modal arka planı */
+    .modal-backdrop {
+      background: rgba(4, 6, 14, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen px-2.5 py-2.5 sm:py-4">
+
+  <main class="w-full max-w-[440px] flex flex-col gap-2 sm:gap-2.5">
+    <!-- Üst Başlık ve Kontrol Butonları -->
+    <header class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <span class="font-extrabold text-sm text-slate-950">9</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-purple-300 bg-clip-text text-transparent leading-none">
+            SUDOKU
+          </h1>
+          <p class="text-[11px] sm:text-[12px] font-medium text-cyan-300/75 tracking-wide mt-0.5 leading-none drop-shadow-[0_0_6px_rgba(34,211,238,0.35)]">
+            by Yeraltı
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Ses Aç/Kapat -->
+        <button id="btn-sound" type="button" aria-label="Sesi Aç veya Kapat"
+          class="glass-panel w-9 h-9 rounded-xl flex items-center justify-center text-cyan-300 hover:text-white hover:border-cyan-400/50 active:scale-95 transition">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Duraklat -->
+        <button id="btn-pause" type="button" aria-label="Oyunu Duraklat"
+          class="glass-panel w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-cyan-300 hover:border-cyan-400/50 active:scale-95 transition">
+          <svg id="icon-pause" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <svg id="icon-play" class="w-4 h-4 hidden text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+        </button>
+
+        <!-- Yeni Oyun -->
+        <button id="btn-new-game" type="button"
+          class="px-3 h-9 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 active:scale-95 transition">
+          Yeni Oyun
+        </button>
+      </div>
+    </header>
+
+    <!-- Zorluk Seviyesi Sekmeleri -->
+    <nav class="glass-panel p-1 rounded-xl grid grid-cols-4 gap-1" aria-label="Zorluk Seviyesi">
+      <button type="button" data-diff="easy" class="diff-tab py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent">Kolay</button>
+      <button type="button" data-diff="medium" class="diff-tab active py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent">Orta</button>
+      <button type="button" data-diff="hard" class="diff-tab py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent">Zor</button>
+      <button type="button" data-diff="expert" class="diff-tab py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent">Uzman</button>
+    </nav>
+
+    <!-- Üst İstatistik Çubuğu -->
+    <section class="glass-panel px-3 py-2 rounded-xl flex items-center justify-between text-xs gap-2">
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400 font-medium">Kalan:</span>
+        <span id="stat-remaining" class="font-bold text-slate-100 tabular-nums">45</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="stat-timer" class="font-bold text-cyan-300 tabular-nums tracking-wide">00:00</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400 font-medium">Rekor:</span>
+        <span id="stat-best" class="font-semibold text-purple-300 tabular-nums">--:--</span>
+      </div>
+    </section>
+
+    <!-- Manuel Tekrar Kontrol Et Çubuğu (Sadece 81 hücre doluyken ve kırmızı işaretli hatalar varken görünür) -->
+    <div id="recheck-bar" class="hidden glass-panel px-3 py-1.5 rounded-xl border border-rose-400/40 flex items-center justify-between gap-2">
+      <span class="text-[11px] text-rose-200 font-medium">İşaretli hücreleri düzenleyebilir veya tekrar kontrol edebilirsin.</span>
+      <button id="btn-recheck" type="button"
+        class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/50 text-rose-100 text-[11px] font-bold active:scale-95 transition">
+        Tekrar Kontrol Et
+      </button>
+    </div>
+
+    <!-- 9x9 Sudoku Tahtası ve Duraklatma Katmanı -->
+    <section class="relative w-full flex justify-center">
+      <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Sudoku Tahtası">
+        <!-- 81 hücre JS ile oluşturulur -->
+      </div>
+
+      <!-- Duraklatıldı Katmanı -->
+      <div id="pause-overlay" class="hidden absolute inset-0 mx-auto w-[min(92vw,440px)] rounded-[14px] bg-slate-950/92 backdrop-blur-md border border-cyan-400/35 flex flex-col items-center justify-center gap-4 z-20">
+        <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </div>
+        <div class="text-center">
+          <h2 class="text-lg font-extrabold text-white">Oyun Duraklatıldı</h2>
+          <p class="text-xs text-slate-400 mt-1">Süre durduruldu. Hazır olduğunda devam et.</p>
+        </div>
+        <button id="btn-resume" type="button"
+          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-sm font-bold shadow-lg shadow-cyan-500/25 active:scale-95 transition">
+          Devam Et
+        </button>
+      </div>
+    </section>
+
+    <!-- Aksiyon Butonları (Geri Al, Sil, Not, İpucu) -->
+    <section class="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <!-- Geri Al -->
+      <button id="btn-undo" type="button"
+        class="glass-panel py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 hover:border-cyan-400/45 active:scale-95 transition">
+        <svg class="w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"></path>
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+        </svg>
+        <span class="text-[11px] font-semibold text-slate-200">Geri Al</span>
+      </button>
+
+      <!-- Sil -->
+      <button id="btn-erase" type="button"
+        class="glass-panel py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 hover:border-cyan-400/45 active:scale-95 transition">
+        <svg class="w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+          <path d="M22 21H7"></path>
+          <path d="m5 11 9 9"></path>
+        </svg>
+        <span class="text-[11px] font-semibold text-slate-200">Sil</span>
+      </button>
+
+      <!-- Not Modu -->
+      <button id="btn-notes" type="button"
+        class="glass-panel relative py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 hover:border-purple-400/50 active:scale-95 transition">
+        <span id="notes-badge" class="absolute -top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-slate-800 text-slate-400 border border-slate-700 leading-none">
+          KAPALI
+        </span>
+        <svg class="w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span class="text-[11px] font-semibold text-slate-200">Not</span>
+      </button>
+
+      <!-- İpucu -->
+      <button id="btn-hint" type="button"
+        class="glass-panel relative py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 hover:border-cyan-400/45 active:scale-95 transition">
+        <span id="hint-badge" class="absolute -top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold bg-purple-600 text-white flex items-center justify-center leading-none shadow">
+          3
+        </span>
+        <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+          <path d="M9 18h6"></path>
+          <path d="M10 22h4"></path>
+        </svg>
+        <span class="text-[11px] font-semibold text-slate-200">İpucu</span>
+      </button>
+    </section>
+
+    <!-- 1-9 Sayı Tuş Takımı (Her zaman tıklanabilir) -->
+    <section id="numpad" class="grid grid-cols-9 gap-1 sm:gap-1.5" aria-label="Sayı Tuş Takımı">
+      <!-- 1-9 butonları JS ile oluşturulur -->
+    </section>
+
+    <!-- Klavye Kısayolları (Masaüstü) -->
+    <footer class="hidden sm:flex items-center justify-center gap-2.5 text-[11px] text-slate-500 pt-0.5">
+      <span>Oklar / WASD: Gezin</span>
+      <span>•</span>
+      <span>1-9: Yaz</span>
+      <span>•</span>
+      <span>0 / Sil: Temizle</span>
+      <span>•</span>
+      <span>N: Not</span>
+      <span>•</span>
+      <span>Z / Ctrl+Z: Geri Al</span>
+      <span>•</span>
+      <span>P: Duraklat</span>
+    </footer>
+  </main>
+
+  <!-- Son Hamle Kontrolü Modalı (81/81 Dolduğunda Hata Varsa) -->
+  <div id="modal-board-full" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center border border-rose-400/35 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-300 mb-3.5">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h2 class="text-xl font-extrabold text-white">Son Hamle Kontrolü</h2>
+      <p id="board-full-desc" class="text-sm text-slate-300 mt-2">
+        Tüm hücreler dolu ancak hatalı rakamlar mevcut.
+      </p>
+      <div class="flex flex-col gap-2.5 mt-5">
+        <button id="btn-fix-errors" type="button"
+          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 active:scale-95 transition">
+          Hataları Göster ve Düzelt
+        </button>
+        <button id="btn-clear-errors" type="button"
+          class="w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-sm border border-rose-400/40 active:scale-95 transition">
+          Hatalı Hücreleri Temizle
+        </button>
+        <button id="btn-board-full-new" type="button"
+          class="w-full py-2.5 rounded-xl bg-slate-800/85 hover:bg-slate-700/85 text-slate-200 font-semibold text-sm border border-slate-700 active:scale-95 transition">
+          Yeni Oyun
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zafer (Tebrikler) Modalı -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center border border-cyan-400/40 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-cyan-400/25 to-purple-500/25 border border-cyan-400/45 flex items-center justify-center text-cyan-300 mb-3.5">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+          <path d="M4 22h16"></path>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        </svg>
+      </div>
+      <div id="victory-record-badge" class="hidden inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold tracking-wide mb-2">
+        YENİ REKOR!
+      </div>
+      <h2 class="text-2xl font-extrabold text-white">Tebrikler!</h2>
+      <p class="text-sm text-slate-300 mt-1">Bulmacayı hatasız tamamladın.</p>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Zorluk</div>
+          <div id="victory-diff" class="text-base font-bold text-purple-300 mt-0.5">Orta</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-400 font-medium">Süre</div>
+          <div id="victory-time" class="text-base font-bold text-cyan-300 tabular-nums mt-0.5">00:00</div>
+        </div>
+      </div>
+
+      <button id="btn-victory-new" type="button"
+        class="w-full mt-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 active:scale-95 transition">
+        Yeni Oyun
+      </button>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. ZORLUK YAPILANDIRMASI VE YEREL REKOR YÖNETİMİ
+    // =========================================================================
+    const DIFFICULTY_CONFIG = {
+      easy:   { label: 'Kolay', empty: 36 },
+      medium: { label: 'Orta',  empty: 45 },
+      hard:   { label: 'Zor',   empty: 51 },
+      expert: { label: 'Uzman', empty: 56 }
+    };
+
+    const STORAGE_PREFIX = 'neon_sudoku_best_';
+
+    function getBestTime(diff) {
+      try {
+        const raw = localStorage.getItem(STORAGE_PREFIX + diff);
+        if (raw === null) return null;
+        const parsed = parseInt(raw, 10);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveBestTime(diff, seconds) {
+      try {
+        const current = getBestTime(diff);
+        if (current === null || seconds < current) {
+          localStorage.setItem(STORAGE_PREFIX + diff, String(seconds));
+          return true;
+        }
+        return false;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function formatTime(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60);
+      const s = totalSeconds % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO API SES SENTEZLEYİCİ (Hata sesi YOKTUR)
+    // =========================================================================
+    const sound = {
+      enabled: true,
+      ctx: null,
+
+      ensureContext() {
+        if (!this.enabled) return null;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return this.ctx;
+        } catch (_) {
+          return null;
+        }
+      },
+
+      playTone(freq, duration, type = 'sine', volume = 0.06, delay = 0) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {
+          // Ses hatası oyunu kesmez
+        }
+      },
+
+      click() {
+        this.playTone(520, 0.055, 'sine', 0.055);
+      },
+
+      erase() {
+        this.playTone(300, 0.06, 'triangle', 0.045);
+      },
+
+      note() {
+        this.playTone(680, 0.04, 'sine', 0.035);
+      },
+
+      hint() {
+        this.playTone(587.33, 0.09, 'sine', 0.055, 0);
+        this.playTone(880, 0.14, 'sine', 0.06, 0.07);
+      },
+
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.24, 'triangle', 0.07, idx * 0.1);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 3. HIZLI, TEKİL ÇÖZÜMLÜ SUDOKU ÜRETİCİSİ (MRV + Düğüm ve Süre Limitli)
+    // =========================================================================
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function isValidPlacement(grid, r, c, num) {
+      for (let i = 0; i < 9; i++) {
+        if (grid[r][i] === num || grid[i][c] === num) return false;
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let dr = 0; dr < 3; dr++) {
+        for (let dc = 0; dc < 3; dc++) {
+          if (grid[br + dr][bc + dc] === num) return false;
+        }
+      }
+      return true;
+    }
+
+    function generateFullSolution() {
+      const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+
+      function fill(pos) {
+        if (pos === 81) return true;
+        const r = Math.floor(pos / 9);
+        const c = pos % 9;
+        const nums = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        for (let i = 0; i < 9; i++) {
+          const n = nums[i];
+          if (isValidPlacement(grid, r, c, n)) {
+            grid[r][c] = n;
+            if (fill(pos + 1)) return true;
+            grid[r][c] = 0;
+          }
+        }
+        return false;
+      }
+
+      fill(0);
+      return grid;
+    }
+
+    // MRV (Minimum Remaining Values) ile çözüm sayısını kontrol eder.
+    // count >= 2 veya nodeCount > maxNodes olduğunda hemen durur.
+    function hasUniqueSolution(grid, maxNodes = 4000) {
+      let solutions = 0;
+      let nodes = 0;
+
+      function search() {
+        nodes++;
+        if (nodes > maxNodes || solutions >= 2) return;
+
+        let bestR = -1;
+        let bestC = -1;
+        let bestCandidates = null;
+
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (grid[r][c] === 0) {
+              const cands = [];
+              for (let n = 1; n <= 9; n++) {
+                if (isValidPlacement(grid, r, c, n)) cands.push(n);
+              }
+              if (cands.length === 0) return;
+              if (bestCandidates === null || cands.length < bestCandidates.length) {
+                bestCandidates = cands;
+                bestR = r;
+                bestC = c;
+                if (cands.length === 1) break;
+              }
+            }
+          }
+          if (bestCandidates !== null && bestCandidates.length === 1) break;
+        }
+
+        if (bestR === -1) {
+          solutions++;
+          return;
+        }
+
+        for (let i = 0; i < bestCandidates.length; i++) {
+          grid[bestR][bestC] = bestCandidates[i];
+          search();
+          grid[bestR][bestC] = 0;
+          if (solutions >= 2 || nodes > maxNodes) return;
+        }
+      }
+
+      search();
+      return nodes <= maxNodes && solutions === 1;
+    }
+
+    function generatePuzzle(difficulty) {
+      const targetEmpty = DIFFICULTY_CONFIG[difficulty].empty;
+      const solution = generateFullSolution();
+      const puzzle = solution.map(row => [...row]);
+
+      const positions = shuffleArray(Array.from({ length: 81 }, (_, i) => i));
+      let removed = 0;
+      const startTime = performance.now();
+      const MAX_GEN_MS = 120;
+
+      for (let i = 0; i < positions.length && removed < targetEmpty; i++) {
+        if (performance.now() - startTime > MAX_GEN_MS) break;
+
+        const pos = positions[i];
+        const r = Math.floor(pos / 9);
+        const c = pos % 9;
+        const backup = puzzle[r][c];
+        puzzle[r][c] = 0;
+
+        if (hasUniqueSolution(puzzle, 4000)) {
+          removed++;
+        } else {
+          puzzle[r][c] = backup;
+        }
+      }
+
+      return { solution, initial: puzzle };
+    }
+
+    // =========================================================================
+    // 4. OYUN DURUMU (STATE)
+    // =========================================================================
+    const state = {
+      difficulty: 'medium',
+      solution: [],
+      initial: [],
+      board: [],
+      notes: [],                  // 9x9 Array<Set<number>>
+      revealedErrors: new Set(),  // "r,c" — Yalnızca 81/81 kontrolünden sonra dolar
+      selected: null,             // { r, c }
+      notesMode: false,
+      hintsLeft: 3,
+      timerSeconds: 0,
+      timerInterval: null,
+      isPaused: false,
+      isWon: false,
+      undoStack: []
+    };
+
+    // =========================================================================
+    // 5. DOM REFERANSLARI
+    // =========================================================================
+    const boardEl = document.getElementById('sudoku-board');
+    const numpadEl = document.getElementById('numpad');
+    const statRemainingEl = document.getElementById('stat-remaining');
+    const statTimerEl = document.getElementById('stat-timer');
+    const statBestEl = document.getElementById('stat-best');
+    const recheckBarEl = document.getElementById('recheck-bar');
+    const pauseOverlayEl = document.getElementById('pause-overlay');
+    const modalBoardFullEl = document.getElementById('modal-board-full');
+    const boardFullDescEl = document.getElementById('board-full-desc');
+    const modalVictoryEl = document.getElementById('modal-victory');
+    const victoryDiffEl = document.getElementById('victory-diff');
+    const victoryTimeEl = document.getElementById('victory-time');
+    const victoryRecordBadgeEl = document.getElementById('victory-record-badge');
+
+    const btnSound = document.getElementById('btn-sound');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+    const btnPause = document.getElementById('btn-pause');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const btnNotes = document.getElementById('btn-notes');
+    const notesBadge = document.getElementById('notes-badge');
+    const hintBadge = document.getElementById('hint-badge');
+    const diffTabs = document.querySelectorAll('.diff-tab');
+
+    const cellEls = Array.from({ length: 9 }, () => Array(9).fill(null));
+
+    // =========================================================================
+    // 6. DOM OLUŞTURMA (81 HÜCRE VE 1-9 TUŞ TAKIMI)
+    // =========================================================================
+    function buildBoardDOM() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'sudoku-cell';
+          cell.dataset.row = String(r);
+          cell.dataset.col = String(c);
+          cell.setAttribute('role', 'gridcell');
+          cell.setAttribute('tabindex', '-1');
+          cell.addEventListener('click', () => selectCell(r, c));
+          boardEl.appendChild(cell);
+          cellEls[r][c] = cell;
+        }
+      }
+    }
+
+    function buildNumpadDOM() {
+      numpadEl.innerHTML = '';
+      for (let n = 1; n <= 9; n++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'glass-panel h-11 sm:h-12 rounded-xl flex items-center justify-center text-lg sm:text-xl font-extrabold text-cyan-300 hover:text-white hover:border-cyan-400/60 active:scale-90 transition';
+        btn.textContent = String(n);
+        btn.setAttribute('aria-label', `Rakam ${n}`);
+        btn.addEventListener('click', () => handleNumberInput(n));
+        numpadEl.appendChild(btn);
+      }
+    }
+
+    // =========================================================================
+    // 7. ZAMANLAYICI VE YARDIMCI KONTROLLER
+    // =========================================================================
+    function stopTimer() {
+      if (state.timerInterval !== null) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        if (!state.isPaused && !state.isWon) {
+          state.timerSeconds++;
+          statTimerEl.textContent = formatTime(state.timerSeconds);
+        }
+      }, 1000);
+    }
+
+    function isAnyModalOpen() {
+      return !modalBoardFullEl.classList.contains('hidden') || !modalVictoryEl.classList.contains('hidden');
+    }
+
+    function countEmptyCells() {
+      let empty = 0;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (state.board[r][c] === 0) empty++;
+        }
+      }
+      return empty;
+    }
+
+    // Her satır, sütun ve 3x3 kutunun 1-9 rakamlarını eksiksiz içerdiğini doğrular
+    function isBoardValidComplete() {
+      for (let i = 0; i < 9; i++) {
+        const rowSet = new Set();
+        const colSet = new Set();
+        for (let j = 0; j < 9; j++) {
+          const rv = state.board[i][j];
+          const cv = state.board[j][i];
+          if (rv < 1 || rv > 9 || cv < 1 || cv > 9) return false;
+          rowSet.add(rv);
+          colSet.add(cv);
+        }
+        if (rowSet.size !== 9 || colSet.size !== 9) return false;
+      }
+
+      for (let br = 0; br < 9; br += 3) {
+        for (let bc = 0; bc < 9; bc += 3) {
+          const boxSet = new Set();
+          for (let dr = 0; dr < 3; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              const v = state.board[br + dr][bc + dc];
+              if (v < 1 || v > 9) return false;
+              boxSet.add(v);
+            }
+          }
+          if (boxSet.size !== 9) return false;
+        }
+      }
+      return true;
+    }
+
+    function getWrongEditableCells() {
+      const wrong = [];
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (state.initial[r][c] === 0 && state.board[r][c] !== 0 && state.board[r][c] !== state.solution[r][c]) {
+            wrong.push({ r, c });
+          }
+        }
+      }
+      return wrong;
+    }
+
+    // =========================================================================
+    // 8. YENİ OYUN BAŞLATMA VE RENDER
+    // =========================================================================
+    function startNewGame(difficulty) {
+      state.difficulty = difficulty;
+      const { solution, initial } = generatePuzzle(difficulty);
+
+      state.solution = solution;
+      state.initial = initial;
+      state.board = initial.map(row => [...row]);
+      state.notes = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
+      state.revealedErrors.clear();
+      state.selected = null;
+      state.hintsLeft = 3;
+      state.timerSeconds = 0;
+      state.isPaused = false;
+      state.isWon = false;
+      state.undoStack = [];
+
+      // Modalları ve duraklatma ekranını kapat
+      modalBoardFullEl.classList.add('hidden');
+      modalVictoryEl.classList.add('hidden');
+      pauseOverlayEl.classList.add('hidden');
+      iconPause.classList.remove('hidden');
+      iconPlay.classList.add('hidden');
+
+      // Zorluk sekmesini güncelle
+      diffTabs.forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.diff === difficulty);
+      });
+
+      statTimerEl.textContent = '00:00';
+      const best = getBestTime(difficulty);
+      statBestEl.textContent = best !== null ? formatTime(best) : '--:--';
+
+      updateStatsUI();
+      renderBoard();
+      startTimer();
+    }
+
+    function updateStatsUI() {
+      const empty = countEmptyCells();
+      statRemainingEl.textContent = String(empty);
+
+      hintBadge.textContent = String(state.hintsLeft);
+      if (state.hintsLeft === 0) {
+        hintBadge.classList.remove('bg-purple-600');
+        hintBadge.classList.add('bg-slate-700');
+      } else {
+        hintBadge.classList.remove('bg-slate-700');
+        hintBadge.classList.add('bg-purple-600');
+      }
+
+      // 81 hücre doluyken ve açığa çıkarılmış hata varken "Tekrar Kontrol Et" çubuğunu göster
+      if (empty === 0 && state.revealedErrors.size > 0 && !state.isWon) {
+        recheckBarEl.classList.remove('hidden');
+      } else {
+        recheckBarEl.classList.add('hidden');
+      }
+    }
+
+    function renderBoard() {
+      const sel = state.selected;
+      const selectedVal = sel ? state.board[sel.r][sel.c] : 0;
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = cellEls[r][c];
+          const val = state.board[r][c];
+          const isFixed = state.initial[r][c] !== 0;
+          const isRevealedErr = state.revealedErrors.has(`${r},${c}`);
+
+          // Sınıfları sıfırla (zafer dalga animasyonu varsa koru)
+          const hasWave = cell.classList.contains('animate-victory-wave');
+          cell.className = 'sudoku-cell';
+          if (hasWave) cell.classList.add('animate-victory-wave');
+
+          // Vurgulamalar (tamamen nötr görsel yardımcılar)
+          if (sel) {
+            const sameRow = r === sel.r;
+            const sameCol = c === sel.c;
+            const sameBox = Math.floor(r / 3) === Math.floor(sel.r / 3) && Math.floor(c / 3) === Math.floor(sel.c / 3);
+
+            if (r === sel.r && c === sel.c) {
+              cell.classList.add('cell-selected');
+            } else if (selectedVal !== 0 && val === selectedVal) {
+              cell.classList.add('cell-same-num');
+            } else if (sameRow || sameCol || sameBox) {
+              cell.classList.add('cell-peer');
+            }
+          }
+
+          if (isRevealedErr) {
+            cell.classList.add('cell-revealed-error');
+          }
+
+          if (val !== 0) {
+            cell.classList.add(isFixed ? 'cell-fixed' : 'cell-user');
+            cell.innerHTML = `<span class="cell-digit">${val}</span>`;
+          } else {
+            const cellNotes = state.notes[r][c];
+            if (cellNotes.size > 0) {
+              let html = '<div class="notes-grid">';
+              for (let n = 1; n <= 9; n++) {
+                if (cellNotes.has(n)) {
+                  const hl = selectedVal === n ? ' note-highlight' : '';
+                  html += `<span class="note-item${hl}">${n}</span>`;
+                } else {
+                  html += '<span class="note-item"></span>';
+                }
+              }
+              html += '</div>';
+              cell.innerHTML = html;
+            } else {
+              cell.innerHTML = '';
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. GERİ AL (UNDO) VE OYUN HAMLELERİ
+    // =========================================================================
+    function pushUndoSnapshot() {
+      state.undoStack.push({
+        board: state.board.map(row => [...row]),
+        notes: state.notes.map(row => row.map(set => new Set(set))),
+        revealedErrors: new Set(state.revealedErrors)
+      });
+      if (state.undoStack.length > 200) {
+        state.undoStack.shift();
+      }
+    }
+
+    function selectCell(r, c) {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      state.selected = { r, c };
+      renderBoard();
+    }
+
+    function clearPeerNotes(row, col, num) {
+      for (let i = 0; i < 9; i++) {
+        state.notes[row][i].delete(num);
+        state.notes[i][col].delete(num);
+      }
+      const br = Math.floor(row / 3) * 3;
+      const bc = Math.floor(col / 3) * 3;
+      for (let dr = 0; dr < 3; dr++) {
+        for (let dc = 0; dc < 3; dc++) {
+          state.notes[br + dr][bc + dc].delete(num);
+        }
+      }
+    }
+
+    function handleNumberInput(num) {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      if (!state.selected) return;
+
+      const { r, c } = state.selected;
+      if (state.initial[r][c] !== 0) return;
+
+      const key = `${r},${c}`;
+
+      // Not Modu AÇIK ise
+      if (state.notesMode) {
+        pushUndoSnapshot();
+        if (state.board[r][c] !== 0) {
+          state.board[r][c] = 0;
+        }
+        state.revealedErrors.delete(key);
+        if (state.notes[r][c].has(num)) {
+          state.notes[r][c].delete(num);
+        } else {
+          state.notes[r][c].add(num);
+        }
+        sound.note();
+        updateStatsUI();
+        renderBoard();
+        return;
+      }
+
+      // Normal Rakam Girişi — Sıfır anlık uyarı!
+      pushUndoSnapshot();
+      state.board[r][c] = num;
+      state.notes[r][c].clear();
+      state.revealedErrors.delete(key);
+      clearPeerNotes(r, c, num);
+
+      sound.click();
+      updateStatsUI();
+      renderBoard();
+
+      evaluateEndOfGame(false);
+    }
+
+    function handleErase() {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      if (!state.selected) return;
+
+      const { r, c } = state.selected;
+      if (state.initial[r][c] !== 0) return;
+      if (state.board[r][c] === 0 && state.notes[r][c].size === 0) return;
+
+      pushUndoSnapshot();
+      state.board[r][c] = 0;
+      state.notes[r][c].clear();
+      state.revealedErrors.delete(`${r},${c}`);
+
+      sound.erase();
+      updateStatsUI();
+      renderBoard();
+    }
+
+    function handleUndo() {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      if (state.undoStack.length === 0) return;
+
+      const prev = state.undoStack.pop();
+      state.board = prev.board;
+      state.notes = prev.notes;
+      state.revealedErrors = prev.revealedErrors;
+
+      sound.click();
+      updateStatsUI();
+      renderBoard();
+    }
+
+    function toggleNotesMode() {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      state.notesMode = !state.notesMode;
+      sound.click();
+
+      if (state.notesMode) {
+        btnNotes.classList.add('notes-active');
+        notesBadge.textContent = 'AÇIK';
+        notesBadge.classList.remove('bg-slate-800', 'text-slate-400', 'border-slate-700');
+        notesBadge.classList.add('bg-purple-600', 'text-white', 'border-purple-400');
+      } else {
+        btnNotes.classList.remove('notes-active');
+        notesBadge.textContent = 'KAPALI';
+        notesBadge.classList.remove('bg-purple-600', 'text-white', 'border-purple-400');
+        notesBadge.classList.add('bg-slate-800', 'text-slate-400', 'border-slate-700');
+      }
+    }
+
+    function handleHint() {
+      if (state.isPaused || state.isWon || isAnyModalOpen()) return;
+      if (state.hintsLeft <= 0) return;
+
+      let target = null;
+
+      // 1) Seçili düzenlenebilir hücre boş veya yanlışsa öncelik ver
+      if (state.selected) {
+        const { r, c } = state.selected;
+        if (state.initial[r][c] === 0 && state.board[r][c] !== state.solution[r][c]) {
+          target = { r, c };
+        }
+      }
+
+      // 2) Değilse tahtadaki herhangi bir yanlış düzenlenebilir hücreye öncelik ver
+      if (!target) {
+        const wrongCells = getWrongEditableCells();
+        if (wrongCells.length > 0) {
+          target = wrongCells[Math.floor(Math.random() * wrongCells.length)];
+        }
+      }
+
+      // 3) Değilse rastgele bir boş hücre seç
+      if (!target) {
+        const emptyCells = [];
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (state.board[r][c] === 0) emptyCells.push({ r, c });
+          }
+        }
+        if (emptyCells.length === 0) return;
+        target = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      }
+
+      pushUndoSnapshot();
+      const { r, c } = target;
+      const correctNum = state.solution[r][c];
+      state.board[r][c] = correctNum;
+      state.notes[r][c].clear();
+      state.revealedErrors.delete(`${r},${c}`);
+      clearPeerNotes(r, c, correctNum);
+      state.selected = { r, c };
+      state.hintsLeft--;
+
+      sound.hint();
+      updateStatsUI();
+      renderBoard();
+
+      evaluateEndOfGame(false);
+    }
+
+    // =========================================================================
+    // 10. SON HAMLE KONTROLÜ (81/81) VE ZAFER AKIŞI
+    // =========================================================================
+    function evaluateEndOfGame(forceModal = false) {
+      if (countEmptyCells() > 0) return;
+
+      // Tahta geçerli bir Sudoku çözümü ise hemen Zafer!
+      if (isBoardValidComplete()) {
+        triggerVictory();
+        return;
+      }
+
+      // Hala kırmızı işaretli (revealedErrors) hücreler varsa ve manuel tetiklenmediyse modalı tekrar açma
+      if (!forceModal && state.revealedErrors.size > 0) {
+        updateStatsUI();
+        return;
+      }
+
+      const wrongCells = getWrongEditableCells();
+      boardFullDescEl.textContent = `Tüm 81 hücre dolduruldu ancak ${wrongCells.length} hatalı hücre bulunuyor.`;
+      modalBoardFullEl.classList.remove('hidden');
+    }
+
+    function triggerVictory() {
+      state.isWon = true;
+      state.revealedErrors.clear();
+      stopTimer();
+      updateStatsUI();
+      renderBoard();
+      sound.victory();
+
+      // 81 hücre üzerinde neon dalga animasyonu
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = cellEls[r][c];
+          setTimeout(() => {
+            cell.classList.add('animate-victory-wave');
+          }, (r + c) * 35);
+        }
+      }
+
+      const isNewRecord = saveBestTime(state.difficulty, state.timerSeconds);
+      const best = getBestTime(state.difficulty);
+      statBestEl.textContent = best !== null ? formatTime(best) : formatTime(state.timerSeconds);
+
+      victoryDiffEl.textContent = DIFFICULTY_CONFIG[state.difficulty].label;
+      victoryTimeEl.textContent = formatTime(state.timerSeconds);
+      victoryRecordBadgeEl.classList.toggle('hidden', !isNewRecord);
+
+      setTimeout(() => {
+        modalVictoryEl.classList.remove('hidden');
+      }, 650);
+    }
+
+    function togglePause() {
+      if (state.isWon || isAnyModalOpen()) return;
+      state.isPaused = !state.isPaused;
+      sound.click();
+
+      if (state.isPaused) {
+        pauseOverlayEl.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        iconPlay.classList.remove('hidden');
+      } else {
+        pauseOverlayEl.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        iconPlay.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 11. OLAY DİNLEYİCİLERİ (BUTONLAR VE KLAVYE)
+    // =========================================================================
+    diffTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        sound.click();
+        startNewGame(tab.dataset.diff);
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      iconSoundOn.classList.toggle('hidden', !sound.enabled);
+      iconSoundOff.classList.toggle('hidden', sound.enabled);
+      if (sound.enabled) sound.click();
+    });
+
+    btnPause.addEventListener('click', togglePause);
+    document.getElementById('btn-resume').addEventListener('click', togglePause);
+
+    document.getElementById('btn-new-game').addEventListener('click', () => {
+      sound.click();
+      startNewGame(state.difficulty);
+    });
+
+    document.getElementById('btn-undo').addEventListener('click', handleUndo);
+    document.getElementById('btn-erase').addEventListener('click', handleErase);
+    btnNotes.addEventListener('click', toggleNotesMode);
+    document.getElementById('btn-hint').addEventListener('click', handleHint);
+
+    // Manuel Tekrar Kontrol Et
+    document.getElementById('btn-recheck').addEventListener('click', () => {
+      sound.click();
+      evaluateEndOfGame(true);
+    });
+
+    // Son Hamle Kontrolü Modalı: 1) Hataları Göster ve Düzelt
+    document.getElementById('btn-fix-errors').addEventListener('click', () => {
+      sound.click();
+      modalBoardFullEl.classList.add('hidden');
+      state.revealedErrors.clear();
+
+      const wrongCells = getWrongEditableCells();
+      wrongCells.forEach(({ r, c }) => {
+        state.revealedErrors.add(`${r},${c}`);
+      });
+
+      if (wrongCells.length > 0) {
+        state.selected = { r: wrongCells[0].r, c: wrongCells[0].c };
+      }
+
+      updateStatsUI();
+      renderBoard();
+    });
+
+    // Son Hamle Kontrolü Modalı: 2) Hatalı Hücreleri Temizle
+    document.getElementById('btn-clear-errors').addEventListener('click', () => {
+      sound.erase();
+      modalBoardFullEl.classList.add('hidden');
+      pushUndoSnapshot();
+      state.revealedErrors.clear();
+
+      const wrongCells = getWrongEditableCells();
+      wrongCells.forEach(({ r, c }) => {
+        state.board[r][c] = 0;
+      });
+
+      if (wrongCells.length > 0) {
+        state.selected = { r: wrongCells[0].r, c: wrongCells[0].c };
+      }
+
+      updateStatsUI();
+      renderBoard();
+    });
+
+    // Son Hamle Kontrolü Modalı: 3) Yeni Oyun
+    document.getElementById('btn-board-full-new').addEventListener('click', () => {
+      sound.click();
+      startNewGame(state.difficulty);
+    });
+
+    // Zafer Modalı: Yeni Oyun
+    document.getElementById('btn-victory-new').addEventListener('click', () => {
+      sound.click();
+      startNewGame(state.difficulty);
+    });
+
+    // Klavye Desteği (Duraklatılmışken, kazanılmışken veya modal açıkken tahta girişi engellenir)
+    document.addEventListener('keydown', (e) => {
+      const key = e.key;
+      const lower = key.toLowerCase();
+
+      if (state.isWon || isAnyModalOpen()) return;
+
+      if (key === 'Escape' || lower === 'p') {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+
+      if (state.isPaused) return;
+
+      if ((e.ctrlKey || e.metaKey) && lower === 'z') {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
+      if (lower === 'z' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+
+      if (lower === 'n') {
+        e.preventDefault();
+        toggleNotesMode();
+        return;
+      }
+
+      if (key === 'Backspace' || key === 'Delete' || key === '0') {
+        e.preventDefault();
+        handleErase();
+        return;
+      }
+
+      if (key >= '1' && key <= '9') {
+        e.preventDefault();
+        handleNumberInput(parseInt(key, 10));
+        return;
+      }
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key) || ['w', 'a', 's', 'd'].includes(lower)) {
+        e.preventDefault();
+        if (!state.selected) {
+          selectCell(0, 0);
+          return;
+        }
+        let { r, c } = state.selected;
+        if (key === 'ArrowUp' || lower === 'w') r = (r + 8) % 9;
+        if (key === 'ArrowDown' || lower === 's') r = (r + 1) % 9;
+        if (key === 'ArrowLeft' || lower === 'a') c = (c + 8) % 9;
+        if (key === 'ArrowRight' || lower === 'd') c = (c + 1) % 9;
+        selectCell(r, c);
+      }
+    });
+
+    // =========================================================================
+    // 12. BAŞLATMA
+    // =========================================================================
+    window.onload = function () {
+      buildBoardDOM();
+      buildNumpadDOM();
+      startNewGame('medium');
+    };
+  </script>
+</body>
+</html>
