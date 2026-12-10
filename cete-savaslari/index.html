@@ -153,18 +153,30 @@ tailwind.config = {
 <!-- Alt Satır: Enerji, Dayanıklılık, Can ve Seviye/XP Barları -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2.5">
 <div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2">
+<!-- ENERJİ KUTUSU -->
 <div class="flex justify-between items-center text-xs mb-1">
-<span class="font-semibold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-bolt"></i> Enerji</span>
-<span class="font-mono text-zinc-300"><span id="hud-energy">25</span>/<span id="hud-max-energy">25</span> <span id="timer-energy" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
+  <span class="font-semibold text-amber-400 flex items-center gap-1">
+    <i class="fa-solid fa-bolt"></i> Enerji
+    <button onclick="watchRewardedAd('energy')" id="hud-ad-energy-btn" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
+      <i class="fa-solid fa-clapperboard"></i>+%50
+    </button>
+  </span>
+  <span class="font-mono text-zinc-300"><span id="hud-energy">25</span>/<span id="hud-max-energy">25</span> <span id="timer-energy" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
 </div>
 <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
 <div id="bar-energy" class="bg-gradient-to-r from-amber-600 to-yellow-400 h-full transition-all duration-300" style="width: 100%"></div>
 </div>
 </div>
 <div class="bg-noir-950/80 border border-noir-800 rounded-lg p-2">
+<!-- DAYANIKLILIK KUTUSU -->
 <div class="flex justify-between items-center text-xs mb-1">
-<span class="font-semibold text-crimson-500 flex items-center gap-1"><i class="fa-solid fa-fire-flame-curved"></i> Dayanıklılık</span>
-<span class="font-mono text-zinc-300"><span id="hud-stamina">10</span>/<span id="hud-max-stamina">10</span> <span id="timer-stamina" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
+  <span class="font-semibold text-crimson-500 flex items-center gap-1">
+    <i class="fa-solid fa-fire-flame-curved"></i> Dayanıklılık
+    <button onclick="watchRewardedAd('stamina')" id="hud-ad-stamina-btn" class="hidden px-1.5 py-0.5 rounded bg-crimson-600/25 hover:bg-crimson-600/40 border border-crimson-500/50 text-crimson-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
+      <i class="fa-solid fa-clapperboard"></i>+%50
+    </button>
+  </span>
+  <span class="font-mono text-zinc-300"><span id="hud-stamina">10</span>/<span id="hud-max-stamina">10</span> <span id="timer-stamina" class="text-[10px] text-zinc-500 ml-1">(02:00)</span></span>
 </div>
 <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
 <div id="bar-stamina" class="bg-gradient-to-r from-crimson-800 to-crimson-500 h-full transition-all duration-300" style="width: 100%"></div>
@@ -758,6 +770,9 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <div id="bar-intox" class="bg-gradient-to-r from-purple-600 to-pink-500 h-full transition-all duration-300" style="width: 0%"></div>
 </div>
 <p class="text-[10px] text-zinc-400 mt-1">Tolerans her 45 saniyede %5 düşer.</p>
+<button onclick="watchRewardedAd('intox')" id="btn-ad-intox" class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-purple-700/85 hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-[11px] transition-all flex items-center justify-center gap-1.5">
+  <i class="fa-solid fa-clapperboard text-gold-400"></i> Reklam İzle: Hızlı Ayıl (-%40) <span id="ad-intox-rem" class="font-mono text-[10px] opacity-85">(3/3)</span>
+</button>
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-2 bg-noir-950/90 p-1.5 rounded-xl border border-noir-800 w-fit">
@@ -986,12 +1001,14 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 <button onclick="upgradePoliceConnection()" id="btn-police-conn" class="w-full py-2 px-3 rounded-lg bg-sky-700 hover:bg-sky-600 disabled:opacity-40 text-white font-bold text-xs transition-all">Bağlantı Satın Al (<span id="police-conn-cost">$220</span>)</button>
 </div>
 </div>
-<div class="pt-2">
-<button onclick="bribePolice()" id="btn-bribe-police" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-money-bill-transfer"></i> Dosyaları Yaktır / Rüşvet Ver (<span id="bribe-cost">$0</span>)
-</button>
-</div>
-</div>
+<div class="pt-2 space-y-2">
+  <button onclick="bribePolice()" id="btn-bribe-police" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+    <i class="fa-solid fa-money-bill-transfer"></i> Dosyaları Yaktır / Rüşvet Ver (<span id="bribe-cost">$0</span>)
+  </button>
+  <button onclick="watchRewardedAd('wanted')" id="btn-ad-wanted" class="w-full py-2.5 px-4 rounded-xl bg-sky-700/90 hover:bg-sky-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow transition-all flex items-center justify-center gap-2">
+    <i class="fa-solid fa-clapperboard text-gold-400"></i> Reklam İzle: Aranmayı Düşür (-%40) <span id="ad-wanted-rem" class="font-mono text-[11px] opacity-85">(3/3)</span>
+  </button>
+</div></div>
 </div>
 </section>
 
@@ -1237,7 +1254,31 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 </div>
 </div>
 
+<!-- PC/TARAYICI TEST REKLAM MODALI (Android'de gerçek AdMob açılır) -->
+<div id="modal-ad-sim" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="glass-panel rounded-2xl max-w-sm w-full p-6 text-center space-y-4 border-2 border-gold-500/60 shadow-2xl">
+    <div class="w-14 h-14 rounded-2xl bg-gold-500/20 border border-gold-400 mx-auto flex items-center justify-center text-2xl text-gold-400">
+      <i class="fa-solid fa-clapperboard"></i>
+    </div>
+    <div>
+      <span class="text-[10px] font-black uppercase tracking-widest text-amber-400">Ödüllü Video Reklamı (Test)</span>
+      <h3 class="font-mafia text-xl font-black text-white mt-1">Reklam Oynatılıyor...</h3>
+      <p class="text-xs text-zinc-400 mt-1">Android uygulamasında burada Google AdMob videosu oynayacak.</p>
+    </div>
+    <div class="font-mono text-3xl font-black text-gold-400"><span id="ad-sim-timer">3</span> sn</div>
+    <div class="space-y-2">
+      <button onclick="closeWebAdSimulation(true)" id="ad-sim-claim-btn" disabled class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs shadow">
+        Ödül için bekle (3 sn)...
+      </button>
+      <button onclick="closeWebAdSimulation(false)" class="w-full py-2 rounded-xl bg-noir-850 hover:bg-noir-800 text-zinc-400 font-bold text-xs">
+        Erken Kapat (Ödül Alınmaz)
+      </button>
+    </div>
+  </div>
+</div>
+
 <script src="data.js"></script>
 <script src="game.js"></script>
+<script src="ads.js"></script>
 </body>
 </html>

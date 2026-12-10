@@ -56,6 +56,7 @@ vaultCash: 0,
 intoxication: 0,
 activeWork: null,
 workCompleted: 0,
+adRewards: { date: "", counts: {}, heistAdUsed: {} },
 passiveTree: {},
 achievementsClaimed: {},
 stats: {
@@ -108,6 +109,9 @@ gameState.wantedHeat = parsed.wantedHeat || 0;
 gameState.policeConnLevel = parsed.policeConnLevel || 0;
 gameState.activeWork = parsed.activeWork || null;
 gameState.workCompleted = parsed.workCompleted || 0;
+gameState.adRewards = parsed.adRewards || { date: "", counts: {}, heistAdUsed: {} };
+if (!gameState.adRewards.counts) gameState.adRewards.counts = {};
+if (!gameState.adRewards.heistAdUsed) gameState.adRewards.heistAdUsed = {};
 if (typeof parsed.soundEnabled === "boolean") gameState.soundEnabled = parsed.soundEnabled;
 if (gameState.jobMastery) {
 for (const k in gameState.jobMastery) {
@@ -2161,11 +2165,12 @@ function startWorkShift(jobId) {
   const job = LEGAL_JOBS_DATA.find(j => j.id === jobId);
   if (!job) return;
   gameState.activeWork = {
-    jobId: job.id,
-    remainingSec: job.durationSec,
-    totalSec: job.durationSec,
-    startedAt: Date.now()
-  };
+  jobId: job.id,
+  remainingSec: job.durationSec,
+  totalSec: job.durationSec,
+  startedAt: Date.now(),
+  adBoosted: false
+};
   SoundFX.playClick();
   addLog(`Yasal kılıf vardiyasına girildi: ${job.name} (${formatTime(job.durationSec)}).`, "info");
   showBanner(
@@ -2285,11 +2290,22 @@ function renderWorkTab() {
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
           <span class="text-emerald-300 font-semibold"><i class="fa-solid fa-gift mr-1"></i>${activeJob.finishText} (+${formatMoney(getLegalJobSalary(activeJob))})</span>
-          <button onclick="cancelWorkShift()" class="px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-700 text-white font-extrabold text-xs">
-            <i class="fa-solid fa-circle-stop mr-1"></i> Vardiyayı Erken Bırak (Bitiş Bonusu Yanar)
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+  ${!gameState.activeWork.adBoosted ? `
+    <button onclick="watchRewardedAd('work')" ${typeof getAdRemaining === "function" && getAdRemaining('work') <= 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs flex items-center gap-1.5">
+      <i class="fa-solid fa-clapperboard"></i> Süreyi %50 Kısalt (${typeof getAdRemaining === "function" ? getAdRemaining('work') : 0}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.work : 5})
+    </button>
+  ` : `
+    <span class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-700/50 text-emerald-300 font-bold text-[11px]">
+      <i class="fa-solid fa-bolt mr-1"></i>Süre Kısaltıldı
+    </span>
+  `}
+  <button onclick="cancelWorkShift()" class="px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-700 text-white font-extrabold text-xs">
+    <i class="fa-solid fa-circle-stop mr-1"></i> Vardiyayı Erken Bırak (Bitiş Bonusu Yanar)
+  </button>
         </div>
       </div>
+    </div>
     `;
   } else if (activePanel) {
     activePanel.classList.add("hidden");
@@ -2562,14 +2578,19 @@ changed = true;
 }
 // Planlı Büyük Vurgun Bekleme Süreleri
 if (gameState.plannedHeistCooldowns) {
-let heistCdChanged = false;
-for (const hid in gameState.plannedHeistCooldowns) {
-if (gameState.plannedHeistCooldowns[hid] > 0) {
-gameState.plannedHeistCooldowns[hid] -= 1;
-if (gameState.plannedHeistCooldowns[hid] === 0) heistCdChanged = true;
-}
-}
-if (heistCdChanged) changed = true;
+  let heistCdChanged = false;
+  for (const hid in gameState.plannedHeistCooldowns) {
+    if (gameState.plannedHeistCooldowns[hid] > 0) {
+      gameState.plannedHeistCooldowns[hid] -= 1;
+      if (gameState.plannedHeistCooldowns[hid] === 0) {
+        heistCdChanged = true;
+        if (gameState.adRewards && gameState.adRewards.heistAdUsed) {
+          delete gameState.adRewards.heistAdUsed[hid];
+        }
+      }
+    }
+  }
+  if (heistCdChanged) changed = true;
 }
 gameState.lastTickTime = Date.now();
 const marketTimerEl = document.getElementById("club-market-timer");
@@ -2620,8 +2641,9 @@ if (screenGlow) screenGlow.classList.toggle("wanted-glow-active", getWantedStars
   const intoxEl = document.getElementById("club-intox");
   if (intoxEl) intoxEl.textContent = gameState.intoxication;
 const clubVaultEl = document.getElementById("club-sales-vault-val");
-if (clubVaultEl) clubVaultEl.textContent = formatMoney(gameState.clubSalesVault || 0);
-if (activeTab === "club") renderClub();
+  if (clubVaultEl) clubVaultEl.textContent = formatMoney(gameState.clubSalesVault || 0);
+  if (activeTab === "club") renderClub();
+  if (typeof updateAdButtonsUI === "function") updateAdButtonsUI(); // <--- BURAYA EKLE
 }
 
 }, 1000);
@@ -2820,9 +2842,10 @@ else if (activeTab === "garage") renderGarage();
 else if (activeTab === "properties") renderProperties();
 else if (activeTab === "hq") renderHeadquarters();
 else if (activeTab === "club") renderClub();
-else if (activeTab === "work") renderWorkTab();
-else if (activeTab === "bank") renderBankAndHospital();
-else if (activeTab === "leaderboard") renderLeaderboardTab();
+  else if (activeTab === "work") renderWorkTab();
+  else if (activeTab === "bank") renderBankAndHospital();
+  else if (activeTab === "leaderboard") renderLeaderboardTab();
+  if (typeof updateAdButtonsUI === "function") updateAdButtonsUI(); // <--- BURAYA EKLE
 }
 function getTreeLevelTotals() {
 let current = 0;
@@ -5320,6 +5343,9 @@ if (insiderFee > 0) gameState.cash -= insiderFee;
 gameState.stamina -= 2;
 if (!gameState.plannedHeistCooldowns) gameState.plannedHeistCooldowns = {};
 gameState.plannedHeistCooldowns[heist.id] = heist.cooldownSec;
+if (gameState.adRewards && gameState.adRewards.heistAdUsed) {
+  delete gameState.adRewards.heistAdUsed[heist.id];
+}
 activeHeistRun = {
 heist,
 approachKey: selectedHeistApproach,
@@ -5606,6 +5632,8 @@ const c1 = getHeistStageChance(h, 0, selectedHeistApproach, selectedHeistCapo);
 const c3 = getHeistStageChance(h, 2, selectedHeistApproach, selectedHeistCapo);
 const fee = Math.floor(h.baseCash * app.feeRate);
 const canStart = !locked && cd <= 0 && gameState.stamina >= 2 && gameState.cash >= fee;
+const adUsedForHeist = Boolean(gameState.adRewards && gameState.adRewards.heistAdUsed && gameState.adRewards.heistAdUsed[h.id]);
+const heistAdRem = typeof getAdRemaining === "function" ? getAdRemaining("heist_cd") : 0;
 return `
 <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${locked ? 'border-noir-800 opacity-65' : cd > 0 ? 'border-noir-700' : 'border-gold-500/45'}">
 <div class="space-y-2.5">
@@ -5634,9 +5662,16 @@ ${cd > 0 ? `Bekleme: ${formatTime(cd)}` : 'Hazır'}
 </div>
 </div>
 </div>
-<button onclick="startPlannedHeist('${h.id}')" ${!canStart ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-crimson-700 to-amber-600 hover:from-crimson-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-masks-theater"></i> ${locked ? `Seviye ${h.reqLvl} Gerekli` : cd > 0 ? 'Ekip Hazırlanıyor...' : `Vurgunu Başlat (2 Day.${fee > 0 ? ` + ${formatMoney(fee)}` : ''})`}
-</button>
+<div class="space-y-2">
+  <button onclick="startPlannedHeist('${h.id}')" ${!canStart ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-crimson-700 to-amber-600 hover:from-crimson-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+    <i class="fa-solid fa-masks-theater"></i> ${locked ? `Seviye ${h.reqLvl} Gerekli` : cd > 0 ? 'Ekip Hazırlanıyor...' : `Vurgunu Başlat (2 Day.${fee > 0 ? ` + ${formatMoney(fee)}` : ''})`}
+  </button>
+  ${!locked && cd > 0 ? `
+    <button onclick="watchRewardedAd('heist_cd', { heistId: '${h.id}' })" ${adUsedForHeist || heistAdRem <= 0 ? 'disabled' : ''} class="w-full py-2 px-3 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-gold-500/50 disabled:opacity-40 disabled:cursor-not-allowed text-gold-300 font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
+      <i class="fa-solid fa-clapperboard"></i> ${adUsedForHeist ? 'Bu Bekleme Süresi Kısaltıldı' : `Reklam İzle: Beklemeyi %50 Kısalt (${heistAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.heist_cd : 4})`}
+    </button>
+  ` : ''}
+</div>
 </div>
 `;
 }).join("");
@@ -6534,8 +6569,9 @@ pushSaveToCloud();
 
 // Oyunu ve Supabase Oturumunu Başlat
 async function bootstrapApp() {
-initSupabaseClient();
-if (supabaseClient) {
+  initSupabaseClient();
+  if (typeof initAdMob === "function") initAdMob(); // <--- BURAYA EKLE
+  if (supabaseClient) {
 try {
 const { data } = await supabaseClient.auth.getSession();
 if (data && data.session && data.session.user) {
