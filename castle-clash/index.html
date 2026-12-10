@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Çağlar Boyu Evrim: Kale Savunma — Faz 3</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6.5.1 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Cinzel & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            noir: {
+              950: '#07070a',
+              900: '#101015',
+              850: '#17171f',
+              800: '#20202a',
+              700: '#2d2d3a',
+            },
+            gold: {
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            },
+            crimson: {
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #07070a;
+      color: #e4e4e7;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    body {
+      background-image:
+        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(220, 38, 38, 0.16), transparent 65%),
+        radial-gradient(ellipse 60% 35% at 85% 10%, rgba(250, 204, 21, 0.08), transparent 60%);
+    }
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(23, 23, 31, 0.90) 0%, rgba(12, 12, 17, 0.96) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 204, 21, 0.15);
+      box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(26, 26, 35, 0.86) 0%, rgba(14, 14, 20, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .glass-card:hover { border-color: rgba(250, 204, 21, 0.30); }
+    canvas#battle-canvas { display: block; width: 100%; height: 100%; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #101015; }
+    ::-webkit-scrollbar-thumb { background: #2d2d3a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #dc2626; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(250, 204, 21, 0.65); }
+    }
+    .evolve-ready { animation: pulseGlow 1.7s infinite; }
+    .tab-btn-active {
+      background: linear-gradient(90deg, rgba(185, 28, 28, 0.95), rgba(153, 27, 27, 0.9));
+      border-color: rgba(250, 204, 21, 0.55) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.4);
+    }
+    .tree-node { position: relative; }
+    .tree-node::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -14px;
+      width: 2px;
+      height: 14px;
+      background: linear-gradient(to bottom, rgba(250, 204, 21, 0.5), rgba(45, 45, 58, 0.35));
+      transform: translateX(-50%);
+      z-index: 0;
+    }
+    .tree-node:last-child::after { display: none; }
+    .map-route {
+      stroke-dasharray: 6 6;
+      animation: routeFlow 16s linear infinite;
+    }
+    @keyframes routeFlow { to { stroke-dashoffset: -240; } }
+    .map-region { cursor: pointer; transition: filter 0.2s ease; }
+    .map-region:hover { filter: brightness(1.22) drop-shadow(0 0 8px rgba(250, 204, 21, 0.45)); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ÜST HUD ÇUBUĞU -->
+  <header class="sticky top-0 z-40 bg-noir-900/95 border-b border-gold-400/20 backdrop-blur-md shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 space-y-2">
+      <!-- Üst Satır -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-crimson-700 to-noir-950 border border-gold-400/50 flex items-center justify-center text-gold-400 text-base shadow-lg">
+            <i id="hud-age-icon" class="fa-solid fa-campground"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-display text-sm sm:text-base font-black tracking-wider text-white leading-none">
+                ÇAĞLAR BOYU <span class="text-gold-400">EVRİM</span>
+              </h1>
+              <span id="hud-age-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950/90 text-gold-400 border border-gold-500/40">
+                Çağ I: İlkel Barikat
+              </span>
+            </div>
+            <div class="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2">
+              <span><i class="fa-solid fa-bolt text-sky-400 mr-1"></i>Ordu Gücü: <strong id="hud-power" class="text-white">0</strong></span>
+              <span class="text-noir-700">|</span>
+              <span><i class="fa-solid fa-crown text-gold-400 mr-1"></i>Rekor: <strong id="hud-highest-wave" class="text-gold-400">Dalga 1</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Kontroller -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <!-- Tümünü Topla -->
+          <button id="btn-collect-all" onclick="ui.collectAllRewards()" class="hidden px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-gold-400 hover:from-emerald-400 hover:to-yellow-300 text-noir-950 font-black text-[11px] flex items-center gap-1.5 shadow-lg evolve-ready">
+            <i class="fa-solid fa-sack-dollar"></i>
+            <span>Tümünü Topla</span>
+            <span id="hud-collect-count" class="bg-noir-950 text-gold-400 text-[10px] font-black px-1.5 rounded-full">0</span>
+          </button>
+
+          <!-- Dalga Seçici -->
+          <div class="flex items-center bg-noir-950 border border-crimson-600/40 rounded-xl px-1.5 py-1 gap-1">
+            <button onclick="ui.changeWave(-1)" id="btn-wave-prev" class="w-6 h-6 rounded-lg bg-noir-900 hover:bg-noir-800 disabled:opacity-35 text-zinc-300 flex items-center justify-center" title="Önceki Dalga">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            </button>
+            <div class="px-1.5 text-center min-w-[60px]">
+              <span class="text-[9px] text-zinc-400 uppercase block leading-none">Dalga</span>
+              <span id="hud-wave" class="font-black text-white text-xs">1</span>
+            </div>
+            <button onclick="ui.changeWave(1)" id="btn-wave-next" class="w-6 h-6 rounded-lg bg-noir-900 hover:bg-noir-800 disabled:opacity-35 text-zinc-300 flex items-center justify-center" title="Sonraki Dalga">
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+
+          <button onclick="ui.toggleSound()" class="w-8 h-8 rounded-xl bg-noir-950 hover:bg-noir-800 border border-noir-700 flex items-center justify-center" title="Sesi Aç / Kapat">
+            <i id="icon-sound" class="fa-solid fa-volume-high text-emerald-400"></i>
+          </button>
+          <button onclick="ui.openSaveModal()" class="w-8 h-8 rounded-xl bg-noir-950 hover:bg-noir-800 border border-noir-700 text-gold-400 flex items-center justify-center" title="Kayıt Yedekle (Dışa/İçe Aktar)">
+            <i class="fa-solid fa-file-export"></i>
+          </button>
+          <button onclick="ui.openResetModal()" class="w-8 h-8 rounded-xl bg-noir-950 hover:bg-crimson-950 border border-noir-700 hover:border-crimson-600 text-zinc-400 hover:text-crimson-400 flex items-center justify-center" title="Oyunu Sıfırla">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Alt Satır: 4 Kaynak & Kale Canı -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-noir-800/80 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-noir-950/90 border border-gold-500/35 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-coins text-gold-400"></i>
+            <span class="text-zinc-400 text-[10px]">Altın:</span>
+            <strong id="hud-gold" class="text-gold-400 font-black">25</strong>
+          </div>
+          <div class="bg-noir-950/90 border border-amber-700/40 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-tree text-amber-500"></i>
+            <span class="text-zinc-400 text-[10px]">Kereste:</span>
+            <strong id="hud-wood" class="text-amber-400 font-black">15</strong>
+          </div>
+          <div class="bg-noir-950/90 border border-slate-500/40 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-cubes-stacked text-slate-300"></i>
+            <span class="text-zinc-400 text-[10px]">Demir:</span>
+            <strong id="hud-iron" class="text-slate-200 font-black">8</strong>
+          </div>
+          <div class="bg-noir-950/90 border border-purple-500/40 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+            <i class="fa-solid fa-flask text-purple-400"></i>
+            <span class="text-zinc-400 text-[10px]">Barut:</span>
+            <strong id="hud-powder" class="text-purple-300 font-black">0</strong>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+          <span><i class="fa-solid fa-graduation-cap text-purple-400 mr-1"></i>Akademi: <strong id="hud-academy-lvl" class="text-white">0/220</strong></span>
+          <span class="text-noir-700">|</span>
+          <span><i class="fa-solid fa-earth-europe text-emerald-400 mr-1"></i>Bölge: <strong id="hud-regions-count" class="text-gold-400">0/6</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA İÇERİK -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
+
+    <!-- BİLDİRİM TOAST ŞERİDİ -->
+    <div id="toast-banner" class="hidden rounded-xl px-4 py-2 border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-gold-400"></i>
+        <span id="toast-text"></span>
+      </div>
+      <button onclick="ui.hideToast()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- CANLI 60 FPS CANVAS SAVAŞ SAHNESİ -->
+    <section id="canvas-section" class="glass-panel rounded-2xl overflow-hidden relative border border-gold-400/25 shadow-2xl">
+      <!-- Canvas Üst Bilgi Overlay -->
+      <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-noir-950/85 backdrop-blur-md border border-emerald-600/50 rounded-xl px-3 py-1.5 min-w-[160px]">
+            <div class="flex justify-between items-center text-[10px] mb-1">
+              <span class="font-extrabold text-emerald-400"><i class="fa-solid fa-shield-halved mr-1"></i>Kale Suru</span>
+              <span id="canvas-hp-text" class="font-mono font-bold text-white">140 / 140</span>
+            </div>
+            <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+              <div id="canvas-hp-bar" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="bg-noir-950/85 backdrop-blur-md border border-noir-700/80 rounded-xl px-3 py-1.5 min-w-[165px]">
+            <div class="flex justify-between items-center text-[10px] mb-1">
+              <span id="canvas-wave-status" class="font-extrabold text-gold-400">Savaşa Hazır</span>
+              <span id="canvas-enemies-left" class="font-mono text-zinc-300">0 / 0</span>
+            </div>
+            <div class="w-full bg-noir-800 h-2 rounded-full overflow-hidden">
+              <div id="canvas-wave-bar" class="bg-gradient-to-r from-crimson-600 to-gold-400 h-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boss Can Barı -->
+        <div id="boss-hud" class="hidden bg-crimson-950/90 backdrop-blur-md border-2 border-crimson-500 rounded-xl px-4 py-1.5 min-w-[230px] sm:min-w-[300px] shadow-2xl">
+          <div class="flex justify-between items-center text-xs mb-1">
+            <span id="boss-name" class="font-display font-black text-gold-400 tracking-wide">BÖLGE BOSSU</span>
+            <span id="boss-hp-text" class="font-mono font-bold text-white text-[11px]">500 / 500</span>
+          </div>
+          <div class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-crimson-700">
+            <div id="boss-hp-bar" class="bg-gradient-to-r from-crimson-600 via-red-500 to-amber-400 h-full transition-all duration-100" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Aktif Buff Rozetleri -->
+        <div id="active-buffs-wrap" class="flex flex-wrap gap-1.5 justify-end"></div>
+      </div>
+
+      <!-- Canvas -->
+      <div id="canvas-container" class="relative w-full h-[310px] sm:h-[355px] bg-noir-950">
+        <canvas id="battle-canvas"></canvas>
+
+        <!-- Yenilgi Overlay -->
+        <div id="defeat-overlay" class="hidden absolute inset-0 z-30 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="glass-panel rounded-2xl max-w-md w-full p-5 text-center space-y-4 border-2 border-crimson-600/80 shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-crimson-600/20 border border-crimson-500 mx-auto flex items-center justify-center text-2xl text-crimson-500">
+              <i class="fa-solid fa-shield-virus"></i>
+            </div>
+            <div>
+              <h2 class="font-display text-xl font-black text-crimson-500">KALE SURU YIKILDI!</h2>
+              <p class="text-xs text-zinc-300 mt-1 leading-relaxed">
+                Altınların, kaynakların, ekipmanların ve geliştirmelerin korundu. Kalen yenilendi; güçlenip tekrar saldırabilirsin.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button onclick="engine.retryCurrentWave()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> Aynı Dalgayı Tekrarla
+              </button>
+              <button onclick="engine.farmPreviousWave()" id="btn-farm-prev" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-coins"></i> Önceki Dalgada Farm Yap
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAVAŞ KONTROL ÇUBUĞU (DALGA, HIZ, OTO, 5 KOMUTAN YETENEĞİ) -->
+      <div class="bg-noir-950/95 border-t border-noir-800 px-3 sm:px-4 py-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-start-wave" onclick="engine.startWave()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center gap-2">
+            <i class="fa-solid fa-play"></i> <span id="btn-start-wave-text">Dalga 1 Başlat [Space]</span>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center bg-noir-900 border border-noir-700 rounded-xl p-0.5">
+              <button onclick="ui.setSpeed(1)" data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-gold-500 text-noir-950">1x</button>
+              <button onclick="ui.setSpeed(2)" data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white">2x</button>
+              <button onclick="ui.setSpeed(3)" data-speed="3" class="speed-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white">3x</button>
+            </div>
+            <button id="btn-auto-wave" onclick="ui.toggleAutoWave()" class="px-2.5 py-1.5 rounded-xl bg-noir-900 border border-noir-700 text-zinc-400 hover:text-white text-[11px] font-bold flex items-center gap-1">
+              <i class="fa-solid fa-repeat"></i> Oto-Dalga
+            </button>
+            <button id="btn-auto-skill" onclick="ui.toggleAutoSkill()" class="px-2.5 py-1.5 rounded-xl bg-noir-900 border border-noir-700 text-zinc-400 hover:text-white text-[11px] font-bold flex items-center gap-1">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Oto-Yetenek
+            </button>
+          </div>
+        </div>
+        <!-- 5 Komutan Yetenek Slotu -->
+        <div id="commander-skills-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ALT 7 SEKMELİ YÖNETİM PANELİ -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap gap-1.5 sm:gap-2 border-b border-noir-800 pb-3">
+        <button onclick="ui.switchTab('units')" id="tab-btn-units" class="tab-btn tab-btn-active px-3 py-2 rounded-xl text-xs font-extrabold border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-chess-rook"></i> Kışla & Terfi
+          <span id="evolve-dot" class="hidden w-2 h-2 rounded-full bg-gold-400 animate-ping"></span>
+        </button>
+        <button onclick="ui.switchTab('commanders')" id="tab-btn-commanders" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-chess-king text-crimson-400"></i> Komutanlar
+        </button>
+        <button onclick="ui.switchTab('production')" id="tab-btn-production" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-industry text-emerald-400"></i> Üretim & Cephane
+        </button>
+        <button onclick="ui.switchTab('forge')" id="tab-btn-forge" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-hammer text-amber-400"></i> Demirci (5x)
+          <span id="merge-dot" class="hidden w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+        </button>
+        <button onclick="ui.switchTab('academy')" id="tab-btn-academy" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-graduation-cap text-purple-400"></i> Akademi
+        </button>
+        <button onclick="ui.switchTab('worldmap')" id="tab-btn-worldmap" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-earth-europe text-sky-400"></i> Dünya Haritası
+          <span id="map-tax-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+        </button>
+        <button onclick="ui.switchTab('bloodmoon')" id="tab-btn-bloodmoon" class="tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-moon text-crimson-500"></i> Kanlı Ay & Fermanlar
+          <span id="bm-badge" class="hidden bg-gold-500 text-noir-950 text-[10px] font-black px-1.5 rounded-full">!</span>
+        </button>
+      </div>
+
+      <!-- A) KIŞLA & TERFİ + KALE TAHKİMATI & ÇAĞ EVRİMİ -->
+      <div id="tab-units" class="tab-pane space-y-4">
+        <div id="age-evolution-panel" class="rounded-2xl p-4 bg-gradient-to-r from-noir-950 via-noir-900 to-amber-950/30 border border-gold-500/35"></div>
+        <div id="castle-upgrades-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        <div id="units-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- B) KOMUTANLAR -->
+      <div id="tab-commanders" class="tab-pane hidden space-y-3.5">
+        <div class="glass-card rounded-2xl p-3.5 text-xs text-zinc-300 flex flex-wrap items-center justify-between gap-2 border border-gold-500/25">
+          <span><i class="fa-solid fa-circle-info text-gold-400 mr-1.5"></i>Komutanlar burçlarda savaşır, <strong>1–5 tuşlarıyla</strong> yetenek kullanır ve atanan ekipmanı <strong>3x (+Akademi bonusu)</strong> çarpanla orduya ekler!</span>
+          <span id="commanders-active-count" class="font-extrabold text-gold-400">0 / 5 Aktif</span>
+        </div>
+        <div id="commanders-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- C) ÜRETİM & CEPHANE -->
+      <div id="tab-production" class="tab-pane hidden space-y-4">
+        <div id="vault-summary-panel" class="glass-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 border border-emerald-600/35"></div>
+        <div id="facilities-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+        <div class="pt-2 border-t border-noir-800 space-y-2.5">
+          <h3 class="font-display text-sm sm:text-base font-bold text-gold-400 flex items-center gap-2">
+            <i class="fa-solid fa-flask-vial"></i> Savaş Cephanesi (3 Dalga Süren Taktik Bufflar)
+          </h3>
+          <div id="consumables-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+      </div>
+
+      <!-- D) DEMİRCİ -->
+      <div id="tab-forge" class="tab-pane hidden space-y-4">
+        <div id="forge-top-panel" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5"></div>
+        <div id="forge-inventory-panel"></div>
+      </div>
+
+      <!-- E) AKADEMİ (4 DALLI 220 SEVİYELİ PASİF YETENEK AĞACI) -->
+      <div id="tab-academy" class="tab-pane hidden space-y-4">
+        <div id="academy-summary-panel" class="glass-card rounded-2xl p-4 border border-purple-500/35 space-y-3"></div>
+        <div id="academy-branches-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- F) DÜNYA HARİTASI (6 BÖLGE + PATRONLAR + VERGİ AĞI) -->
+      <div id="tab-worldmap" class="tab-pane hidden space-y-4">
+        <div id="worldmap-tax-bar" class="glass-card rounded-2xl p-4 border border-gold-500/35 flex flex-col md:flex-row md:items-center justify-between gap-3"></div>
+        <div id="worldmap-svg-wrap" class="glass-card rounded-2xl p-2 border border-noir-700 overflow-x-auto"></div>
+        <div id="worldmap-region-detail" class="glass-card rounded-2xl p-5 border border-gold-500/30"></div>
+      </div>
+
+      <!-- G) KANLI AY & FERMANLAR + BAŞARIMLAR -->
+      <div id="tab-bloodmoon" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap gap-1.5 bg-noir-950/90 p-1.5 rounded-xl border border-noir-800 w-fit">
+          <button onclick="ui.switchBmSubTab('siege')" id="bm-sub-siege" class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-crimson-700 text-white shadow">
+            <i class="fa-solid fa-moon mr-1"></i> Kanlı Ay Kuşatması
+          </button>
+          <button onclick="ui.switchBmSubTab('decrees')" id="bm-sub-decrees" class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-zinc-300 hover:text-white">
+            <i class="fa-solid fa-scroll text-gold-400 mr-1"></i> Kraliyet Fermanları
+          </button>
+          <button onclick="ui.switchBmSubTab('achievements')" id="bm-sub-achievements" class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-zinc-300 hover:text-white">
+            <i class="fa-solid fa-trophy text-amber-400 mr-1"></i> Başarımlar
+          </button>
+        </div>
+        <div id="bm-view-siege" class="space-y-4"></div>
+        <div id="bm-view-decrees" class="hidden space-y-4"></div>
+        <div id="bm-view-achievements" class="hidden space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- KANLI AY AŞAMA KARAR MODALI -->
+  <div id="modal-bloodmoon-decision" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-6 space-y-4 border-2 border-crimson-500 shadow-2xl">
+      <div class="flex items-center justify-between text-xs font-black uppercase tracking-widest text-crimson-400">
+        <span><i class="fa-solid fa-moon mr-1"></i> Kanlı Ay Kuşatması</span>
+        <span id="bm-modal-stage-badge" class="bg-crimson-950 border border-crimson-600 px-2 py-0.5 rounded text-gold-400">Aşama 1/3 Temizlendi</span>
+      </div>
+      <h3 id="bm-modal-title" class="font-display text-2xl font-black text-white">Karanlık Dalga Püskürtüldü!</h3>
+      <p id="bm-modal-desc" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+      <div id="bm-modal-loot" class="bg-noir-950/90 border border-gold-500/40 rounded-xl p-3.5 text-xs space-y-1"></div>
+      <div id="bm-modal-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1"></div>
+    </div>
+  </div>
+
+  <!-- ÇEVRİMDIŞI KAZANÇ MODALI -->
+  <div id="modal-offline" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 space-y-4 border-2 border-emerald-500/60">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400 text-xl">
+          <i class="fa-solid fa-moon"></i>
+        </div>
+        <div>
+          <h3 class="font-display text-lg font-black text-white">Sen Yokken Üretilenler</h3>
+          <p id="offline-time-text" class="text-xs text-emerald-400 font-semibold"></p>
+        </div>
+      </div>
+      <div id="offline-gains-list" class="bg-noir-950/90 border border-noir-800 rounded-xl p-3.5 space-y-1.5 text-xs"></div>
+      <button onclick="ui.closeModal('modal-offline')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 text-noir-950 font-extrabold text-sm">
+        Kasaya Eklendi — Devam Et
+      </button>
+    </div>
+  </div>
+
+  <!-- BASE64 KAYIT DIŞA / İÇE AKTAR MODALI -->
+  <div id="modal-save-io" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-6 space-y-4 border border-gold-500/40">
+      <div class="flex items-center justify-between border-b border-noir-800 pb-3">
+        <h3 class="font-display text-lg font-bold text-gold-400"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Kayıt Yedekleme (Base64)</h3>
+        <button onclick="ui.closeModal('modal-save-io')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-zinc-300 block">Mevcut Kayıt Kodun (Dışa Aktar)</label>
+        <textarea id="save-export-box" readonly rows="3" class="w-full bg-noir-950 border border-noir-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 focus:outline-none"></textarea>
+        <button onclick="ui.copyExportSave()" class="w-full py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-extrabold text-xs">
+          <i class="fa-solid fa-copy mr-1"></i> Kayıt Kodunu Kopyala
+        </button>
+      </div>
+      <div class="space-y-2 pt-3 border-t border-noir-800">
+        <label class="text-xs font-bold text-zinc-300 block">Yedek Kodu Yükle (İçe Aktar)</label>
+        <textarea id="save-import-box" rows="3" placeholder="Base64 kayıt kodunu buraya yapıştır..." class="w-full bg-noir-950 border border-noir-700 rounded-xl p-2.5 text-[11px] font-mono text-white focus:outline-none focus:border-gold-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="ui.closeModal('modal-save-io')" class="px-4 py-2 rounded-xl bg-noir-800 text-zinc-300 text-xs font-bold">Kapat</button>
+          <button onclick="ui.importSaveCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 text-xs font-extrabold">Kaydı Yükle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIFIRLAMA ONAY MODALI -->
+  <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 space-y-4 border border-crimson-600/60">
+      <h3 class="font-display text-lg font-black text-crimson-500">İlerlemeyi Sıfırla?</h3>
+      <p class="text-xs text-zinc-300 leading-relaxed">
+        Tüm kaynakların, çağ evrimin, akademi ağacın, fethettiğin bölgeler, ekipmanların ve başarımların kalıcı olarak silinecek. Emin misin?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="ui.closeModal('modal-reset')" class="px-4 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 text-zinc-300 text-xs font-bold">Vazgeç</button>
+        <button onclick="ui.confirmReset()" class="px-4 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white text-xs font-extrabold">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERİTABANLARI (FAZ 1 + 2 + 3)
+    // =========================================================================
+    const AGES_DATA = [
+      {
+        id: 0, roman: "I", name: "İlkel Barikat", subtitle: "Taş & Ahşap Çağı",
+        reqWave: 1, cost: { gold: 0, wood: 0, iron: 0, powder: 0 }, powerMult: 1.0, icon: "fa-campground",
+        palette: { skyTop: "#1a1423", skyBot: "#4a2c2a", groundTop: "#2b3a24", groundBot: "#182115", castleMain: "#6b4423", castleTrim: "#8c5a32", accent: "#f59e0b", proj: "#d6d3d1", support: "#fb923c", siege: "#a8a29e" },
+        units: { infantry: "Sopalı Muhafız", archer: "Sapanlı", siege: "Kaya Fırlatıcı", support: "Şaman Kulesi" },
+        bossTitle: "Kabile Şefi Korg"
+      },
+      {
+        id: 1, roman: "II", name: "Taş Hisar", subtitle: "Orta Çağ",
+        reqWave: 6, cost: { gold: 220, wood: 90, iron: 45, powder: 0 }, powerMult: 1.7, icon: "fa-chess-rook",
+        palette: { skyTop: "#0f172a", skyBot: "#334155", groundTop: "#1e3a29", groundBot: "#122118", castleMain: "#64748b", castleTrim: "#94a3b8", accent: "#facc15", proj: "#fde047", support: "#38bdf8", siege: "#cbd5e1" },
+        units: { infantry: "Kılıçlı Piyade", archer: "Uzun Okçu", siege: "Mancınık", support: "Büyücü Kulesi" },
+        bossTitle: "Kara Şövalye Valkan"
+      },
+      {
+        id: 2, roman: "III", name: "Barut Kalesi", subtitle: "İmparatorluk Çağı",
+        reqWave: 14, cost: { gold: 950, wood: 320, iron: 220, powder: 90 }, powerMult: 2.9, icon: "fa-bomb",
+        palette: { skyTop: "#1f1024", skyBot: "#7c2d12", groundTop: "#2f2a1f", groundBot: "#1a1712", castleMain: "#57534e", castleTrim: "#b45309", accent: "#fb923c", proj: "#fed7aa", support: "#a855f7", siege: "#f97316" },
+        units: { infantry: "Mızraklı Kalkan", archer: "Tüfekçi", siege: "Sahra Topu", support: "Simyacı Kulesi" },
+        bossTitle: "İmparatorluk Mareşali"
+      },
+      {
+        id: 3, roman: "IV", name: "Çelik İstihkam", subtitle: "Modern Çağ",
+        reqWave: 24, cost: { gold: 3400, wood: 900, iron: 750, powder: 360 }, powerMult: 5.0, icon: "fa-shield-halved",
+        palette: { skyTop: "#090d16", skyBot: "#1e293b", groundTop: "#1f2428", groundBot: "#111317", castleMain: "#334155", castleTrim: "#64748b", accent: "#38bdf8", proj: "#fef08a", support: "#60a5fa", siege: "#f87171" },
+        units: { infantry: "Zırhlı Komando", archer: "Keskin Nişancı", siege: "Obüs Bataryası", support: "Tesla Bobini" },
+        bossTitle: "Ağır Zırhlı Titan Tank"
+      },
+      {
+        id: 4, roman: "V", name: "Kuantum Kalesi", subtitle: "Gelecek Çağı",
+        reqWave: 36, cost: { gold: 12000, wood: 2400, iron: 2200, powder: 1200 }, powerMult: 9.0, icon: "fa-atom",
+        palette: { skyTop: "#050714", skyBot: "#0e2a47", groundTop: "#111827", groundBot: "#070a12", castleMain: "#1e293b", castleTrim: "#06b6d4", accent: "#22d3ee", proj: "#22d3ee", support: "#38bdf8", siege: "#c084fc" },
+        units: { infantry: "Sibernetik Muhafız", archer: "Plazma Nişancısı", siege: "Yörünge Topu", support: "Kuantum Reaktörü" },
+        bossTitle: "Omega Siber Dreadnought"
+      }
+    ];
+
+    const UNIT_PROMOTIONS = {
+      infantry: {
+        role: "Ön Hat Piyadesi", icon: "fa-shield", color: "text-emerald-400",
+        A: { name: "Kalkan Duvarı", desc: "+%75 Can, +%40 Hasar Azaltma, %22 Sersemletme", badge: "bg-sky-950 text-sky-300 border-sky-600/50" },
+        B: { name: "Baltalı Berserker", desc: "+%60 Saldırı, +%30 Hız, %25 Can Çalma", badge: "bg-crimson-950 text-crimson-300 border-crimson-600/50" }
+      },
+      archer: {
+        role: "Sur Menzillisi", icon: "fa-crosshairs", color: "text-amber-400",
+        A: { name: "Ağır Arbaletçi", desc: "Zırh Delici, +%85 Kritik Hasar, Bosslara +%40", badge: "bg-amber-950 text-amber-300 border-amber-600/50" },
+        B: { name: "Alevli Yaylım", desc: "Çift Atış + 3 sn Alan Yanma Hasarı (DoT)", badge: "bg-orange-950 text-orange-300 border-orange-600/50" }
+      },
+      siege: {
+        role: "Kuşatma Bataryası", icon: "fa-bomb", color: "text-crimson-400",
+        A: { name: "Havan Bataryası", desc: "Geniş AoE Patlama (+%55 Yarıçap) + Geri İtme", badge: "bg-crimson-950 text-crimson-300 border-crimson-600/50" },
+        B: { name: "Delici Balista", desc: "3 Düşmanı Delip Geçer + Bosslara +%50 Hasar", badge: "bg-purple-950 text-purple-300 border-purple-600/50" }
+      },
+      support: {
+        role: "Destek Kulesi", icon: "fa-bolt", color: "text-sky-400",
+        A: { name: "Buz & Fırtına", desc: "4 Hedefe Zincir Yıldırım + %40 Yavaşlatma", badge: "bg-sky-950 text-sky-300 border-sky-600/50" },
+        B: { name: "Savaş Mühendisi", desc: "Kale & Piyade Onarımı + Orduya +%20 Hız Buffı", badge: "bg-emerald-950 text-emerald-300 border-emerald-600/50" }
+      }
+    };
+
+    const FACILITIES_DATA = [
+      { id: "lumber", name: "Oduncu Kampı", res: "wood", resLabel: "Kereste", icon: "fa-tree", color: "text-amber-400", baseRate: 0.45, baseCapCost: 22, baseQualCost: 35 },
+      { id: "mine", name: "Demir Madeni", res: "iron", resLabel: "Demir", icon: "fa-cubes-stacked", color: "text-slate-300", baseRate: 0.30, baseCapCost: 30, baseQualCost: 48 },
+      { id: "alchemy", name: "Simya & Barut Atölyesi", res: "powder", resLabel: "Barut", icon: "fa-flask", color: "text-purple-400", baseRate: 0.16, baseCapCost: 55, baseQualCost: 85 },
+      { id: "tax", name: "Kraliyet Vergi Dairesi", res: "gold", resLabel: "Altın", icon: "fa-coins", color: "text-gold-400", baseRate: 0.55, baseCapCost: 40, baseQualCost: 65 }
+    ];
+
+    const CONSUMABLES_DATA = [
+      { id: "fireOil", name: "Alev Yağı", desc: "3 Dalga boyunca tüm ordu hasarı +%25 artar.", icon: "fa-fire", color: "text-orange-400", cost: { wood: 14, iron: 6, powder: 4 } },
+      { id: "steelPlate", name: "Çelik Kaplama", desc: "3 Dalga boyunca kaleye gelen hasar -%25 azalır.", icon: "fa-shield", color: "text-sky-400", cost: { wood: 10, iron: 14, powder: 2 } },
+      { id: "warRation", name: "Savaş Tayını", desc: "3 Dalga boyunca tüm saldırı hızı +%35 artar.", icon: "fa-drumstick-bite", color: "text-emerald-400", cost: { wood: 12, iron: 8, powder: 4 } }
+    ];
+
+    const EQUIP_TIERS = [
+      { tier: 1, name: "Sıradan", color: "text-zinc-300", border: "border-zinc-600/60", bg: "bg-zinc-900/80", mult: 1.0, mergeGold: 25, smeltGold: 6, smeltIron: 3 },
+      { tier: 2, name: "Nadir", color: "text-emerald-400", border: "border-emerald-600/60", bg: "bg-emerald-950/30", mult: 2.2, mergeGold: 75, smeltGold: 16, smeltIron: 8 },
+      { tier: 3, name: "Seçkin", color: "text-sky-400", border: "border-sky-500/60", bg: "bg-sky-950/30", mult: 4.5, mergeGold: 210, smeltGold: 42, smeltIron: 20 },
+      { tier: 4, name: "Destansı", color: "text-purple-400", border: "border-purple-500/60", bg: "bg-purple-950/30", mult: 9.0, mergeGold: 550, smeltGold: 110, smeltIron: 50 },
+      { tier: 5, name: "Efsanevi", color: "text-gold-400", border: "border-gold-400/70", bg: "bg-amber-950/35", mult: 18.0, mergeGold: 1400, smeltGold: 280, smeltIron: 120 },
+      { tier: 6, name: "Kadim", color: "text-crimson-400", border: "border-crimson-500/80", bg: "bg-crimson-950/40", mult: 36.0, mergeGold: 0, smeltGold: 700, smeltIron: 300 }
+    ];
+
+    const EQUIP_CATS = {
+      weapon: { name: "Silah", icon: "fa-khanda", statText: t => `+${Math.round(7 * t.mult)} Saldırı Gücü` },
+      armor:  { name: "Zırh", icon: "fa-vest", statText: t => `+${Math.round(40 * t.mult)} Kale Canı & +${Math.round(3 * t.mult)} Zırh` }
+    };
+
+    const COMMANDERS_DATA = [
+      { id: "alparslan", key: "1", name: "Komutan Alparslan", title: "Ön Hat Generali", slot: "weapon", reqWave: 2, hireCost: 70, cd: 22, icon: "fa-chess-knight", accent: "text-crimson-400", skillName: "Kalkan Duvarı", skillDesc: "3 elit muhafız çağırır ve 8 sn piyadelere +%60 hasar verir." },
+      { id: "elif", key: "2", name: "Nişancı Elif", title: "Okçu Başı", slot: "weapon", reqWave: 4, hireCost: 140, cd: 20, icon: "fa-bullseye", accent: "text-amber-400", skillName: "Ok Yağmuru", skillDesc: "Gökyüzünden 22 adet alevli ok yağdırır." },
+      { id: "demir", key: "3", name: "Başmühendis Demir", title: "Topçu Şefi", slot: "weapon", reqWave: 7, hireCost: 280, cd: 24, icon: "fa-bomb", accent: "text-orange-400", skillName: "Topçu Barajı", skillDesc: "Savaş alanına 6 ağır patlayıcı top mermisi indirir." },
+      { id: "kaan", key: "4", name: "Bilgin Kaan", title: "Fırtına Ustası", slot: "armor", reqWave: 11, hireCost: 520, cd: 26, icon: "fa-snowflake", accent: "text-cyan-400", skillName: "Buz Fırtınası", skillDesc: "Tüm düşmanları 4 sn dondurur ve zincirleme hasar vurur." },
+      { id: "sarp", key: "5", name: "Stratejist Sarp", title: "Kraliyet Mareşali", slot: "armor", reqWave: 16, hireCost: 1050, cd: 28, icon: "fa-bullhorn", accent: "text-gold-400", skillName: "Savaş Borusu & Onarım", skillDesc: "Kale canını %25 onarır, 10 sn +%45 hız ve 2x Altın sağlar." }
+    ];
+
+    // FAZ 3: 4 DALLI 220 SEVİYELİ AKADEMİ AĞACI
+    const ACADEMY_BRANCHES = [
+      {
+        id: "offense", title: "Taarruz Doktrini", icon: "fa-khanda", accent: "text-crimson-400", border: "border-crimson-600/40",
+        nodes: [
+          { id: "a_steel", name: "Keskin Çelik", max: 15, baseCost: 35, mult: 1.42, req: null, fmt: l => `+%${l * 3} Saldırı Gücü` },
+          { id: "a_crit", name: "Kritik Vuruş", max: 12, baseCost: 90, mult: 1.48, req: "a_steel", fmt: l => `+%${(l * 1.5).toFixed(1)} Kritik Şansı` },
+          { id: "a_pierce", name: "Zırh Delici", max: 10, baseCost: 220, mult: 1.55, req: "a_crit", fmt: l => `+%${l * 4} Boss Hasarı` },
+          { id: "a_haste", name: "Savaş Hızı", max: 10, baseCost: 520, mult: 1.60, req: "a_pierce", fmt: l => `+%${l * 2} Saldırı Hızı` },
+          { id: "a_wrath", name: "İmparatorun Gazabı", max: 8, baseCost: 1250, mult: 1.70, req: "a_haste", fmt: l => `+%${l * 5} Genel Hasar` }
+        ]
+      },
+      {
+        id: "defense", title: "Tahkimat & Sur", icon: "fa-shield-halved", accent: "text-sky-400", border: "border-sky-600/40",
+        nodes: [
+          { id: "d_rock", name: "Kaya Temel", max: 15, baseCost: 35, mult: 1.42, req: null, fmt: l => `+%${l * 5} Kale Canı` },
+          { id: "d_wall", name: "Çelik Mazgallar", max: 12, baseCost: 90, mult: 1.48, req: "d_rock", fmt: l => `+%${l * 2} Hasar Azaltma` },
+          { id: "d_mason", name: "Usta Duvarcılar", max: 10, baseCost: 220, mult: 1.55, req: "d_wall", fmt: l => `Dalga Sonu +%${l * 3} Onarım` },
+          { id: "d_moat", name: "Dikenli Hendek", max: 10, baseCost: 520, mult: 1.60, req: "d_mason", fmt: l => `%${l * 15} Yansıma Hasarı` },
+          { id: "d_unbreak", name: "Yıkılmaz Kale", max: 8, baseCost: 1250, mult: 1.70, req: "d_moat", fmt: l => `+%${l * 4} Birim Canı & Zırh` }
+        ]
+      },
+      {
+        id: "logistics", title: "İmparatorluk Lojistiği", icon: "fa-coins", accent: "text-gold-400", border: "border-gold-500/40",
+        nodes: [
+          { id: "l_loot", name: "Savaş Ganimeti", max: 15, baseCost: 35, mult: 1.42, req: null, fmt: l => `+%${l * 4} Dalga Altını` },
+          { id: "l_mines", name: "Verimli Madenler", max: 12, baseCost: 90, mult: 1.48, req: "l_loot", fmt: l => `+%${l * 5} Tesis Üretimi` },
+          { id: "l_tax", name: "Kraliyet Vergisi", max: 10, baseCost: 220, mult: 1.55, req: "l_mines", fmt: l => `+%${l * 6} Harita Vergisi` },
+          { id: "l_guild", name: "Tüccar Loncası", max: 10, baseCost: 520, mult: 1.60, req: "l_tax", fmt: l => `-%${l * 2} Yükseltme Maliyeti` },
+          { id: "l_golden", name: "Altın Çağ", max: 8, baseCost: 1250, mult: 1.70, req: "l_guild", fmt: l => `+%${l * 6} Tüm Kaynaklar` }
+        ]
+      },
+      {
+        id: "magic", title: "Teknoloji & Büyü", icon: "fa-wand-magic-sparkles", accent: "text-purple-400", border: "border-purple-600/40",
+        nodes: [
+          { id: "m_cd", name: "Hızlı Komuta", max: 15, baseCost: 35, mult: 1.42, req: null, fmt: l => `-%${(l * 2.5).toFixed(1)} Yetenek Süresi` },
+          { id: "m_rune", name: "Rünlü Dövme", max: 12, baseCost: 90, mult: 1.48, req: "m_cd", fmt: l => `+%${l * 3} Nadir Eşya Şansı` },
+          { id: "m_echo", name: "Elemental Yankı", max: 10, baseCost: 220, mult: 1.55, req: "m_rune", fmt: l => `+%${l * 4} Yetenek & Kule Hasarı` },
+          { id: "m_ammo", name: "Cephane Ustası", max: 10, baseCost: 520, mult: 1.60, req: "m_echo", fmt: l => `+%${l * 5} Buff Gücü` },
+          { id: "m_wisdom", name: "Kadim Bilgelik", max: 8, baseCost: 1250, mult: 1.70, req: "m_ammo", fmt: l => `+%${l * 6} Komutan 3x Ekipman` }
+        ]
+      }
+    ];
+
+    // FAZ 3: DÜNYA HARİTASI (6 BÖLGE)
+    const WORLD_REGIONS = [
+      { id: "r1", x: 40, y: 45, name: "1. Sınır Ormanları", reqWave: 3, outpostPower: 45, bossName: "Haydut Beyi Kara Kurt", bossPower: 95, taxBase: { gold: 18, wood: 14, iron: 0, powder: 0 }, bonusText: "+%12 Dalga Altını + Altın/Kereste Vergisi" },
+      { id: "r2", x: 325, y: 30, name: "2. Demir Sıradağlar", reqWave: 8, outpostPower: 180, bossName: "Demir Yumruk Boran", bossPower: 340, taxBase: { gold: 45, wood: 0, iron: 26, powder: 0 }, bonusText: "-%10 Yükseltme İndirimi + Demir/Altın Vergisi" },
+      { id: "r3", x: 615, y: 45, name: "3. Kül Vadisi", reqWave: 15, outpostPower: 520, bossName: "Barut Baronu Zülfikar", bossPower: 950, taxBase: { gold: 110, wood: 0, iron: 0, powder: 24 }, bonusText: "+%20 Kuşatma Hasarı + Barut/Altın Vergisi" },
+      { id: "r4", x: 70, y: 195, name: "4. Donmuş Geçit", reqWave: 22, outpostPower: 1450, bossName: "Buz Lordu Ayaz", bossPower: 2500, taxBase: { gold: 240, wood: 0, iron: 85, powder: 0 }, bonusText: "-%12 Düşman Hızı + Altın/Demir Vergisi" },
+      { id: "r5", x: 355, y: 205, name: "5. Altın Liman", reqWave: 30, outpostPower: 3800, bossName: "Amiral Barbaros", bossPower: 6400, taxBase: { gold: 560, wood: 120, iron: 90, powder: 45 }, bonusText: "+%25 Tüm Pasif Gelirler" },
+      { id: "r6", x: 640, y: 195, name: "6. Kızıl Başkent", reqWave: 40, outpostPower: 9500, bossName: "İmparator Malakor", bossPower: 16000, taxBase: { gold: 1400, wood: 260, iron: 220, powder: 130 }, bonusText: "+%20 Tüm Ordu Gücü ve Kale Canı" }
+    ];
+
+    const BLOODMOON_DOCTRINES = {
+      iron: { name: "Demir Savunma", desc: "Kale hasarı -%20, 1.0x Ödül", castleRed: 0.20, dmgMult: 1.0, enemyMult: 1.0, rewardMult: 1.0, fee: 0 },
+      assault: { name: "Ağır Taarruz", desc: "+%20 Hasar, +%15 Düşman Gücü, 1.25x Ödül", castleRed: 0, dmgMult: 1.20, enemyMult: 1.15, rewardMult: 1.25, fee: 0 },
+      banner: { name: "Kraliyet Sancağı", desc: "Altın öde, 1.5x Ödül + Garanti Yüksek Ekipman", castleRed: 0.10, dmgMult: 1.10, enemyMult: 1.05, rewardMult: 1.50, fee: 120 }
+    };
+
+    const ACHIEVEMENTS_DATA = [
+      { id: "ach_w5", name: "İlk Sınır", desc: "Dalga 5'e ulaş.", target: 5, get: s => s.highestWave, gold: 80, iron: 20 },
+      { id: "ach_w15", name: "Demir İrade", desc: "Dalga 15'e ulaş.", target: 15, get: s => s.highestWave, gold: 450, iron: 80 },
+      { id: "ach_w30", name: "Kuşatma Efsanesi", desc: "Dalga 30'a ulaş.", target: 30, get: s => s.highestWave, gold: 2200, iron: 300 },
+      { id: "ach_k100", name: "Savaş Meydanı", desc: "Toplam 100 düşman yok et.", target: 100, get: s => s.stats.kills, gold: 100, iron: 25 },
+      { id: "ach_k1000", name: "Ölümsüz Muhafız", desc: "Toplam 1.000 düşman yok et.", target: 1000, get: s => s.stats.kills, gold: 900, iron: 150 },
+      { id: "ach_age2", name: "Taş Devri Bitti", desc: "Çağ II (Taş Hisar) dönemine geç.", target: 1, get: s => s.ageIndex, gold: 200, iron: 40 },
+      { id: "ach_age4", name: "Modern Çağ", desc: "Çağ IV (Çelik İstihkam) dönemine geç.", target: 3, get: s => s.ageIndex, gold: 1800, iron: 250 },
+      { id: "ach_promo1", name: "İlk Uzmanlaşma", desc: "Herhangi bir birimi terfi ettir.", target: 1, get: s => Object.values(s.promotions).filter(Boolean).length, gold: 150, iron: 30 },
+      { id: "ach_promo4", name: "Elit Ordu", desc: "4 sınıfın tamamını terfi ettir.", target: 4, get: s => Object.values(s.promotions).filter(Boolean).length, gold: 1200, iron: 200 },
+      { id: "ach_merge1", name: "Demirci Çırağı", desc: "5x ekipman birleştirme yap.", target: 1, get: s => s.stats.merges, gold: 120, iron: 30 },
+      { id: "ach_merge10", name: "Usta Demirci", desc: "10 kez 5x birleştirme yap.", target: 10, get: s => s.stats.merges, gold: 1100, iron: 180 },
+      { id: "ach_cmd3", name: "Savaş Konseyi", desc: "En az 3 Komutan işe al.", target: 3, get: s => Object.values(s.commanders).filter(c => c.hired).length, gold: 600, iron: 100 },
+      { id: "ach_acad20", name: "Kraliyet Alimi", desc: "Akademide toplam 20 seviye aç.", target: 20, get: s => s.getAcademyTotalLvl(), gold: 500, iron: 90 },
+      { id: "ach_reg1", name: "İlk Fetih", desc: "Dünya Haritasında 1 bölge fethet.", target: 1, get: s => s.getConqueredCount(), gold: 300, iron: 60 },
+      { id: "ach_reg6", name: "Dünya Hakimi", desc: "6 bölgenin tamamını fethet.", target: 6, get: s => s.getConqueredCount(), gold: 8000, iron: 1000 },
+      { id: "ach_bm1", name: "Kanlı Ay Fatihi", desc: "Kanlı Ay Kuşatmasında zafer kazan.", target: 1, get: s => s.stats.bloodMoonClears, gold: 650, iron: 120 }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO SENTETİK SES MOTORU
+    // =========================================================================
+    class AudioEngine {
+      constructor() { this.ctx = null; this.enabled = true; }
+      init() {
+        if (!this.enabled) return null;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+          return this.ctx;
+        } catch (err) { return null; }
+      }
+      tone(freq, type, dur, vol = 0.05, delay = 0, endFreq = null) {
+        const c = this.init(); if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator(), gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur);
+      }
+      noise(dur, vol = 0.09, freq = 900) {
+        const c = this.init(); if (!c) return;
+        const size = Math.floor(c.sampleRate * dur);
+        const buf = c.createBuffer(1, size, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (size * 0.35));
+        const src = c.createBufferSource(); src.buffer = buf;
+        const flt = c.createBiquadFilter(); flt.type = "lowpass"; flt.frequency.value = freq;
+        const g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+        src.connect(flt); flt.connect(g); g.connect(c.destination); src.start();
+      }
+      playShoot(ageIdx) {
+        if (ageIdx >= 4) this.tone(880, "sine", 0.07, 0.035, 0, 220);
+        else if (ageIdx >= 2) this.noise(0.06, 0.06, 1500);
+        else this.tone(420, "triangle", 0.05, 0.03, 0, 180);
+      }
+      playExplosion() { this.noise(0.20, 0.11, 420); }
+      playClash() { this.tone(290, "sawtooth", 0.04, 0.02, 0, 120); }
+      playGold() { this.tone(1046, "sine", 0.07, 0.04, 0); this.tone(1318, "sine", 0.10, 0.04, 0.04); }
+      playUpgrade() { this.tone(523, "triangle", 0.08, 0.05, 0); this.tone(659, "triangle", 0.10, 0.05, 0.05); }
+      playAnvil() { this.tone(1450, "triangle", 0.06, 0.08, 0, 920); this.tone(880, "sine", 0.18, 0.06, 0.04, 440); }
+      playSkill() { this.tone(440, "sawtooth", 0.12, 0.06, 0, 880); this.tone(660, "triangle", 0.18, 0.06, 0.08); }
+      playBloodHorn() { this.tone(146, "sawtooth", 0.55, 0.09, 0, 130); this.tone(220, "triangle", 0.50, 0.06, 0.08, 195); }
+      playEvolve() {
+        this.tone(523.25, "triangle", 0.14, 0.08, 0);
+        this.tone(659.25, "triangle", 0.14, 0.08, 0.10);
+        this.tone(783.99, "triangle", 0.16, 0.08, 0.20);
+        this.tone(1046.5, "sine", 0.34, 0.10, 0.32);
+      }
+      playVictory() { this.tone(587, "triangle", 0.11, 0.06, 0); this.tone(740, "triangle", 0.11, 0.06, 0.09); this.tone(880, "sine", 0.22, 0.07, 0.18); }
+      playDefeat() { this.tone(240, "sawtooth", 0.18, 0.06, 0); this.tone(180, "sawtooth", 0.22, 0.06, 0.16); this.tone(130, "sawtooth", 0.30, 0.07, 0.34); }
+    }
+
+    // =========================================================================
+    // 3. OYUN DURUMU VE HESAPLAMALAR (GameState)
+    // =========================================================================
+    const SAVE_KEY = "caglar_boyu_evrim_faz3_v1";
+
+    class GameState {
+      constructor() { this.resetToDefault(); }
+      resetToDefault() {
+        this.res = { gold: 25, wood: 15, iron: 8, powder: 0 };
+        this.vault = { gold: 0, wood: 0, iron: 0, powder: 0 };
+        this.taxVault = { gold: 0, wood: 0, iron: 0, powder: 0 };
+        this.wave = 1;
+        this.highestWave = 1;
+        this.ageIndex = 0;
+        this.units = { infantry: 0, archer: 1, siege: 0, support: 0 };
+        this.promotions = { infantry: null, archer: null, siege: null, support: null };
+        this.castle = { wall: 1, armor: 0, repairRate: 0 };
+        this.facilities = {
+          lumber: { cap: 1, qual: 1 },
+          mine: { cap: 1, qual: 1 },
+          alchemy: { cap: 0, qual: 1 },
+          tax: { cap: 1, qual: 1 }
+        };
+        this.consumables = { fireOil: 0, steelPlate: 0, warRation: 0 };
+        this.equipment = { weapon_1: 1 };
+        this.commanders = {};
+        for (const c of COMMANDERS_DATA) this.commanders[c.id] = { hired: false, level: 1, equip: null };
+        this.academy = {};
+        this.regions = {};
+        for (const r of WORLD_REGIONS) this.regions[r.id] = { outposts: 0, conquered: false, taxShare: 20 };
+        this.selectedRegion = "r1";
+        this.bloodMoonCd = 0;
+        this.selectedDoctrine = "iron";
+        this.decrees = [];
+        this.decreeTimer = 900;
+        this.achievementsClaimed = {};
+        this.stats = { kills: 0, merges: 0, bloodMoonClears: 0, skillsUsed: 0 };
+        this.settings = { sound: true, autoWave: false, autoSkill: false, speed: 1 };
+        this.lastSaveTime = Date.now();
+        this.generateDecrees();
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return null;
+          return this.hydrate(JSON.parse(raw));
+        } catch (err) { return null; }
+      }
+
+      hydrate(d) {
+        this.resetToDefault();
+        if (!d || typeof d !== "object") return null;
+        this.res = { ...this.res, ...(d.res || {}) };
+        this.vault = { ...this.vault, ...(d.vault || {}) };
+        this.taxVault = { ...this.taxVault, ...(d.taxVault || {}) };
+        if (typeof d.wave === "number") this.wave = Math.max(1, d.wave);
+        if (typeof d.highestWave === "number") this.highestWave = Math.max(this.wave, d.highestWave);
+        if (typeof d.ageIndex === "number") this.ageIndex = Math.min(4, Math.max(0, d.ageIndex));
+        if (d.units) this.units = { ...this.units, ...d.units };
+        if (d.promotions) this.promotions = { ...this.promotions, ...d.promotions };
+        if (d.castle) this.castle = { ...this.castle, ...d.castle };
+        if (d.facilities) for (const f of FACILITIES_DATA) if (d.facilities[f.id]) this.facilities[f.id] = { ...this.facilities[f.id], ...d.facilities[f.id] };
+        if (d.consumables) this.consumables = { ...this.consumables, ...d.consumables };
+        if (d.equipment) this.equipment = d.equipment;
+        if (d.commanders) for (const c of COMMANDERS_DATA) if (d.commanders[c.id]) this.commanders[c.id] = { ...this.commanders[c.id], ...d.commanders[c.id] };
+        if (d.academy) this.academy = d.academy;
+        if (d.regions) for (const r of WORLD_REGIONS) if (d.regions[r.id]) this.regions[r.id] = { ...this.regions[r.id], ...d.regions[r.id] };
+        if (d.selectedRegion) this.selectedRegion = d.selectedRegion;
+        if (typeof d.bloodMoonCd === "number") this.bloodMoonCd = Math.max(0, d.bloodMoonCd);
+        if (d.selectedDoctrine) this.selectedDoctrine = d.selectedDoctrine;
+        if (Array.isArray(d.decrees) && d.decrees.length) this.decrees = d.decrees;
+        if (typeof d.decreeTimer === "number") this.decreeTimer = Math.max(1, d.decreeTimer);
+        if (d.achievementsClaimed) this.achievementsClaimed = d.achievementsClaimed;
+        if (d.stats) this.stats = { ...this.stats, ...d.stats };
+        if (d.settings) this.settings = { ...this.settings, ...d.settings };
+        const prev = d.lastSaveTime || Date.now();
+        this.lastSaveTime = Date.now();
+        return Math.floor((Date.now() - prev) / 1000);
+      }
+
+      save() {
+        try {
+          this.lastSaveTime = Date.now();
+          localStorage.setItem(SAVE_KEY, JSON.stringify({
+            res: this.res, vault: this.vault, taxVault: this.taxVault, wave: this.wave, highestWave: this.highestWave,
+            ageIndex: this.ageIndex, units: this.units, promotions: this.promotions, castle: this.castle,
+            facilities: this.facilities, consumables: this.consumables, equipment: this.equipment,
+            commanders: this.commanders, academy: this.academy, regions: this.regions,
+            selectedRegion: this.selectedRegion, bloodMoonCd: this.bloodMoonCd, selectedDoctrine: this.selectedDoctrine,
+            decrees: this.decrees, decreeTimer: this.decreeTimer, achievementsClaimed: this.achievementsClaimed,
+            stats: this.stats, settings: this.settings, lastSaveTime: this.lastSaveTime
+          }));
+        } catch (err) {}
+      }
+
+      getAge() { return AGES_DATA[this.ageIndex] || AGES_DATA[0]; }
+      getNextAge() { return AGES_DATA[this.ageIndex + 1] || null; }
+
+      // Akademi & Bölge Bonusları
+      acad(id) { return this.academy[id] || 0; }
+      getAcademyTotalLvl() { return Object.values(this.academy).reduce((a, b) => a + (b || 0), 0); }
+      getConqueredCount() { return Object.values(this.regions).filter(r => r.conquered).length; }
+
+      getBonuses() {
+        const reg = this.regions;
+        const costDisc = Math.min(0.45, this.acad("l_guild") * 0.02 + (reg.r2?.conquered ? 0.10 : 0));
+        const allResMult = 1 + this.acad("l_golden") * 0.06 + (reg.r5?.conquered ? 0.25 : 0);
+        return {
+          atkMult: (1 + this.acad("a_steel") * 0.03) * (1 + this.acad("a_wrath") * 0.05) * (reg.r6?.conquered ? 1.20 : 1.0),
+          critAdd: this.acad("a_crit") * 0.015,
+          bossMult: 1 + this.acad("a_pierce") * 0.04,
+          spdMult: 1 + this.acad("a_haste") * 0.02,
+          siegeRegionMult: reg.r3?.conquered ? 1.20 : 1.0,
+          enemySlowMult: reg.r4?.conquered ? 0.88 : 1.0,
+          castleHpMult: (1 + this.acad("d_rock") * 0.05) * (reg.r6?.conquered ? 1.20 : 1.0),
+          castleRedAdd: this.acad("d_wall") * 0.02,
+          waveHealPct: 0.15 + this.acad("d_mason") * 0.03,
+          thornsPct: this.acad("d_moat") * 0.15,
+          unitHpMult: 1 + this.acad("d_unbreak") * 0.04,
+          waveGoldMult: (1 + this.acad("l_loot") * 0.04 + (reg.r1?.conquered ? 0.12 : 0)) * allResMult,
+          facilityMult: (1 + this.acad("l_mines") * 0.05) * allResMult,
+          taxMult: (1 + this.acad("l_tax") * 0.06) * allResMult,
+          costMult: 1 - costDisc,
+          cdMult: Math.max(0.45, 1 - this.acad("m_cd") * 0.025),
+          rareForgeAdd: this.acad("m_rune") * 0.03,
+          skillTowerMult: 1 + this.acad("m_echo") * 0.04,
+          buffPowerMult: 1 + this.acad("m_ammo") * 0.05,
+          cmdEquipMult: 3.0 * (1 + this.acad("m_wisdom") * 0.06)
+        };
+      }
+
+      canAfford(costObj) {
+        for (const k in costObj) if ((this.res[k] || 0) < (costObj[k] || 0)) return false;
+        return true;
+      }
+      spend(costObj) {
+        if (!this.canAfford(costObj)) return false;
+        for (const k in costObj) this.res[k] = Math.max(0, (this.res[k] || 0) - (costObj[k] || 0));
+        return true;
+      }
+
+      getEquipBonuses() {
+        const b = this.getBonuses();
+        let atk = 0, hp = 0, armor = 0;
+        const autoEquipped = { weapon: null, armor: null };
+        for (const cat of ["weapon", "armor"]) {
+          for (let t = 6; t >= 1; t--) {
+            if ((this.equipment[`${cat}_${t}`] || 0) > 0) {
+              autoEquipped[cat] = t;
+              const tm = EQUIP_TIERS[t - 1].mult;
+              if (cat === "weapon") atk += 7 * tm;
+              else { hp += 40 * tm; armor += 3 * tm; }
+              break;
+            }
+          }
+        }
+        for (const c of COMMANDERS_DATA) {
+          const cs = this.commanders[c.id];
+          if (cs && cs.hired && cs.equip) {
+            const [cat, tStr] = cs.equip.split("_");
+            const tierObj = EQUIP_TIERS[parseInt(tStr, 10) - 1];
+            if (tierObj) {
+              const tm = tierObj.mult * b.cmdEquipMult * (1 + (cs.level - 1) * 0.15);
+              if (cat === "weapon") atk += 7 * tm;
+              else { hp += 40 * tm; armor += 3 * tm; }
+            }
+          }
+        }
+        return { atk: Math.round(atk), hp: Math.round(hp), armor: Math.round(armor), autoEquipped };
+      }
+
+      getMaxCastleHp() {
+        const b = this.getBonuses(), eq = this.getEquipBonuses();
+        const ageM = 1 + this.ageIndex * 0.55;
+        return Math.floor(((120 + this.castle.wall * 40 + Math.pow(this.castle.wall, 1.35) * 12) * ageM + eq.hp) * b.castleHpMult);
+      }
+
+      getCastleDamageReduction() {
+        const b = this.getBonuses(), eq = this.getEquipBonuses();
+        let red = Math.min(0.65, this.castle.armor * 0.04 + eq.armor * 0.004 + b.castleRedAdd);
+        if (this.consumables.steelPlate > 0) red = Math.min(0.85, red + 0.25 * b.buffPowerMult);
+        return red;
+      }
+
+      getFacilityRate(fac) {
+        const fs = this.facilities[fac.id];
+        if (!fs || fs.cap <= 0) return 0;
+        const b = this.getBonuses();
+        return Number((fac.baseRate * fs.cap * (1 + (fs.qual - 1) * 0.30) * (1 + this.ageIndex * 0.35) * b.facilityMult).toFixed(2));
+      }
+
+      getFacilityCost(fac, type) {
+        const fs = this.facilities[fac.id];
+        const lvl = type === "cap" ? fs.cap : fs.qual;
+        const base = type === "cap" ? fac.baseCapCost : fac.baseQualCost;
+        return { gold: Math.max(5, Math.floor(base * Math.pow(type === "cap" ? 1.38 : 1.52, lvl) * this.getBonuses().costMult)) };
+      }
+
+      getUnitUpgradeCost(key, count = 1) {
+        const cm = this.getBonuses().costMult;
+        const baseGold = { infantry: 18, archer: 15, siege: 60, support: 40 }[key];
+        const mult = { infantry: 1.32, archer: 1.30, siege: 1.38, support: 1.36 }[key];
+        let gold = 0, wood = 0, iron = 0;
+        const startLvl = this.units[key];
+        for (let i = 0; i < count; i++) {
+          const l = startLvl + i;
+          gold += Math.max(5, Math.floor(baseGold * Math.pow(mult, l) * cm));
+          if (l >= 3) wood += Math.floor(4 * Math.pow(1.25, l - 3) * cm);
+          if (l >= 5) iron += Math.floor(3 * Math.pow(1.25, l - 5) * cm);
+        }
+        return { gold, wood, iron };
+      }
+
+      getCastleCost(key) {
+        const cm = this.getBonuses().costMult;
+        const lvl = this.castle[key];
+        const base = { wall: 20, armor: 28, repairRate: 35 }[key];
+        return {
+          gold: Math.max(5, Math.floor(base * Math.pow(1.36, lvl) * cm)),
+          wood: lvl >= 2 ? Math.floor(6 * Math.pow(1.28, lvl - 2) * cm) : 0,
+          iron: key === "armor" && lvl >= 1 ? Math.floor(5 * Math.pow(1.3, lvl - 1) * cm) : 0
+        };
+      }
+
+      getUnitStats(key) {
+        const lvl = Math.max(1, this.units[key]);
+        const b = this.getBonuses(), eq = this.getEquipBonuses(), ageM = this.getAge().powerMult;
+        const promo = this.promotions[key];
+        const oilMult = this.consumables.fireOil > 0 ? (1 + 0.25 * b.buffPowerMult) : 1.0;
+        const rationSpd = this.consumables.warRation > 0 ? (1 + 0.35 * b.buffPowerMult) : 1.0;
+        const totalSpd = b.spdMult * rationSpd;
+        const totalAtkM = ageM * b.atkMult * oilMult;
+
+        if (key === "infantry") {
+          let hp = Math.floor(((40 + lvl * 20) * ageM + eq.hp * 0.15) * b.unitHpMult);
+          let dmg = Math.floor((6 + lvl * 3.5) * totalAtkM + eq.atk * 0.45);
+          let dmgRed = Math.min(0.45, this.acad("d_unbreak") * 0.02), stun = 0, lifesteal = 0, atkRate = 0.85 / totalSpd;
+          if (promo === "A") { hp = Math.floor(hp * 1.75); dmgRed = Math.min(0.75, dmgRed + 0.40); stun = 0.22; }
+          else if (promo === "B") { dmg = Math.floor(dmg * 1.60); atkRate /= 1.30; lifesteal = 0.25; }
+          return { hp, dmg, dmgRed, stun, lifesteal, atkRate, maxAlive: Math.min(7, 1 + Math.floor(lvl / 3)), spawnInterval: Math.max(2.3, 5.6 - lvl * 0.2) };
+        }
+        if (key === "archer") {
+          let dmg = Math.floor(((7 + lvl * 4.2) * totalAtkM + eq.atk * 0.65) * b.skillTowerMult);
+          let rate = Math.max(0.25, (1.0 - lvl * 0.03) / totalSpd);
+          let crit = Math.min(0.70, 0.12 + lvl * 0.015 + b.critAdd);
+          let critMult = promo === "A" ? 2.85 : 1.85;
+          let bossMult = (promo === "A" ? 1.40 : 1.0) * b.bossMult;
+          let multiShot = promo === "B" ? 2 : 1;
+          let burnDps = promo === "B" ? Math.floor(dmg * 0.35) : 0;
+          return { dmg, rate, crit, critMult, bossMult, multiShot, burnDps, ignoreArmor: promo === "A" };
+        }
+        if (key === "siege") {
+          let dmg = Math.floor(((16 + lvl * 9.5) * totalAtkM + eq.atk * 1.1) * b.siegeRegionMult * b.skillTowerMult);
+          let rate = Math.max(0.95, (2.6 - lvl * 0.05) / totalSpd);
+          let radius = Math.min(135, 52 + lvl * 3), pierce = 1, knockback = 0, bossMult = b.bossMult;
+          if (promo === "A") { radius = Math.floor(radius * 1.55); dmg = Math.floor(dmg * 1.25); knockback = 18; }
+          else if (promo === "B") { rate /= 1.45; pierce = 3; radius = 0; bossMult *= 1.5; }
+          return { dmg, rate, radius, pierce, knockback, bossMult };
+        }
+        let dmg = Math.floor(((6 + lvl * 3.8) * totalAtkM + eq.atk * 0.45) * b.skillTowerMult);
+        let rate = Math.max(0.60, (1.55 - lvl * 0.035) / totalSpd);
+        let chains = promo === "A" ? 4 : Math.min(3, 2 + Math.floor(lvl / 5));
+        let slow = promo === "A" ? 0.40 : 0.24;
+        let healAmt = promo === "B" ? Math.floor((14 + lvl * 7) * ageM) : 0;
+        return { dmg, rate, chains, slow, healAmt, isEngineer: promo === "B" };
+      }
+
+      getTotalPower() {
+        let p = 0;
+        if (this.units.archer > 0) { const a = this.getUnitStats("archer"); p += a.dmg * a.multiShot * (1 / a.rate); }
+        if (this.units.infantry > 0) { const i = this.getUnitStats("infantry"); p += (i.dmg * 1.4 + i.hp * 0.1) * i.maxAlive; }
+        if (this.units.siege > 0) { const s = this.getUnitStats("siege"); p += s.dmg * 1.8 * (1 / s.rate); }
+        if (this.units.support > 0) { const sp = this.getUnitStats("support"); p += (sp.dmg * sp.chains + sp.healAmt) * (1 / sp.rate); }
+        return Math.floor(p);
+      }
+
+      getRegionMinuteTax(reg) {
+        const rs = this.regions[reg.id];
+        if (!rs || !rs.conquered) return { gold: 0, wood: 0, iron: 0, powder: 0 };
+        const m = (rs.taxShare / 20) * this.getBonuses().taxMult;
+        return {
+          gold: Math.floor(reg.taxBase.gold * m),
+          wood: Math.floor(reg.taxBase.wood * m),
+          iron: Math.floor(reg.taxBase.iron * m),
+          powder: Math.floor(reg.taxBase.powder * m)
+        };
+      }
+
+      getTotalMinuteTax() {
+        const sum = { gold: 0, wood: 0, iron: 0, powder: 0 };
+        for (const r of WORLD_REGIONS) {
+          const t = this.getRegionMinuteTax(r);
+          sum.gold += t.gold; sum.wood += t.wood; sum.iron += t.iron; sum.powder += t.powder;
+        }
+        return sum;
+      }
+
+      generateDecrees() {
+        const w = this.highestWave;
+        const pool = [
+          { type: "waves", title: "Sınır Savunması", target: 3, desc: "3 dalga temizle", gold: 60 + w * 18, iron: 12 + w * 2 },
+          { type: "kills", title: "Meydan Muharebesi", target: 25 + w * 3, desc: `${25 + w * 3} düşman yok et`, gold: 75 + w * 20, iron: 15 + w * 2 },
+          { type: "gold", title: "Hazine Akışı", target: 80 + w * 35, desc: `${80 + w * 35} Altın kazan`, gold: 90 + w * 22, iron: 18 + w * 2 },
+          { type: "forge", title: "Demirci Mesaisi", target: 2, desc: "2 eşya döv veya 5x birleştir", gold: 85 + w * 18, iron: 20 + w * 3 },
+          { type: "skills", title: "Komuta Disiplini", target: 4, desc: "4 kez Komutan yeteneği kullan", gold: 70 + w * 16, iron: 14 + w * 2 }
+        ].sort(() => Math.random() - 0.5).slice(0, 3);
+        this.decrees = pool.map((p, idx) => ({ ...p, id: `dec_${Date.now()}_${idx}`, progress: 0, claimed: false }));
+      }
+
+      trackDecree(type, amt) {
+        for (const d of this.decrees) {
+          if (!d.claimed && d.type === type && d.progress < d.target) d.progress = Math.min(d.target, d.progress + amt);
+        }
+      }
+
+      hasAnyMergeReady() {
+        for (const cat of ["weapon", "armor"]) for (let t = 1; t <= 5; t++) if ((this.equipment[`${cat}_${t}`] || 0) >= 5) return true;
+        return false;
+      }
+
+      getReadyCollectablesCount() {
+        let c = 0;
+        if (Math.floor(this.vault.gold) + Math.floor(this.vault.wood) + Math.floor(this.vault.iron) + Math.floor(this.vault.powder) > 0) c++;
+        if (Math.floor(this.taxVault.gold) + Math.floor(this.taxVault.wood) + Math.floor(this.taxVault.iron) + Math.floor(this.taxVault.powder) > 0) c++;
+        c += this.decrees.filter(d => !d.claimed && d.progress >= d.target).length;
+        c += ACHIEVEMENTS_DATA.filter(a => !this.achievementsClaimed[a.id] && a.get(this) >= a.target).length;
+        return c;
+      }
+    }
+
+    // =========================================================================
+    // 4. CANLI 60 FPS SAVAŞ MOTORU (BattleEngine + Kanlı Ay)
+    // =========================================================================
+    class BattleEngine {
+      constructor(state, audio) {
+        this.state = state; this.audio = audio;
+        this.width = 960; this.height = 355; this.groundY = 285; this.castleX = 165;
+        this.castleHp = state.getMaxCastleHp();
+        this.waveActive = false; this.defeated = false;
+        this.bloodMoon = { active: false, stage: 0, doctrine: "iron", bankGold: 0, bankIron: 0, bankEquip: null };
+
+        this.enemies = []; this.allies = []; this.projectiles = [];
+        this.particles = []; this.floatingTexts = []; this.beams = []; this.skyArrows = [];
+        this.embers = Array.from({ length: 28 }, () => ({ x: Math.random() * 960, y: Math.random() * 355, s: 1.5 + Math.random() * 2.5, vy: 20 + Math.random() * 35 }));
+
+        this.spawnQueue = []; this.totalWaveEnemies = 0; this.killedInWave = 0;
+        this.spawnTimer = 0; this.autoWaveTimer = 0;
+        this.timers = { archer: 0, siege: 0, support: 0, infantry: 0, repair: 0 };
+        this.cmdCooldowns = { alparslan: 0, elif: 0, demir: 0, kaan: 0, sarp: 0 };
+        this.buffs = { alparslan: 0, sarp: 0 };
+        this.screenShake = 0;
+      }
+
+      resize(w, h) {
+        this.width = Math.max(320, w); this.height = Math.max(270, h);
+        this.groundY = Math.floor(this.height * 0.80);
+        this.castleX = Math.max(115, Math.min(185, Math.floor(this.width * 0.19)));
+      }
+
+      startWave() {
+        if (this.waveActive || this.defeated || this.bloodMoon.active) return;
+        this.waveActive = true; this.autoWaveTimer = 0;
+        this.enemies = []; this.projectiles = []; this.beams = []; this.skyArrows = [];
+        const w = this.state.wave;
+        const count = Math.min(50, 6 + Math.floor(w * 1.4));
+        this.spawnQueue = [];
+        for (let i = 0; i < count; i++) {
+          const r = Math.random();
+          let type = "warrior";
+          if (w >= 2 && r < 0.28) type = "raider";
+          else if (w >= 3 && r > 0.74) type = "heavy";
+          this.spawnQueue.push(type);
+        }
+        if (w % 5 === 0) {
+          this.spawnQueue.push("boss");
+          ui.showToast(`UYARI: Dalga ${w} Bossu (${this.state.getAge().bossTitle}) yaklaşıyor!`, "danger");
+        }
+        this.totalWaveEnemies = this.spawnQueue.length;
+        this.killedInWave = 0; this.spawnTimer = 0.2; this.timers.infantry = 0.15;
+        if (this.state.units.infantry > 0 && this.allies.length === 0) this.spawnAlly(false);
+        ui.updateAll();
+      }
+
+      startBloodMoon(doctrineKey) {
+        if (this.waveActive || this.bloodMoon.active || this.state.bloodMoonCd > 0) return;
+        const doc = BLOODMOON_DOCTRINES[doctrineKey];
+        if (doc.fee > 0 && !this.state.spend({ gold: doc.fee })) {
+          ui.showToast(`Kraliyet Sancağı için ${doc.fee} Altın gerekiyor!`, "danger");
+          return;
+        }
+        this.state.bloodMoonCd = 300;
+        this.castleHp = this.state.getMaxCastleHp();
+        this.bloodMoon = { active: true, stage: 1, doctrine: doctrineKey, bankGold: 0, bankIron: 0, bankEquip: null };
+        this.audio.playBloodHorn();
+        this.launchBloodMoonStage();
+      }
+
+      launchBloodMoonStage() {
+        this.waveActive = true; this.enemies = []; this.projectiles = []; this.beams = []; this.skyArrows = [];
+        const stg = this.bloodMoon.stage;
+        const count = 8 + stg * 4;
+        this.spawnQueue = [];
+        for (let i = 0; i < count; i++) this.spawnQueue.push(i % 3 === 0 ? "heavy" : "warrior");
+        this.spawnQueue.push("boss");
+        this.totalWaveEnemies = this.spawnQueue.length;
+        this.killedInWave = 0; this.spawnTimer = 0.25;
+        if (this.state.units.infantry > 0 && this.allies.length === 0) this.spawnAlly(false);
+        ui.showToast(`KANLI AY AŞAMA ${stg}/3 BAŞLADI!`, "danger");
+        ui.updateAll();
+      }
+
+      spawnEnemy(type) {
+        const w = this.bloodMoon.active ? Math.max(3, this.state.highestWave + this.bloodMoon.stage * 2) : this.state.wave;
+        const doc = BLOODMOON_DOCTRINES[this.bloodMoon.doctrine];
+        const bmMult = this.bloodMoon.active ? (1.15 + this.bloodMoon.stage * 0.25) * doc.enemyMult : 1.0;
+        const scale = Math.pow(1.16, w - 1) * bmMult;
+        const base = {
+          raider:  { hp: 22, dmg: 4, speed: 60, gold: 2.2, armor: 0, size: 12, color: "#f97316" },
+          warrior: { hp: 38, dmg: 6, speed: 39, gold: 3.2, armor: 2, size: 15, color: "#ef4444" },
+          heavy:   { hp: 78, dmg: 10, speed: 26, gold: 5.2, armor: 6, size: 19, color: "#991b1b" },
+          boss:    { hp: 340, dmg: 22, speed: 21, gold: 26, armor: 10, size: 30, color: "#eab308" }
+        }[type];
+
+        const maxHp = Math.floor(base.hp * scale);
+        this.enemies.push({
+          type, x: this.width + 25, y: this.groundY - Math.random() * 10,
+          hp: maxHp, maxHp,
+          dmg: Math.max(2, Math.floor(base.dmg * Math.pow(1.125, w - 1) * bmMult)),
+          armor: Math.floor(base.armor * (1 + w * 0.08)),
+          speed: base.speed * this.state.getBonuses().enemySlowMult,
+          gold: Math.max(2, Math.round(base.gold * Math.pow(1.10, w - 1))),
+          size: base.size, color: this.bloodMoon.active ? (type === "boss" ? "#f43f5e" : "#991b1b") : base.color,
+          atkCd: 0, slowTimer: 0, slowFactor: 1, stunTimer: 0, burnTimer: 0, burnDps: 0, hitFlash: 0, walkPhase: Math.random() * 6
+        });
+      }
+
+      spawnAlly(isElite = false) {
+        const st = this.state.getUnitStats("infantry");
+        const mult = isElite ? 1.55 : 1.0;
+        this.allies.push({
+          x: this.castleX + 8, y: this.groundY - Math.random() * 8,
+          hp: Math.floor(st.hp * mult), maxHp: Math.floor(st.hp * mult),
+          dmg: Math.floor(st.dmg * mult), dmgRed: st.dmgRed, stun: st.stun, lifesteal: st.lifesteal,
+          atkRate: st.atkRate, promo: this.state.promotions.infantry, isElite,
+          speed: 50, size: isElite ? 16 : 14, atkCd: 0, hitFlash: 0, walkPhase: 0, hasteTimer: 0
+        });
+      }
+
+      useCommanderSkill(cmdId) {
+        const cmd = COMMANDERS_DATA.find(c => c.id === cmdId);
+        const cs = this.state.commanders[cmdId];
+        if (!cmd || !cs?.hired || !this.waveActive || this.cmdCooldowns[cmdId] > 0) return;
+
+        const b = this.state.getBonuses();
+        this.cmdCooldowns[cmdId] = Math.max(5, Math.round(cmd.cd * b.cdMult));
+        this.state.stats.skillsUsed++;
+        this.state.trackDecree("skills", 1);
+        this.audio.playSkill();
+        const ageM = this.state.getAge().powerMult * b.skillTowerMult * (1 + (cs.level - 1) * 0.18);
+
+        if (cmdId === "alparslan") {
+          for (let i = 0; i < 3; i++) this.spawnAlly(true);
+          this.buffs.alparslan = 8.0;
+          ui.showToast("Komutan Alparslan: Kalkan Duvarı! +3 Elit Muhafız & +%60 Piyade Hasarı!", "gold");
+        } else if (cmdId === "elif") {
+          const dmg = Math.floor((22 + this.state.wave * 8) * ageM);
+          for (let i = 0; i < 22; i++) {
+            this.skyArrows.push({ delay: i * 0.05, x: this.castleX + 55 + Math.random() * (this.width - this.castleX - 80), y: -25, targetY: this.groundY, dmg, color: "#fb923c" });
+          }
+          ui.showToast("Nişancı Elif: Ok Yağmuru!", "gold");
+        } else if (cmdId === "demir") {
+          const dmg = Math.floor((45 + this.state.wave * 14) * ageM);
+          for (let i = 0; i < 6; i++) {
+            const tx = this.castleX + 120 + i * ((this.width - this.castleX - 160) / 6);
+            this.skyArrows.push({ delay: i * 0.14, x: tx, y: -35, targetY: this.groundY, dmg, color: "#ef4444", heavy: true });
+          }
+          ui.showToast("Başmühendis Demir: Topçu Barajı!", "danger");
+        } else if (cmdId === "kaan") {
+          const dmg = Math.floor((30 + this.state.wave * 11) * ageM);
+          const pts = [{ x: this.castleX - 28, y: this.groundY - 120 }];
+          for (const e of [...this.enemies]) {
+            e.stunTimer = Math.max(e.stunTimer, 4.0);
+            e.slowTimer = 5.0; e.slowFactor = 0.5;
+            pts.push({ x: e.x, y: e.y - e.size * 0.6 });
+            this.damageEnemy(e, dmg, false, true);
+          }
+          if (pts.length > 1) this.beams.push({ points: pts, color: "#22d3ee", life: 0.45, width: 4 });
+          ui.showToast("Bilgin Kaan: Buz Fırtınası! Tüm düşmanlar 4 sn dondu!", "info");
+        } else if (cmdId === "sarp") {
+          const maxHp = this.state.getMaxCastleHp();
+          const heal = Math.floor(maxHp * 0.25);
+          this.castleHp = Math.min(maxHp, this.castleHp + heal);
+          this.buffs.sarp = 10.0;
+          this.floatingTexts.push({ x: this.castleX - 15, y: this.groundY - 120, text: `+${heal} HP & 2x ALTIN`, color: "#facc15", size: 13, life: 1.1 });
+          ui.showToast(`Stratejist Sarp: Savaş Borusu! +${heal} Onarım, +%45 Hız & 2x Altın!`, "gold");
+        }
+        ui.updateAll();
+      }
+
+      update(dt) {
+        // Gerçek zamanlı tesis üretimi + Harita vergisi + Cooldownlar
+        for (const fac of FACILITIES_DATA) {
+          const rate = this.state.getFacilityRate(fac);
+          if (rate > 0) this.state.vault[fac.res] = (this.state.vault[fac.res] || 0) + rate * dt;
+        }
+        const minTax = this.state.getTotalMinuteTax();
+        for (const k of ["gold", "wood", "iron", "powder"]) {
+          if (minTax[k] > 0) this.state.taxVault[k] = (this.state.taxVault[k] || 0) + (minTax[k] / 60) * dt;
+        }
+        if (this.state.bloodMoonCd > 0) this.state.bloodMoonCd = Math.max(0, this.state.bloodMoonCd - dt);
+        this.state.decreeTimer -= dt;
+        if (this.state.decreeTimer <= 0) {
+          this.state.decreeTimer = 900;
+          this.state.generateDecrees();
+        }
+
+        if (this.defeated) return;
+        const step = Math.min(0.05, dt) * (this.state.settings.speed || 1);
+        if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 12);
+        for (const k in this.cmdCooldowns) if (this.cmdCooldowns[k] > 0) this.cmdCooldowns[k] = Math.max(0, this.cmdCooldowns[k] - step);
+        for (const k in this.buffs) if (this.buffs[k] > 0) this.buffs[k] = Math.max(0, this.buffs[k] - step);
+
+        if (this.bloodMoon.active) {
+          for (const em of this.embers) {
+            em.y -= em.vy * dt;
+            if (em.y < -10) { em.y = this.height + 10; em.x = Math.random() * this.width; }
+          }
+        }
+
+        if (!this.waveActive) {
+          if (this.state.settings.autoWave && !this.bloodMoon.active) {
+            this.autoWaveTimer += dt;
+            if (this.autoWaveTimer >= 1.8) this.startWave();
+          }
+          this.updateEffects(step);
+          return;
+        }
+
+        if (this.state.settings.autoSkill && this.enemies.length > 0) {
+          for (const c of COMMANDERS_DATA) {
+            if (this.state.commanders[c.id]?.hired && this.cmdCooldowns[c.id] <= 0) {
+              this.useCommanderSkill(c.id);
+              break;
+            }
+          }
+        }
+
+        if (this.state.castle.repairRate > 0 && this.castleHp < this.state.getMaxCastleHp()) {
+          this.timers.repair += step;
+          if (this.timers.repair >= 1.0) {
+            this.timers.repair = 0;
+            this.castleHp = Math.min(this.state.getMaxCastleHp(), this.castleHp + this.state.castle.repairRate * (2 + this.state.ageIndex * 2));
+          }
+        }
+
+        if (this.spawnQueue.length > 0) {
+          this.spawnTimer -= step;
+          if (this.spawnTimer <= 0) {
+            const nt = this.spawnQueue.shift();
+            this.spawnEnemy(nt);
+            this.spawnTimer = nt === "boss" ? 1.3 : Math.max(0.38, 1.25 - this.state.wave * 0.02);
+          }
+        }
+
+        if (this.state.units.infantry > 0) {
+          const ist = this.state.getUnitStats("infantry");
+          if (this.allies.length < ist.maxAlive) {
+            this.timers.infantry -= step;
+            if (this.timers.infantry <= 0) { this.spawnAlly(false); this.timers.infantry = ist.spawnInterval; }
+          }
+        }
+
+        const docDmgM = this.bloodMoon.active ? BLOODMOON_DOCTRINES[this.bloodMoon.doctrine].dmgMult : 1.0;
+        const hornSpd = this.buffs.sarp > 0 ? 1.45 : 1.0;
+
+        if (this.enemies.length > 0) {
+          if (this.state.units.archer > 0) {
+            this.timers.archer -= step * hornSpd;
+            if (this.timers.archer <= 0) {
+              const st = this.state.getUnitStats("archer");
+              const targets = [...this.enemies].sort((a, b) => a.x - b.x).slice(0, st.multiShot);
+              for (const t of targets) {
+                const isCrit = Math.random() < st.crit;
+                let dmg = Math.floor((isCrit ? st.dmg * st.critMult : st.dmg) * docDmgM);
+                if (t.type === "boss") dmg = Math.floor(dmg * st.bossMult);
+                this.fireProjectile("archer", this.castleX - 18, this.groundY - 92, t, dmg, isCrit, 0, st.ignoreArmor, st.burnDps, 1, 0);
+              }
+              this.timers.archer = st.rate;
+            }
+          }
+          if (this.state.units.siege > 0) {
+            this.timers.siege -= step * hornSpd;
+            if (this.timers.siege <= 0) {
+              const st = this.state.getUnitStats("siege");
+              const target = this.getClosestEnemy();
+              if (target) {
+                let dmg = Math.floor(st.dmg * docDmgM);
+                if (target.type === "boss") dmg = Math.floor(dmg * st.bossMult);
+                this.fireProjectile("siege", this.castleX - 64, this.groundY - 72, target, dmg, false, st.radius, false, 0, st.pierce, st.knockback);
+                this.timers.siege = st.rate;
+              }
+            }
+          }
+          if (this.state.units.support > 0) {
+            this.timers.support -= step * hornSpd;
+            if (this.timers.support <= 0) {
+              const st = this.state.getUnitStats("support");
+              if (st.isEngineer) {
+                this.castleHp = Math.min(this.state.getMaxCastleHp(), this.castleHp + Math.floor(st.healAmt * 0.6));
+                const hurt = [...this.allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+                if (hurt) {
+                  hurt.hp = Math.min(hurt.maxHp, hurt.hp + st.healAmt); hurt.hasteTimer = 2.5;
+                  this.beams.push({ points: [{ x: this.castleX - 28, y: this.groundY - 120 }, { x: hurt.x, y: hurt.y - 12 }], color: "#10b981", life: 0.25, width: 3 });
+                }
+              } else {
+                const sorted = [...this.enemies].sort((a, b) => a.x - b.x).slice(0, st.chains);
+                const pts = [{ x: this.castleX - 28, y: this.groundY - 120 }];
+                for (const e of sorted) {
+                  e.slowTimer = 3.0; e.slowFactor = 1 - st.slow;
+                  pts.push({ x: e.x, y: e.y - e.size * 0.6 });
+                  this.damageEnemy(e, Math.floor(st.dmg * docDmgM), false, false);
+                }
+                if (pts.length > 1) this.beams.push({ points: pts, color: this.state.getAge().palette.support, life: 0.24, width: 3 });
+              }
+              this.timers.support = st.rate;
+            }
+          }
+        }
+
+        for (let i = this.skyArrows.length - 1; i >= 0; i--) {
+          const sa = this.skyArrows[i];
+          if (sa.delay > 0) { sa.delay -= step; continue; }
+          sa.y += (sa.heavy ? 540 : 680) * step;
+          if (sa.y >= sa.targetY) {
+            this.dealAoEDamage(sa.x, sa.targetY, sa.heavy ? 95 : 55, sa.dmg, sa.color, sa.heavy ? 18 : 0, Math.floor(sa.dmg * 0.25));
+            this.skyArrows.splice(i, 1);
+          }
+        }
+
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const p = this.projectiles[i];
+          p.t += step / p.duration;
+          if (p.t >= 1) {
+            if (p.aoeRadius > 0) this.dealAoEDamage(p.tx, p.ty, p.aoeRadius, p.dmg, p.color, p.knockback, p.burnDps);
+            else if (p.pierce > 1) {
+              const hits = this.enemies.filter(e => e.hp > 0 && Math.abs(e.x - p.tx) <= 95).slice(0, p.pierce);
+              for (const ht of hits) this.damageEnemy(ht, p.dmg, p.isCrit, true);
+              this.spawnHitParticles(p.tx, p.ty, p.color, 5);
+            } else if (p.target && p.target.hp > 0) {
+              this.damageEnemy(p.target, p.dmg, p.isCrit, p.ignoreArmor);
+              if (p.burnDps > 0 && p.target.hp > 0) { p.target.burnTimer = 3.0; p.target.burnDps = p.burnDps; }
+            }
+            this.projectiles.splice(i, 1);
+          } else {
+            p.x = p.sx + (p.tx - p.sx) * p.t;
+            p.y = p.sy + (p.ty - p.sy) * p.t - Math.sin(p.t * Math.PI) * p.arc;
+          }
+        }
+
+        for (let i = this.allies.length - 1; i >= 0; i--) {
+          const a = this.allies[i];
+          if (a.hitFlash > 0) a.hitFlash -= step;
+          if (a.atkCd > 0) a.atkCd -= step;
+          if (a.hasteTimer > 0) a.hasteTimer -= step;
+          const blocker = this.enemies.find(e => Math.abs(e.x - a.x) <= e.size + a.size + 6);
+          if (blocker) {
+            if (a.atkCd <= 0) {
+              const dmg = Math.floor(a.dmg * docDmgM * (this.buffs.alparslan > 0 ? 1.6 : 1.0));
+              this.damageEnemy(blocker, dmg, false, false);
+              if (a.stun > 0 && Math.random() < a.stun) blocker.stunTimer = Math.max(blocker.stunTimer, 1.1);
+              if (a.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.floor(dmg * a.lifesteal));
+              this.audio.playClash();
+              this.spawnHitParticles(blocker.x - 5, blocker.y - 12, "#facc15", 3);
+              a.atkCd = a.atkRate / (hornSpd * (a.hasteTimer > 0 ? 1.2 : 1.0));
+            }
+          } else if (a.x < this.width * 0.68) { a.x += a.speed * step; a.walkPhase += step * 9; }
+          if (a.hp <= 0) { this.spawnHitParticles(a.x, a.y - 10, "#94a3b8", 6); this.allies.splice(i, 1); }
+        }
+
+        const thornsPct = this.state.getBonuses().thornsPct;
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          if (e.hitFlash > 0) e.hitFlash -= step;
+          if (e.atkCd > 0) e.atkCd -= step;
+          if (e.slowTimer > 0) { e.slowTimer -= step; if (e.slowTimer <= 0) e.slowFactor = 1; }
+          if (e.burnTimer > 0) {
+            e.burnTimer -= step; e.hp -= e.burnDps * step;
+            if (e.hp <= 0) { this.killEnemy(e); continue; }
+          }
+          if (e.stunTimer > 0) { e.stunTimer -= step; continue; }
+
+          const ally = this.allies.find(a => Math.abs(e.x - a.x) <= e.size + a.size + 6);
+          if (ally) {
+            if (e.atkCd <= 0) { ally.hp -= Math.max(1, Math.floor(e.dmg * (1 - ally.dmgRed))); ally.hitFlash = 0.12; e.atkCd = 1.0; }
+          } else if (e.x <= this.castleX + e.size + 8) {
+            if (e.atkCd <= 0) {
+              let red = this.state.getCastleDamageReduction();
+              if (this.bloodMoon.active) red = Math.min(0.90, red + BLOODMOON_DOCTRINES[this.bloodMoon.doctrine].castleRed);
+              const taken = Math.max(1, Math.floor(e.dmg * (1 - red)));
+              this.castleHp = Math.max(0, this.castleHp - taken);
+              if (thornsPct > 0) this.damageEnemy(e, Math.max(1, Math.floor(e.dmg * thornsPct)), false, true);
+              this.spawnHitParticles(this.castleX + 4, e.y - 15, "#ef4444", 5);
+              e.atkCd = 1.1;
+              if (this.castleHp <= 0) { this.triggerDefeat(); return; }
+            }
+          } else { e.x -= e.speed * e.slowFactor * step; e.walkPhase += step * 8 * e.slowFactor; }
+        }
+
+        this.updateEffects(step);
+        if (this.spawnQueue.length === 0 && this.enemies.length === 0) this.completeWave();
+      }
+
+      updateEffects(step) {
+        for (let i = this.beams.length - 1; i >= 0; i--) { this.beams[i].life -= step; if (this.beams[i].life <= 0) this.beams.splice(i, 1); }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i]; pt.life -= step;
+          if (pt.life <= 0) { this.particles.splice(i, 1); continue; }
+          if (pt.ring) pt.r += pt.vr * step; else { pt.x += pt.vx * step; pt.y += pt.vy * step; pt.vy += 260 * step; }
+        }
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = this.floatingTexts[i]; ft.life -= step; ft.y -= 30 * step;
+          if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+      }
+
+      getClosestEnemy() {
+        let best = null, minX = Infinity;
+        for (const e of this.enemies) if (e.hp > 0 && e.x < minX) { minX = e.x; best = e; }
+        return best;
+      }
+
+      fireProjectile(kind, sx, sy, target, dmg, isCrit, aoeRadius, ignoreArmor, burnDps, pierce, knockback) {
+        const age = this.state.getAge();
+        const dist = Math.hypot(target.x - sx, target.y - sy);
+        const isLaser = this.state.ageIndex >= 4 && kind !== "siege";
+        const speed = kind === "siege" ? (pierce > 1 ? 650 : 320) : isLaser ? 980 : 560;
+        const duration = Math.max(0.11, dist / speed);
+        const arc = kind === "siege" && pierce === 1 ? Math.min(125, dist * 0.27) : isLaser ? 0 : Math.min(44, dist * 0.1);
+        this.projectiles.push({
+          kind, sx, sy, x: sx, y: sy, tx: target.x, ty: target.y - target.size * 0.6,
+          t: 0, duration, arc, target, dmg, isCrit, aoeRadius, ignoreArmor, burnDps, pierce, knockback,
+          color: burnDps > 0 ? "#fb923c" : kind === "siege" ? age.palette.siege : age.palette.proj
+        });
+        this.audio.playShoot(this.state.ageIndex);
+      }
+
+      dealAoEDamage(x, y, radius, dmg, color, knockback = 0, burnDps = 0) {
+        this.audio.playExplosion();
+        if (knockback > 0) this.screenShake = 4;
+        this.particles.push({ ring: true, x, y, r: 8, vr: radius * 4.5, color, life: 0.24, maxLife: 0.24 });
+        this.spawnHitParticles(x, y, color, 8);
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          if (Math.abs(e.x - x) <= radius + e.size) {
+            if (knockback > 0 && e.type !== "boss") e.x = Math.min(this.width - 15, e.x + knockback);
+            if (burnDps > 0) { e.burnTimer = 3.0; e.burnDps = burnDps; }
+            this.damageEnemy(e, dmg, false, false);
+          }
+        }
+      }
+
+      damageEnemy(e, dmg, isCrit, ignoreArmor) {
+        if (!e || e.hp <= 0) return;
+        const finalDmg = Math.max(1, ignoreArmor ? dmg : Math.floor(dmg - e.armor * 0.35));
+        e.hp -= finalDmg; e.hitFlash = 0.09;
+        this.floatingTexts.push({ x: e.x + (Math.random() * 14 - 7), y: e.y - e.size - 12, text: isCrit ? `${finalDmg}!` : `${finalDmg}`, color: isCrit ? "#facc15" : "#ffffff", size: isCrit ? 14 : 11, life: 0.72 });
+        if (e.hp <= 0) this.killEnemy(e);
+      }
+
+      killEnemy(e) {
+        const idx = this.enemies.indexOf(e);
+        if (idx !== -1) this.enemies.splice(idx, 1);
+        this.killedInWave++;
+        this.state.stats.kills++;
+        this.state.trackDecree("kills", 1);
+
+        const b = this.state.getBonuses();
+        const sarpMult = this.buffs.sarp > 0 ? 2.0 : 1.0;
+        const goldGain = Math.max(1, Math.round(e.gold * b.waveGoldMult * sarpMult));
+        if (!this.bloodMoon.active) {
+          this.state.res.gold += goldGain;
+          this.state.trackDecree("gold", goldGain);
+          this.floatingTexts.push({ x: e.x, y: e.y - e.size - 22, text: `+${goldGain}G`, color: "#facc15", size: 11, life: 0.85 });
+        }
+        this.audio.playGold();
+        this.spawnHitParticles(e.x, e.y - 10, e.color, e.type === "boss" ? 16 : 6);
+
+        if (!this.bloodMoon.active && (e.type === "boss" || Math.random() < 0.035 * sarpMult)) {
+          const cat = Math.random() < 0.5 ? "weapon" : "armor";
+          const tier = e.type === "boss" ? Math.min(3, 1 + Math.floor(this.state.wave / 12)) : 1;
+          const key = `${cat}_${tier}`;
+          this.state.equipment[key] = (this.state.equipment[key] || 0) + 1;
+          this.floatingTexts.push({ x: e.x, y: e.y - e.size - 38, text: `GANİMET: ${EQUIP_TIERS[tier - 1].name} ${EQUIP_CATS[cat].name}!`, color: "#c084fc", size: 12, life: 1.4 });
+        }
+      }
+
+      spawnHitParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          this.particles.push({ ring: false, x, y, vx: (Math.random() - 0.5) * 150, vy: -40 - Math.random() * 100, r: 2 + Math.random() * 2.5, color, life: 0.35 + Math.random() * 0.25, maxLife: 0.6 });
+        }
+      }
+
+      completeWave() {
+        this.waveActive = false; this.allies = [];
+        const b = this.state.getBonuses();
+
+        // Kanlı Ay Kuşatması Aşama Tamamlandı
+        if (this.bloodMoon.active) {
+          const stg = this.bloodMoon.stage;
+          const doc = BLOODMOON_DOCTRINES[this.bloodMoon.doctrine];
+          const mult = stg === 1 ? 1.0 : stg === 2 ? 2.2 : 4.5;
+          const baseG = 90 + this.state.highestWave * 35;
+          this.bloodMoon.bankGold = Math.floor(baseG * mult * doc.rewardMult);
+          this.bloodMoon.bankIron = Math.floor((22 + this.state.highestWave * 7) * mult * doc.rewardMult);
+          if (stg >= 2 || this.bloodMoon.doctrine === "banner") {
+            const tier = stg === 3 ? (this.bloodMoon.doctrine === "banner" ? 4 : 3) : 2;
+            const cat = Math.random() < 0.5 ? "weapon" : "armor";
+            this.bloodMoon.bankEquip = { cat, tier };
+          }
+          this.audio.playVictory();
+          ui.openBloodMoonDecision();
+          return;
+        }
+
+        const clearGold = Math.floor((10 + this.state.wave * 3.8) * b.waveGoldMult);
+        this.state.res.gold += clearGold;
+        this.state.trackDecree("gold", clearGold);
+        this.state.trackDecree("waves", 1);
+        for (const k in this.state.consumables) if (this.state.consumables[k] > 0) this.state.consumables[k]--;
+
+        const maxHp = this.state.getMaxCastleHp();
+        this.castleHp = Math.min(maxHp, this.castleHp + Math.floor(maxHp * b.waveHealPct));
+
+        const cleared = this.state.wave;
+        if (this.state.wave === this.state.highestWave) { this.state.wave++; this.state.highestWave = this.state.wave; }
+        this.state.save();
+        this.audio.playVictory();
+        ui.showToast(`Dalga ${cleared} temizlendi! Zafer Ödülü: +${clearGold} Altın`, "success");
+        ui.updateAll();
+      }
+
+      triggerDefeat() {
+        this.waveActive = false; this.audio.playDefeat();
+        if (this.bloodMoon.active) {
+          this.bloodMoon.active = false;
+          this.castleHp = this.state.getMaxCastleHp();
+          ui.showToast("Kanlı Ay Kuşatması başarısız! Biriken kuşatma ganimeti karanlıkta kayboldu.", "danger");
+          this.state.save(); ui.updateAll();
+          return;
+        }
+        this.defeated = true; this.state.save();
+        document.getElementById("defeat-overlay").classList.remove("hidden");
+        document.getElementById("btn-farm-prev").disabled = this.state.wave <= 1;
+        ui.updateAll();
+      }
+
+      retryCurrentWave() {
+        this.defeated = false; this.enemies = []; this.allies = []; this.projectiles = [];
+        this.castleHp = this.state.getMaxCastleHp();
+        document.getElementById("defeat-overlay").classList.add("hidden");
+        this.startWave();
+      }
+
+      farmPreviousWave() { if (this.state.wave > 1) this.state.wave--; this.retryCurrentWave(); }
+    }
+
+    // =========================================================================
+    // 5. CANVAS 2D ÇİZİM MOTORU (Kanlı Ay Atmosferi Destekli)
+    // =========================================================================
+    class CanvasRenderer {
+      constructor(canvas, engine, state) {
+        this.canvas = canvas; this.ctx = canvas.getContext("2d");
+        this.engine = engine; this.state = state;
+      }
+
+      render() {
+        const ctx = this.ctx, w = this.engine.width, h = this.engine.height, gy = this.engine.groundY, cx = this.engine.castleX;
+        const age = this.state.getAge(), pal = age.palette;
+        const isBM = this.engine.bloodMoon.active;
+
+        ctx.save();
+        if (this.engine.screenShake > 0) ctx.translate((Math.random() - 0.5) * this.engine.screenShake, (Math.random() - 0.5) * this.engine.screenShake);
+        ctx.clearRect(0, 0, w, h);
+
+        // Gökyüzü (Kanlı Ay'da kızıl atmosfer)
+        const sky = ctx.createLinearGradient(0, 0, 0, gy);
+        sky.addColorStop(0, isBM ? "#24050a" : pal.skyTop);
+        sky.addColorStop(1, isBM ? "#7f1d1d" : pal.skyBot);
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, gy);
+
+        if (isBM) {
+          ctx.save();
+          ctx.fillStyle = "#dc2626"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 45;
+          ctx.beginPath(); ctx.arc(w * 0.78, gy * 0.36, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = "rgba(251, 146, 60, 0.75)";
+          for (const em of this.engine.embers) { ctx.beginPath(); ctx.arc(em.x, em.y, em.s, 0, Math.PI * 2); ctx.fill(); }
+        }
+
+        // Zemin
+        const grd = ctx.createLinearGradient(0, gy, 0, h);
+        grd.addColorStop(0, isBM ? "#2b1014" : pal.groundTop);
+        grd.addColorStop(1, isBM ? "#140709" : pal.groundBot);
+        ctx.fillStyle = grd; ctx.fillRect(0, gy, w, h - gy);
+        ctx.strokeStyle = (isBM ? "#ef4444" : pal.accent) + "66"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+
+        // Kale
+        ctx.fillStyle = pal.castleMain; ctx.fillRect(20, gy - 118, cx - 20, 118);
+        ctx.fillStyle = pal.castleTrim; ctx.fillRect(36, gy - 150, 54, 40);
+        for (let x = 22; x < cx - 8; x += 18) ctx.fillRect(x, gy - 128, 10, 12);
+        ctx.fillStyle = this.state.ageIndex === 4 ? "#083344" : "#1c1917";
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(cx - 34, gy - 46, 30, 46, [12, 12, 0, 0]);
+        } else {
+          ctx.rect(cx - 34, gy - 46, 30, 46);
+        }
+        ctx.fill();
+
+        const hiredCmds = COMMANDERS_DATA.filter(c => this.state.commanders[c.id]?.hired);
+        hiredCmds.forEach((c, idx) => {
+          ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(34 + idx * 24, gy - 134, 5.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Birimler
+        for (const a of this.engine.allies) {
+          const bob = Math.sin(a.walkPhase) * 2.5;
+          ctx.fillStyle = a.hitFlash > 0 ? "#ffffff" : a.isElite ? "#facc15" : a.promo === "B" ? "#ef4444" : "#10b981";
+          ctx.beginPath(); ctx.arc(a.x, a.y - a.size + bob, a.size * 0.65, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(a.x - 6, a.y - a.size + 4 + bob, 12, a.size - 4);
+          ctx.fillStyle = "#09090b"; ctx.fillRect(a.x - 12, a.y - a.size * 2 - 6, 24, 4);
+          ctx.fillStyle = "#10b981"; ctx.fillRect(a.x - 12, a.y - a.size * 2 - 6, 24 * Math.max(0, a.hp / a.maxHp), 4);
+        }
+        for (const e of this.engine.enemies) {
+          const bob = e.stunTimer > 0 ? 0 : Math.sin(e.walkPhase) * 2.5;
+          ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : e.stunTimer > 0 ? "#67e8f9" : e.slowTimer > 0 ? "#38bdf8" : e.color;
+          ctx.beginPath(); ctx.arc(e.x, e.y - e.size + bob, e.size * 0.68, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(e.x - e.size * 0.45, e.y - e.size + 4 + bob, e.size * 0.9, e.size - 4);
+          const bw = e.type === "boss" ? 54 : 26;
+          ctx.fillStyle = "#09090b"; ctx.fillRect(e.x - bw / 2, e.y - e.size * 2 - 8, bw, 4);
+          ctx.fillStyle = e.type === "boss" ? "#facc15" : "#ef4444"; ctx.fillRect(e.x - bw / 2, e.y - e.size * 2 - 8, bw * Math.max(0, e.hp / e.maxHp), 4);
+        }
+
+        for (const b of this.engine.beams) {
+          ctx.save(); ctx.strokeStyle = b.color; ctx.lineWidth = b.width; ctx.shadowColor = b.color; ctx.shadowBlur = 10;
+          ctx.beginPath(); b.points.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke(); ctx.restore();
+        }
+        for (const p of this.engine.projectiles) {
+          ctx.save(); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === "siege" ? 5.5 : 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        for (const sa of this.engine.skyArrows) {
+          if (sa.delay > 0) continue;
+          ctx.save(); ctx.strokeStyle = sa.color; ctx.lineWidth = sa.heavy ? 5 : 3;
+          ctx.beginPath(); ctx.moveTo(sa.x - 4, sa.y - 22); ctx.lineTo(sa.x, sa.y); ctx.stroke(); ctx.restore();
+        }
+        for (const pt of this.engine.particles) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          if (pt.ring) { ctx.strokeStyle = pt.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.stroke(); }
+          else { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        }
+        for (const ft of this.engine.floatingTexts) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+          ctx.font = `900 ${ft.size}px Inter, sans-serif`; ctx.textAlign = "center";
+          ctx.fillStyle = "#000000"; ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. ARAYÜZ YÖNETİCİSİ (UIController)
+    // =========================================================================
+    class UIController {
+      constructor(state, engine, audio) {
+        this.state = state; this.engine = engine; this.audio = audio;
+        this.activeTab = "units"; this.bmSubTab = "siege"; this.toastTimer = null;
+      }
+
+      fmtCost(c) {
+        const p = [];
+        if (c.gold > 0) p.push(`<span class="${this.state.res.gold >= c.gold ? 'text-gold-400' : 'text-crimson-400'}">${c.gold} Altın</span>`);
+        if (c.wood > 0) p.push(`<span class="${this.state.res.wood >= c.wood ? 'text-amber-400' : 'text-crimson-400'}">${c.wood} Kereste</span>`);
+        if (c.iron > 0) p.push(`<span class="${this.state.res.iron >= c.iron ? 'text-slate-200' : 'text-crimson-400'}">${c.iron} Demir</span>`);
+        if (c.powder > 0) p.push(`<span class="${this.state.res.powder >= c.powder ? 'text-purple-300' : 'text-crimson-400'}">${c.powder} Barut</span>`);
+        return p.join(" • ");
+      }
+
+      fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      }
+
+      showToast(msg, type = "info") {
+        const el = document.getElementById("toast-banner");
+        const icon = document.getElementById("toast-icon");
+        el.className = "rounded-xl px-4 py-2 border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold shadow-lg ";
+        if (type === "success") { el.className += "bg-emerald-950/90 border-emerald-600/70 text-emerald-100"; icon.className = "fa-solid fa-circle-check text-emerald-400"; }
+        else if (type === "danger") { el.className += "bg-crimson-950/90 border-crimson-600/70 text-crimson-100"; icon.className = "fa-solid fa-triangle-exclamation text-crimson-400"; }
+        else if (type === "gold") { el.className += "bg-amber-950/90 border-gold-400/70 text-amber-100"; icon.className = "fa-solid fa-crown text-gold-400"; }
+        else { el.className += "bg-noir-900/95 border-noir-700 text-zinc-200"; icon.className = "fa-solid fa-circle-info text-sky-400"; }
+        document.getElementById("toast-text").textContent = msg;
+        el.classList.remove("hidden");
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+      }
+      hideToast() { document.getElementById("toast-banner").classList.add("hidden"); }
+      closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+      switchTab(tab) {
+        this.activeTab = tab;
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+        document.getElementById(`tab-${tab}`).classList.remove("hidden");
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.className = "tab-btn px-3 py-2 rounded-xl text-xs font-extrabold bg-noir-900 text-zinc-300 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5";
+        });
+        document.getElementById(`tab-btn-${tab}`).className = "tab-btn tab-btn-active px-3 py-2 rounded-xl text-xs font-extrabold border border-noir-700 transition-all flex items-center gap-1.5";
+        this.updateAll();
+      }
+
+      switchBmSubTab(sub) {
+        this.bmSubTab = sub;
+        ["siege", "decrees", "achievements"].forEach(s => {
+          document.getElementById(`bm-view-${s}`).classList.toggle("hidden", s !== sub);
+          document.getElementById(`bm-sub-${s}`).className = s === sub
+            ? "px-3.5 py-2 rounded-lg text-xs font-extrabold bg-crimson-700 text-white shadow"
+            : "px-3.5 py-2 rounded-lg text-xs font-extrabold text-zinc-300 hover:text-white";
+        });
+        this.renderBloodMoonTab();
+      }
+
+      changeWave(d) {
+        if (this.engine.waveActive || this.engine.bloodMoon.active) return;
+        const t = this.state.wave + d;
+        if (t < 1 || t > this.state.highestWave) return;
+        this.state.wave = t; this.state.save(); this.updateAll();
+      }
+      setSpeed(sp) {
+        this.state.settings.speed = sp; this.state.save();
+        document.querySelectorAll(".speed-btn").forEach(b => {
+          b.className = Number(b.dataset.speed) === sp ? "speed-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-gold-500 text-noir-950" : "speed-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-400 hover:text-white";
+        });
+      }
+      toggleAutoWave() { this.state.settings.autoWave = !this.state.settings.autoWave; this.state.save(); this.updateToggles(); }
+      toggleAutoSkill() { this.state.settings.autoSkill = !this.state.settings.autoSkill; this.state.save(); this.updateToggles(); }
+      toggleSound() { this.state.settings.sound = !this.state.settings.sound; this.audio.enabled = this.state.settings.sound; this.state.save(); this.updateToggles(); }
+
+      updateToggles() {
+        document.getElementById("btn-auto-wave").className = this.state.settings.autoWave
+          ? "px-2.5 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500 text-emerald-300 text-[11px] font-extrabold flex items-center gap-1"
+          : "px-2.5 py-1.5 rounded-xl bg-noir-900 border border-noir-700 text-zinc-400 hover:text-white text-[11px] font-bold flex items-center gap-1";
+        document.getElementById("btn-auto-skill").className = this.state.settings.autoSkill
+          ? "px-2.5 py-1.5 rounded-xl bg-amber-600/20 border border-gold-400 text-gold-400 text-[11px] font-extrabold flex items-center gap-1"
+          : "px-2.5 py-1.5 rounded-xl bg-noir-900 border border-noir-700 text-zinc-400 hover:text-white text-[11px] font-bold flex items-center gap-1";
+        document.getElementById("icon-sound").className = this.state.settings.sound ? "fa-solid fa-volume-high text-emerald-400" : "fa-solid fa-volume-xmark text-zinc-500";
+      }
+
+      // --- TEK TIKLA TÜMÜNÜ TOPLA ---
+      collectAllRewards() {
+        let g = 0, w = 0, ir = 0, p = 0, parts = [];
+        const vg = Math.floor(this.state.vault.gold), vw = Math.floor(this.state.vault.wood), vi = Math.floor(this.state.vault.iron), vp = Math.floor(this.state.vault.powder);
+        if (vg + vw + vi + vp > 0) {
+          g += vg; w += vw; ir += vi; p += vp;
+          this.state.vault.gold -= vg; this.state.vault.wood -= vw; this.state.vault.iron -= vi; this.state.vault.powder -= vp;
+          parts.push("Tesis Deposu");
+        }
+        const tg = Math.floor(this.state.taxVault.gold), tw = Math.floor(this.state.taxVault.wood), ti = Math.floor(this.state.taxVault.iron), tp = Math.floor(this.state.taxVault.powder);
+        if (tg + tw + ti + tp > 0) {
+          g += tg; w += tw; ir += ti; p += tp;
+          this.state.taxVault.gold -= tg; this.state.taxVault.wood -= tw; this.state.taxVault.iron -= ti; this.state.taxVault.powder -= tp;
+          parts.push("Harita Vergileri");
+        }
+        let dCnt = 0;
+        for (const d of this.state.decrees) {
+          if (!d.claimed && d.progress >= d.target) { d.claimed = true; g += d.gold; ir += d.iron; dCnt++; }
+        }
+        if (dCnt > 0) parts.push(`${dCnt} Ferman`);
+        let aCnt = 0;
+        for (const a of ACHIEVEMENTS_DATA) {
+          if (!this.state.achievementsClaimed[a.id] && a.get(this.state) >= a.target) {
+            this.state.achievementsClaimed[a.id] = true; g += a.gold; ir += a.iron; aCnt++;
+          }
+        }
+        if (aCnt > 0) parts.push(`${aCnt} Başarım`);
+        if (parts.length > 0) {
+          this.state.res.gold += g; this.state.res.wood += w; this.state.res.iron += ir; this.state.res.powder += p;
+          if (g > 0) this.state.trackDecree("gold", g);
+          this.audio.playGold(); this.state.save();
+          this.showToast(`Tümünü Topla (${parts.join(", ")}): +${g} Altın, +${w} Kereste, +${ir} Demir, +${p} Barut`, "gold");
+          this.updateAll();
+        }
+      }
+
+      // --- OYUN AKSİYONLARI ---
+      buyUnit(k, c = 1) { if (!this.state.spend(this.state.getUnitUpgradeCost(k, c))) return; this.state.units[k] += c; this.audio.playUpgrade(); this.state.save(); this.updateAll(); }
+      choosePromotion(k, p) {
+        if (this.state.units[k] < 5 || this.state.promotions[k] === p) return;
+        if (this.state.promotions[k] && !this.state.spend({ gold: 50 })) { this.showToast("Terfi değişimi için 50 Altın gerekli.", "danger"); return; }
+        this.state.promotions[k] = p; this.audio.playEvolve(); this.state.save(); this.updateAll();
+      }
+      buyCastleUpgrade(k) {
+        if (!this.state.spend(this.state.getCastleCost(k))) return;
+        const oldMax = this.state.getMaxCastleHp();
+        this.state.castle[k]++;
+        if (k === "wall") this.engine.castleHp = Math.min(this.state.getMaxCastleHp(), this.engine.castleHp + (this.state.getMaxCastleHp() - oldMax) + 20);
+        this.audio.playUpgrade(); this.state.save(); this.updateAll();
+      }
+      evolveAge() {
+        const next = this.state.getNextAge();
+        if (!next || this.state.highestWave < next.reqWave || !this.state.spend(next.cost)) return;
+        this.state.ageIndex++; this.engine.castleHp = this.state.getMaxCastleHp();
+        this.audio.playEvolve(); this.state.save();
+        this.showToast(`ÇAĞ ATLADIN! Çağ ${next.roman}: ${next.name}!`, "gold");
+        this.updateAll();
+      }
+      upgradeFacility(id, type) {
+        const f = FACILITIES_DATA.find(x => x.id === id);
+        if (!this.state.spend(this.state.getFacilityCost(f, type))) return;
+        this.state.facilities[id][type]++; this.audio.playUpgrade(); this.state.save(); this.updateAll();
+      }
+      collectVaultOnly() {
+        const g = Math.floor(this.state.vault.gold), w = Math.floor(this.state.vault.wood), i = Math.floor(this.state.vault.iron), p = Math.floor(this.state.vault.powder);
+        if (g + w + i + p <= 0) return;
+        this.state.res.gold += g; this.state.res.wood += w; this.state.res.iron += i; this.state.res.powder += p;
+        this.state.vault.gold -= g; this.state.vault.wood -= w; this.state.vault.iron -= i; this.state.vault.powder -= p;
+        this.audio.playGold(); this.state.save(); this.showToast(`Tesis Deposu Toplandı (+${g}G, +${w}K, +${i}D, +${p}B)`, "success"); this.updateAll();
+      }
+      craftConsumable(id) {
+        const c = CONSUMABLES_DATA.find(x => x.id === id);
+        if (!c || !this.state.spend(c.cost)) return;
+        this.state.consumables[id] = (this.state.consumables[id] || 0) + 3;
+        this.audio.playAnvil(); this.state.save(); this.showToast(`${c.name} üretildi (+3 Dalga)`, "success"); this.updateAll();
+      }
+      forgeEquipment(cat) {
+        if (!this.state.spend({ gold: 25, wood: 10, iron: 12 })) return;
+        const rareChance = 0.12 + this.state.getBonuses().rareForgeAdd;
+        const tier = Math.random() < rareChance ? (Math.random() < 0.25 ? 3 : 2) : 1;
+        this.state.equipment[`${cat}_${tier}`] = (this.state.equipment[`${cat}_${tier}`] || 0) + 1;
+        this.state.trackDecree("forge", 1);
+        this.audio.playAnvil(); this.state.save();
+        this.showToast(`Demirci: 1x ${EQUIP_TIERS[tier - 1].name} ${EQUIP_CATS[cat].name} dövüldü!`, "gold");
+        this.updateAll();
+      }
+      mergeEquipment(cat, tier) {
+        if (tier >= 6 || (this.state.equipment[`${cat}_${tier}`] || 0) < 5) return;
+        if (!this.state.spend({ gold: EQUIP_TIERS[tier - 1].mergeGold })) return;
+        this.state.equipment[`${cat}_${tier}`] -= 5;
+        this.state.equipment[`${cat}_${tier + 1}`] = (this.state.equipment[`${cat}_${tier + 1}`] || 0) + 1;
+        this.state.stats.merges++; this.state.trackDecree("forge", 1);
+        this.audio.playAnvil(); this.state.save(); this.updateAll();
+      }
+      autoMergeAll() {
+        let m = 0;
+        for (const cat of ["weapon", "armor"]) {
+          for (let t = 1; t <= 5; t++) {
+            const k = `${cat}_${t}`, gc = EQUIP_TIERS[t - 1].mergeGold;
+            while ((this.state.equipment[k] || 0) >= 5 && this.state.res.gold >= gc) {
+              this.state.res.gold -= gc; this.state.equipment[k] -= 5;
+              this.state.equipment[`${cat}_${t + 1}`] = (this.state.equipment[`${cat}_${t + 1}`] || 0) + 1;
+              m++; this.state.stats.merges++; this.state.trackDecree("forge", 1);
+            }
+          }
+        }
+        if (m > 0) { this.audio.playEvolve(); this.state.save(); this.showToast(`${m} adet ekipman otomatik birleştirildi!`, "gold"); this.updateAll(); }
+        else this.showToast("Birleştirilebilir (5x + yeterli altın) ekipman yok.", "info");
+      }
+      smeltEquipment(cat, tier) {
+        const k = `${cat}_${tier}`; if ((this.state.equipment[k] || 0) <= 0) return;
+        const tObj = EQUIP_TIERS[tier - 1];
+        this.state.equipment[k]--; this.state.res.gold += tObj.smeltGold; this.state.res.iron += tObj.smeltIron;
+        this.audio.playGold(); this.state.save(); this.updateAll();
+      }
+      hireCommander(id) {
+        const cmd = COMMANDERS_DATA.find(c => c.id === id);
+        if (!cmd || this.state.commanders[id].hired || this.state.highestWave < cmd.reqWave) return;
+        if (!this.state.spend({ gold: cmd.hireCost })) return;
+        this.state.commanders[id].hired = true; this.audio.playEvolve(); this.state.save(); this.updateAll();
+      }
+      upgradeCommander(id) {
+        const cs = this.state.commanders[id]; if (!cs?.hired) return;
+        const cost = Math.floor(80 * Math.pow(1.45, cs.level - 1) * this.state.getBonuses().costMult);
+        if (!this.state.spend({ gold: cost })) return;
+        cs.level++; this.audio.playUpgrade(); this.state.save(); this.updateAll();
+      }
+      equipCommander(id, key) {
+        const cs = this.state.commanders[id]; if (!cs?.hired) return;
+        if (cs.equip) { this.state.equipment[cs.equip] = (this.state.equipment[cs.equip] || 0) + 1; cs.equip = null; }
+        if (key && key !== "none" && (this.state.equipment[key] || 0) > 0) { this.state.equipment[key]--; cs.equip = key; this.audio.playAnvil(); }
+        this.state.save(); this.updateAll();
+      }
+
+      // --- FAZ 3: AKADEMİ ---
+      upgradeAcademy(nodeId) {
+        let node = null;
+        for (const br of ACADEMY_BRANCHES) { const f = br.nodes.find(n => n.id === nodeId); if (f) { node = f; break; } }
+        if (!node) return;
+        const lvl = this.state.acad(nodeId);
+        if (lvl >= node.max) return;
+        if (node.req && this.state.acad(node.req) < 3) return;
+        const cost = Math.max(10, Math.floor(node.baseCost * Math.pow(node.mult, lvl) * this.state.getBonuses().costMult));
+        if (!this.state.spend({ gold: cost })) return;
+        this.state.academy[nodeId] = lvl + 1;
+        this.audio.playUpgrade(); this.state.save(); this.updateAll();
+      }
+
+      // --- FAZ 3: DÜNYA HARİTASI ---
+      selectRegion(id) { this.state.selectedRegion = id; this.renderWorldMapTab(); }
+      attackRegionOutpost(id) {
+        const reg = WORLD_REGIONS.find(r => r.id === id);
+        const rs = this.state.regions[id];
+        if (!reg || this.state.highestWave < reg.reqWave || rs.conquered) return;
+        const myPow = this.state.getTotalPower();
+        const isBoss = rs.outposts >= 3;
+        const targetPow = isBoss ? reg.bossPower : reg.outpostPower;
+        const chance = Math.max(12, Math.min(98, Math.round(50 + ((myPow / targetPow) - 1) * 85)));
+        if (Math.random() * 100 < chance) {
+          if (isBoss) {
+            rs.conquered = true; rs.taxShare = 20;
+            this.audio.playEvolve();
+            this.showToast(`BÖLGE FETHEDİLDİ! ${reg.name} artık sana vergi ödüyor (${reg.bonusText})!`, "gold");
+          } else {
+            rs.outposts++;
+            const loot = Math.floor(35 + reg.reqWave * 15);
+            this.state.res.gold += loot;
+            this.audio.playVictory();
+            this.showToast(`İleri Karakol (${rs.outposts}/3) ele geçirildi! +${loot} Altın`, "success");
+          }
+        } else {
+          this.audio.playDefeat();
+          this.showToast(`Sefer püskürtüldü! (Başarı Şansı: %${chance} — Ordunu güçlendirip tekrar dene)`, "danger");
+        }
+        this.state.save(); this.updateAll();
+      }
+      increaseRegionTax(id) {
+        const reg = WORLD_REGIONS.find(r => r.id === id);
+        const rs = this.state.regions[id];
+        if (!reg || !rs.conquered || rs.taxShare >= 60) return;
+        const cost = Math.floor(reg.bossPower * (rs.taxShare / 15));
+        if (!this.state.spend({ gold: cost })) { this.showToast(`Vergi baskısı için ${cost} Altın gerekiyor.`, "danger"); return; }
+        rs.taxShare = Math.min(60, rs.taxShare + 10);
+        this.audio.playUpgrade(); this.state.save();
+        this.showToast(`${reg.name} vergi payı %${rs.taxShare} seviyesine çıkarıldı!`, "gold");
+        this.updateAll();
+      }
+      collectTaxVault() {
+        const g = Math.floor(this.state.taxVault.gold), w = Math.floor(this.state.taxVault.wood), i = Math.floor(this.state.taxVault.iron), p = Math.floor(this.state.taxVault.powder);
+        if (g + w + i + p <= 0) return;
+        this.state.res.gold += g; this.state.res.wood += w; this.state.res.iron += i; this.state.res.powder += p;
+        this.state.taxVault.gold -= g; this.state.taxVault.wood -= w; this.state.taxVault.iron -= i; this.state.taxVault.powder -= p;
+        this.audio.playGold(); this.state.save();
+        this.showToast(`Harita Vergileri Toplandı: +${g} Altın, +${w} Kereste, +${i} Demir, +${p} Barut`, "gold");
+        this.updateAll();
+      }
+
+      // --- FAZ 3: KANLI AY, FERMANLAR, BAŞARIMLAR ---
+      selectDoctrine(k) { this.state.selectedDoctrine = k; this.renderBloodMoonTab(); }
+      openBloodMoonDecision() {
+        const bm = this.engine.bloodMoon;
+        document.getElementById("bm-modal-stage-badge").textContent = `Aşama ${bm.stage}/3 Temizlendi`;
+        document.getElementById("bm-modal-title").textContent = bm.stage === 3 ? "KANLI AY ZAFERİ!" : `Aşama ${bm.stage} Başarılı!`;
+        document.getElementById("bm-modal-desc").textContent = bm.stage === 3
+          ? "Üç karanlık dalganın tamamını ezdin! Efsanevi kuşatma ganimeti senin."
+          : "Şimdi kapıyı kapatıp biriken garanti ganimeti alabilir veya daha büyük çarpan için bir sonraki karanlık dalgaya devam edebilirsin (Kaybedersen ganimet yanar!).";
+        document.getElementById("bm-modal-loot").innerHTML = `
+          <div class="flex justify-between"><span>Biriken Altın:</span><strong class="text-gold-400">+${bm.bankGold}</strong></div>
+          <div class="flex justify-between"><span>Biriken Demir:</span><strong class="text-slate-200">+${bm.bankIron}</strong></div>
+          ${bm.bankEquip ? `<div class="flex justify-between"><span>Bonus Ekipman:</span><strong class="text-purple-300">1x ${EQUIP_TIERS[bm.bankEquip.tier - 1].name} ${EQUIP_CATS[bm.bankEquip.cat].name}</strong></div>` : ""}
+        `;
+        const actions = document.getElementById("bm-modal-actions");
+        if (bm.stage >= 3) {
+          actions.innerHTML = `<button onclick="ui.claimBloodMoon()" class="sm:col-span-2 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-amber-400 text-noir-950 font-black text-sm">Ganimeti Teslim Al!</button>`;
+        } else {
+          const nextMult = bm.stage === 1 ? "2.2x" : "4.5x";
+          actions.innerHTML = `
+            <button onclick="ui.claimBloodMoon()" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-xs">Ganimeti Al & Kapıyı Kapat</button>
+            <button onclick="ui.continueBloodMoon()" class="py-3 px-3 rounded-xl bg-gradient-to-r from-crimson-700 to-amber-600 hover:from-crimson-600 hover:to-amber-500 text-white font-extrabold text-xs">Devam Et (Aşama ${bm.stage + 1} • ${nextMult} Ödül)</button>
+          `;
+        }
+        document.getElementById("modal-bloodmoon-decision").classList.remove("hidden");
+      }
+      claimBloodMoon() {
+        const bm = this.engine.bloodMoon;
+        this.state.res.gold += bm.bankGold; this.state.res.iron += bm.bankIron;
+        if (bm.bankEquip) this.state.equipment[`${bm.bankEquip.cat}_${bm.bankEquip.tier}`] = (this.state.equipment[`${bm.bankEquip.cat}_${bm.bankEquip.tier}`] || 0) + 1;
+        this.state.stats.bloodMoonClears++;
+        this.engine.bloodMoon.active = false;
+        this.engine.castleHp = this.state.getMaxCastleHp();
+        this.closeModal("modal-bloodmoon-decision");
+        this.audio.playEvolve(); this.state.save();
+        this.showToast(`Kanlı Ay Ganimeti Alındı: +${bm.bankGold} Altın, +${bm.bankIron} Demir!`, "gold");
+        this.updateAll();
+      }
+      continueBloodMoon() {
+        this.closeModal("modal-bloodmoon-decision");
+        this.engine.bloodMoon.stage++;
+        this.engine.launchBloodMoonStage();
+      }
+      claimDecree(id) {
+        const d = this.state.decrees.find(x => x.id === id);
+        if (!d || d.claimed || d.progress < d.target) return;
+        d.claimed = true; this.state.res.gold += d.gold; this.state.res.iron += d.iron;
+        this.audio.playGold(); this.state.save(); this.updateAll();
+      }
+      refreshDecrees() {
+        const fee = 40 + this.state.highestWave * 10;
+        if (!this.state.spend({ gold: fee })) { this.showToast(`Ferman yenilemek için ${fee} Altın gerekli.`, "danger"); return; }
+        this.state.generateDecrees(); this.state.decreeTimer = 900;
+        this.audio.playUpgrade(); this.state.save(); this.updateAll();
+      }
+      claimAchievement(id) {
+        const a = ACHIEVEMENTS_DATA.find(x => x.id === id);
+        if (!a || this.state.achievementsClaimed[id] || a.get(this.state) < a.target) return;
+        this.state.achievementsClaimed[id] = true; this.state.res.gold += a.gold; this.state.res.iron += a.iron;
+        this.audio.playEvolve(); this.state.save(); this.updateAll();
+      }
+
+      // --- MODALLAR (BASE64, OFFLINE, RESET) ---
+      openSaveModal() {
+        this.state.save();
+        document.getElementById("save-export-box").value = btoa(unescape(encodeURIComponent(localStorage.getItem(SAVE_KEY) || "")));
+        document.getElementById("save-import-box").value = "";
+        document.getElementById("modal-save-io").classList.remove("hidden");
+      }
+      copyExportSave() {
+        const box = document.getElementById("save-export-box");
+        box.select();
+        document.execCommand("copy");
+        this.showToast("Base64 kayıt kodu panoya kopyalandı!", "success");
+      }
+      importSaveCode() {
+        try {
+          const raw = document.getElementById("save-import-box").value.trim();
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+          this.state.hydrate(parsed);
+          this.state.save();
+          this.engine.castleHp = this.state.getMaxCastleHp();
+          this.closeModal("modal-save-io");
+          this.audio.playEvolve(); this.state.save();
+          this.showToast("Kayıt başarıyla içe aktarıldı!", "gold");
+        } catch (err) {
+          this.showToast("Geçersiz veya bozuk kayıt kodu!", "danger");
+        }
+      }
+      openOfflineModal(sec, gains) {
+        const mins = Math.floor(sec / 60), hrs = Math.floor(mins / 60);
+        document.getElementById("offline-time-text").textContent = hrs > 0 ? `${hrs} saat ${mins % 60} dakika çevrimdışı kaldın` : `${mins} dakika çevrimdışı kaldın`;
+        document.getElementById("offline-gains-list").innerHTML = `
+          <div class="flex justify-between"><span>Altın</span><strong class="text-gold-400">+${gains.gold}</strong></div>
+          <div class="flex justify-between"><span>Kereste</span><strong class="text-amber-400">+${gains.wood}</strong></div>
+          <div class="flex justify-between"><span>Demir</span><strong class="text-slate-200">+${gains.iron}</strong></div>
+          <div class="flex justify-between"><span>Barut</span><strong class="text-purple-300">+${gains.powder}</strong></div>
+        `;
+        document.getElementById("modal-offline").classList.remove("hidden");
+      }
+      openResetModal() { document.getElementById("modal-reset").classList.remove("hidden"); }
+      confirmReset() {
+        localStorage.removeItem(SAVE_KEY);
+        this.state.resetToDefault();
+        this.engine.waveActive = false; this.engine.defeated = false; this.engine.bloodMoon.active = false;
+        this.engine.enemies = []; this.engine.allies = []; this.engine.projectiles = [];
+        this.engine.castleHp = this.state.getMaxCastleHp();
+        document.getElementById("defeat-overlay").classList.add("hidden");
+        this.closeModal("modal-reset"); this.setSpeed(1); this.updateToggles(); this.updateAll();
+        this.showToast("Oyun sıfırlandı!", "info");
+      }
+
+      // --- HUD & RENDER ---
+      updateHUDTick() {
+        document.getElementById("hud-gold").textContent = Math.floor(this.state.res.gold).toLocaleString("tr-TR");
+        document.getElementById("hud-wood").textContent = Math.floor(this.state.res.wood).toLocaleString("tr-TR");
+        document.getElementById("hud-iron").textContent = Math.floor(this.state.res.iron).toLocaleString("tr-TR");
+        document.getElementById("hud-powder").textContent = Math.floor(this.state.res.powder).toLocaleString("tr-TR");
+
+        const readyCnt = this.state.getReadyCollectablesCount();
+        const colBtn = document.getElementById("btn-collect-all");
+        colBtn.classList.toggle("hidden", readyCnt <= 0);
+        if (readyCnt > 0) document.getElementById("hud-collect-count").textContent = readyCnt;
+
+        const maxHp = this.state.getMaxCastleHp();
+        document.getElementById("canvas-hp-text").textContent = `${Math.ceil(this.engine.castleHp)} / ${maxHp}`;
+        document.getElementById("canvas-hp-bar").style.width = `${Math.max(0, Math.min(100, (this.engine.castleHp / maxHp) * 100))}%`;
+
+        if (this.engine.waveActive) {
+          document.getElementById("canvas-wave-status").textContent = this.engine.bloodMoon.active ? `KANLI AY ${this.engine.bloodMoon.stage}/3` : `Dalga ${this.state.wave} Aktif`;
+          document.getElementById("canvas-enemies-left").textContent = `${this.engine.killedInWave} / ${this.engine.totalWaveEnemies}`;
+          document.getElementById("canvas-wave-bar").style.width = `${(this.engine.killedInWave / Math.max(1, this.engine.totalWaveEnemies)) * 100}%`;
+        } else {
+          document.getElementById("canvas-wave-status").textContent = this.state.settings.autoWave ? "Sonraki Dalga..." : "Savaşa Hazır";
+          document.getElementById("canvas-enemies-left").textContent = `Dalga ${this.state.wave}`;
+          document.getElementById("canvas-wave-bar").style.width = "0%";
+        }
+
+        const boss = this.engine.enemies.find(e => e.type === "boss");
+        const bossHud = document.getElementById("boss-hud");
+        if (boss) {
+          bossHud.classList.remove("hidden");
+          document.getElementById("boss-name").textContent = this.engine.bloodMoon.active ? `KANLI AY LORD'U (Aşama ${this.engine.bloodMoon.stage})` : this.state.getAge().bossTitle;
+          document.getElementById("boss-hp-text").textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
+          document.getElementById("boss-hp-bar").style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        } else bossHud.classList.add("hidden");
+
+        const buffs = [];
+        if (this.state.consumables.fireOil > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-500 text-orange-300 text-[10px] font-bold">Alev Yağı (${this.state.consumables.fireOil}D)</span>`);
+        if (this.state.consumables.steelPlate > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-500 text-sky-300 text-[10px] font-bold">Çelik Kaplama (${this.state.consumables.steelPlate}D)</span>`);
+        if (this.state.consumables.warRation > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500 text-emerald-300 text-[10px] font-bold">Savaş Tayını (${this.state.consumables.warRation}D)</span>`);
+        if (this.engine.buffs.sarp > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-gold-500 text-noir-950 text-[10px] font-black">2x Altın ${this.engine.buffs.sarp.toFixed(1)}s</span>`);
+        document.getElementById("active-buffs-wrap").innerHTML = buffs.join("");
+
+        for (const c of COMMANDERS_DATA) {
+          const btn = document.getElementById(`cmd-skill-btn-${c.id}`), cdEl = document.getElementById(`cmd-skill-cd-${c.id}`);
+          if (!btn || !cdEl) continue;
+          const hired = this.state.commanders[c.id]?.hired, cd = this.engine.cmdCooldowns[c.id] || 0;
+          btn.disabled = !hired || !this.engine.waveActive || cd > 0;
+          cdEl.textContent = !hired ? "Kilitli" : cd > 0 ? `${Math.ceil(cd)}s` : "Hazır";
+        }
+        const bmCdEl = document.getElementById("bm-cd-timer");
+        if (bmCdEl) bmCdEl.textContent = this.state.bloodMoonCd > 0 ? this.fmtTime(this.state.bloodMoonCd) : "HAZIR";
+        const decEl = document.getElementById("decree-timer-txt");
+        if (decEl) decEl.textContent = this.fmtTime(this.state.decreeTimer);
+      }
+
+      updateAll() {
+        const age = this.state.getAge(), nextAge = this.state.getNextAge();
+        document.getElementById("hud-age-badge").textContent = `Çağ ${age.roman}: ${age.name}`;
+        document.getElementById("hud-age-icon").className = `fa-solid ${age.icon}`;
+        document.getElementById("hud-power").textContent = this.state.getTotalPower().toLocaleString("tr-TR");
+        document.getElementById("hud-wave").textContent = this.state.wave;
+        document.getElementById("hud-highest-wave").textContent = `Dalga ${this.state.highestWave}`;
+        document.getElementById("hud-academy-lvl").textContent = `${this.state.getAcademyTotalLvl()}/220`;
+        document.getElementById("hud-regions-count").textContent = `${this.state.getConqueredCount()}/6`;
+        document.getElementById("btn-wave-prev").disabled = this.engine.waveActive || this.state.wave <= 1;
+        document.getElementById("btn-wave-next").disabled = this.engine.waveActive || this.state.wave >= this.state.highestWave;
+
+        const startBtn = document.getElementById("btn-start-wave");
+        startBtn.disabled = this.engine.waveActive || this.engine.defeated || this.engine.bloodMoon.active;
+        document.getElementById("btn-start-wave-text").textContent = this.engine.bloodMoon.active ? `Kanlı Ay Aktif` : this.engine.waveActive ? `Dalga ${this.state.wave} Aktif` : `Dalga ${this.state.wave} Başlat [Space]`;
+
+        document.getElementById("evolve-dot").classList.toggle("hidden", !(nextAge && this.state.highestWave >= nextAge.reqWave && this.state.canAfford(nextAge.cost)));
+        document.getElementById("merge-dot").classList.toggle("hidden", !this.state.hasAnyMergeReady());
+        const hasTax = Math.floor(this.state.taxVault.gold) + Math.floor(this.state.taxVault.wood) + Math.floor(this.state.taxVault.iron) + Math.floor(this.state.taxVault.powder) > 0;
+        document.getElementById("map-tax-dot").classList.toggle("hidden", !hasTax);
+        const bmReady = this.state.bloodMoonCd <= 0 || this.state.decrees.some(d => !d.claimed && d.progress >= d.target) || ACHIEVEMENTS_DATA.some(a => !this.state.achievementsClaimed[a.id] && a.get(this.state) >= a.target);
+        document.getElementById("bm-badge").classList.toggle("hidden", !bmReady);
+
+        document.getElementById("commander-skills-bar").innerHTML = COMMANDERS_DATA.map(c => {
+          const hired = this.state.commanders[c.id]?.hired;
+          return `
+            <button id="cmd-skill-btn-${c.id}" onclick="engine.useCommanderSkill('${c.id}')" class="px-2.5 py-1.5 rounded-xl border text-left transition-all flex items-center gap-2 ${hired ? 'bg-noir-900 hover:bg-noir-800 border-gold-500/40 text-white' : 'bg-noir-950/60 border-noir-800 text-zinc-600'} disabled:opacity-45 disabled:cursor-not-allowed">
+              <span class="w-6 h-6 rounded-lg bg-noir-950 border border-noir-700 flex items-center justify-center text-[10px] font-black text-gold-400 flex-shrink-0">${c.key}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-extrabold truncate">${c.skillName}</div>
+                <div id="cmd-skill-cd-${c.id}" class="text-[10px] font-mono ${hired ? 'text-emerald-400' : 'text-zinc-500'}">${hired ? 'Hazır' : 'Kilitli'}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        this.updateHUDTick();
+        if (this.activeTab === "units") this.renderUnitsTab();
+        else if (this.activeTab === "commanders") this.renderCommandersTab();
+        else if (this.activeTab === "production") this.renderProductionTab();
+        else if (this.activeTab === "forge") this.renderForgeTab();
+        else if (this.activeTab === "academy") this.renderAcademyTab();
+        else if (this.activeTab === "worldmap") this.renderWorldMapTab();
+        else if (this.activeTab === "bloodmoon") this.renderBloodMoonTab();
+      }
+
+      renderUnitsTab() {
+        const next = this.state.getNextAge();
+        document.getElementById("age-evolution-panel").innerHTML = !next
+          ? `<div class="flex items-center gap-3"><i class="fa-solid fa-atom text-3xl text-cyan-400"></i><div><h3 class="font-display text-lg font-black text-white">ZİRVE: KUANTUM KALESİ</h3><p class="text-xs text-zinc-300">Tüm çağları tamamladın!</p></div></div>`
+          : `<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div><span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gold-500 text-noir-950">Çağ Evrimi</span>
+              <h3 class="font-display text-base sm:text-lg font-black text-white mt-0.5">Çağ ${next.roman}: ${next.name} (${next.subtitle})</h3>
+              <p class="text-xs text-zinc-300">Dalga: <strong class="${this.state.highestWave >= next.reqWave ? 'text-emerald-400' : 'text-crimson-400'}">${this.state.highestWave}/${next.reqWave}</strong> • ${this.fmtCost(next.cost)} • Güç: <strong class="text-gold-400">x${next.powerMult}</strong></p></div>
+              <button onclick="ui.evolveAge()" ${!(this.state.highestWave >= next.reqWave && this.state.canAfford(next.cost)) ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-400 disabled:opacity-40 text-noir-950 font-black text-xs shadow-lg"><i class="fa-solid fa-crown mr-1"></i>ÇAĞ ATLA</button>
+            </div>`;
+
+        const cw = this.state.getCastleCost("wall"), ca = this.state.getCastleCost("armor"), cr = this.state.getCastleCost("repairRate");
+        document.getElementById("castle-upgrades-grid").innerHTML = `
+          <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2">
+            <div><div class="text-xs font-bold text-white">Sur Canı (Sv.${this.state.castle.wall})</div><div class="text-[10px] text-emerald-400">Maks: ${this.state.getMaxCastleHp()} HP</div><div class="text-[10px]">${this.fmtCost(cw)}</div></div>
+            <button onclick="ui.buyCastleUpgrade('wall')" ${!this.state.canAfford(cw) ? 'disabled' : ''} class="px-3 py-2 rounded-lg bg-emerald-600 disabled:opacity-40 text-noir-950 font-extrabold text-xs">Artır</button>
+          </div>
+          <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2">
+            <div><div class="text-xs font-bold text-white">Sur Zırhı (Sv.${this.state.castle.armor})</div><div class="text-[10px] text-sky-400">Azaltma: %${Math.round(this.state.getCastleDamageReduction() * 100)}</div><div class="text-[10px]">${this.fmtCost(ca)}</div></div>
+            <button onclick="ui.buyCastleUpgrade('armor')" ${!this.state.canAfford(ca) ? 'disabled' : ''} class="px-3 py-2 rounded-lg bg-sky-600 disabled:opacity-40 text-white font-extrabold text-xs">Artır</button>
+          </div>
+          <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-2">
+            <div><div class="text-xs font-bold text-white">Pasif Onarım (Sv.${this.state.castle.repairRate})</div><div class="text-[10px] text-gold-400">+${this.state.castle.repairRate * (2 + this.state.ageIndex * 2)} HP/sn</div><div class="text-[10px]">${this.fmtCost(cr)}</div></div>
+            <button onclick="ui.buyCastleUpgrade('repairRate')" ${!this.state.canAfford(cr) ? 'disabled' : ''} class="px-3 py-2 rounded-lg bg-gold-500 disabled:opacity-40 text-noir-950 font-extrabold text-xs">Artır</button>
+          </div>
+        `;
+
+        const age = this.state.getAge();
+        document.getElementById("units-grid").innerHTML = ["infantry", "archer", "siege", "support"].map(key => {
+          const lvl = this.state.units[key], meta = UNIT_PROMOTIONS[key], promo = this.state.promotions[key];
+          const c1 = this.state.getUnitUpgradeCost(key, 1), c5 = this.state.getUnitUpgradeCost(key, 5), st = this.state.getUnitStats(key);
+          const statLine = key === "infantry" ? `Can: <strong>${st.hp}</strong> • Hasar: <strong>${st.dmg}</strong>`
+            : key === "archer" ? `Hasar: <strong>${st.dmg}</strong> • Hız: <strong>${st.rate.toFixed(2)}s</strong>`
+            : key === "siege" ? `Hasar: <strong>${st.dmg}</strong> • ${st.pierce > 1 ? `Delme: <strong>${st.pierce}</strong>` : `AoE: <strong>${st.radius}</strong>`}`
+            : st.isEngineer ? `Onarım: <strong>+${st.healAmt} HP</strong>` : `Hasar: <strong>${st.dmg}</strong> • Zincir: <strong>${st.chains}</strong>`;
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center gap-2"><div class="w-8 h-8 rounded-lg bg-noir-950 border border-noir-700 flex items-center justify-center ${meta.color}"><i class="fa-solid ${meta.icon}"></i></div>
+                  <div><span class="text-[10px] text-zinc-400 uppercase block">${meta.role}</span><h4 class="font-bold text-sm text-white">${age.units[key]}</h4></div></div>
+                  <span class="text-xs font-mono font-extrabold text-gold-400">${lvl > 0 ? `Sv.${lvl}` : 'Kilitli'}</span>
+                </div>
+                <div class="text-[11px] bg-noir-950/90 border border-noir-800 rounded-lg px-2.5 py-1.5 text-zinc-300">${statLine}</div>
+                ${lvl >= 5 ? `<div class="grid grid-cols-2 gap-1.5 pt-1">${["A", "B"].map(p => `<button onclick="ui.choosePromotion('${key}','${p}')" class="p-1.5 rounded-lg border text-left text-[10px] ${promo === p ? meta[p].badge + ' ring-1 ring-gold-400' : 'bg-noir-950 border-noir-800 text-zinc-400'}"><div class="font-extrabold">${meta[p].name}</div><div class="text-[9px] opacity-85">${meta[p].desc}</div></button>`).join("")}</div>`
+                  : `<div class="text-[10px] text-zinc-500"><i class="fa-solid fa-lock mr-1"></i>Sv.5'te Çift Yollu Terfi (${lvl}/5)</div>`}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[10px] text-right">${this.fmtCost(c1)}</div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button onclick="ui.buyUnit('${key}',1)" ${!this.state.canAfford(c1) ? 'disabled' : ''} class="col-span-3 py-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 disabled:opacity-40 text-noir-950 font-extrabold text-xs">${lvl === 0 ? 'Kilidi Aç' : '+1 Yükselt'}</button>
+                  <button onclick="ui.buyUnit('${key}',5)" ${!this.state.canAfford(c5) ? 'disabled' : ''} class="col-span-2 py-2 rounded-xl bg-noir-800 border border-noir-600 disabled:opacity-40 text-gold-400 font-extrabold text-xs">+5 Al</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderCommandersTab() {
+        const b = this.state.getBonuses();
+        document.getElementById("commanders-active-count").textContent = `${COMMANDERS_DATA.filter(c => this.state.commanders[c.id].hired).length} / 5 Aktif • Ekipman Çarpanı: x${b.cmdEquipMult.toFixed(1)}`;
+        document.getElementById("commanders-grid").innerHTML = COMMANDERS_DATA.map(c => {
+          const cs = this.state.commanders[c.id], unlocked = this.state.highestWave >= c.reqWave;
+          const upgCost = Math.floor(80 * Math.pow(1.45, cs.level - 1) * b.costMult);
+          let opts = `<option value="none">-- Ekipman Atanmadı --</option>`;
+          for (let t = 1; t <= 6; t++) {
+            const key = `${c.slot}_${t}`, owned = this.state.equipment[key] || 0, isCur = cs.equip === key;
+            if (owned > 0 || isCur) opts += `<option value="${key}" ${isCur ? 'selected' : ''}>${EQUIP_TIERS[t - 1].name} ${EQUIP_CATS[c.slot].name} ${isCur ? '[Takılı]' : `(Stok:${owned})`}</option>`;
+          }
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 ${cs.hired ? 'border-gold-500/45 bg-amber-950/10' : ''}">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${c.accent}"><i class="fa-solid ${c.icon}"></i></div>
+                  <div><span class="text-[10px] text-zinc-400 uppercase block">${c.title} ${cs.hired ? `• Sv.${cs.level}` : ''}</span><h4 class="font-bold text-sm text-white">${c.name}</h4></div></div>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded bg-noir-950 border border-noir-700 text-gold-400">[${c.key}]</span>
+                </div>
+                <div class="bg-noir-950/90 border border-noir-800 rounded-lg p-2 text-[11px]"><strong class="text-gold-400">${c.skillName}:</strong> <span class="text-zinc-300">${c.skillDesc}</span></div>
+              </div>
+              ${cs.hired ? `
+                <div class="space-y-2 pt-2 border-t border-noir-800">
+                  <button onclick="ui.upgradeCommander('${c.id}')" ${this.state.res.gold < upgCost ? 'disabled' : ''} class="w-full py-1.5 rounded-lg bg-noir-800 hover:bg-noir-700 border border-gold-500/40 disabled:opacity-40 text-gold-400 font-bold text-xs">Seviye Yükselt (${upgCost} Altın)</button>
+                  <select onchange="ui.equipCommander('${c.id}', this.value)" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-2.5 py-2 text-xs text-white">${opts}</select>
+                </div>`
+                : `<button onclick="ui.hireCommander('${c.id}')" ${!(unlocked && this.state.res.gold >= c.hireCost) ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 disabled:opacity-40 text-noir-950 font-extrabold text-xs">${!unlocked ? `Dalga ${c.reqWave} Gerekli` : `İşe Al (${c.hireCost} Altın)`}</button>`}
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderProductionTab() {
+        const v = this.state.vault;
+        document.getElementById("vault-summary-panel").innerHTML = `
+          <div><h3 class="font-display text-base font-bold text-white">Tesis Deposu</h3>
+          <div class="flex flex-wrap gap-3 text-xs mt-1"><span class="text-gold-400 font-bold">Altın: ${Math.floor(v.gold)}</span><span class="text-amber-400 font-bold">Kereste: ${Math.floor(v.wood)}</span><span class="text-slate-200 font-bold">Demir: ${Math.floor(v.iron)}</span><span class="text-purple-300 font-bold">Barut: ${Math.floor(v.powder)}</span></div></div>
+          <button onclick="ui.collectVaultOnly()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-xs">Depoyu Topla</button>
+        `;
+        document.getElementById("facilities-grid").innerHTML = FACILITIES_DATA.map(f => {
+          const fs = this.state.facilities[f.id], cc = this.state.getFacilityCost(f, "cap"), qc = this.state.getFacilityCost(f, "qual");
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2"><div class="w-9 h-9 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center ${f.color}"><i class="fa-solid ${f.icon}"></i></div>
+                <div><h4 class="font-bold text-sm text-white">${f.name}</h4><span class="text-[11px] font-bold ${f.color}">+${this.state.getFacilityRate(f)} ${f.resLabel}/sn</span></div></div>
+                <div class="text-[11px] text-zinc-400 flex justify-between bg-noir-950 px-2.5 py-1.5 rounded-lg border border-noir-800"><span>Kapasite: <strong class="text-white">Sv.${fs.cap}</strong></span><span>Kalite: <strong class="text-purple-300">Sv.${fs.qual}</strong></span></div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="ui.upgradeFacility('${f.id}','cap')" ${!this.state.canAfford(cc) ? 'disabled' : ''} class="py-2 rounded-lg bg-noir-800 border border-emerald-600/40 disabled:opacity-40 text-emerald-300 font-bold text-[11px]">Kapasite (${cc.gold}G)</button>
+                <button onclick="ui.upgradeFacility('${f.id}','qual')" ${!this.state.canAfford(qc) ? 'disabled' : ''} class="py-2 rounded-lg bg-noir-800 border border-purple-600/40 disabled:opacity-40 text-purple-300 font-bold text-[11px]">Kalite (${qc.gold}G)</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+        document.getElementById("consumables-grid").innerHTML = CONSUMABLES_DATA.map(c => {
+          const act = this.state.consumables[c.id] || 0;
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+              <div><div class="flex justify-between"><h4 class="font-bold text-sm text-white"><i class="fa-solid ${c.icon} ${c.color} mr-1.5"></i>${c.name}</h4>${act > 0 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500 text-noir-950">${act}D</span>` : ''}</div><p class="text-[11px] text-zinc-400 mt-1">${c.desc}</p></div>
+              <div class="space-y-1.5"><div class="text-[10px]">${this.fmtCost(c.cost)}</div>
+              <button onclick="ui.craftConsumable('${c.id}')" ${!this.state.canAfford(c.cost) ? 'disabled' : ''} class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 disabled:opacity-40 text-noir-950 font-extrabold text-xs">Üret (+3 Dalga)</button></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderForgeTab() {
+        const eq = this.state.getEquipBonuses(), fc = { gold: 25, wood: 10, iron: 12 };
+        document.getElementById("forge-top-panel").innerHTML = `
+          <div class="glass-card rounded-2xl p-4 lg:col-span-2 space-y-3 border border-amber-600/35">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><h3 class="font-display text-base font-bold text-gold-400">Demir Ocağı</h3><p class="text-[11px] text-zinc-400">Maliyet: ${this.fmtCost(fc)}</p></div>
+              <button onclick="ui.autoMergeAll()" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-xs">Tümünü Otomatik Birleştir (5x)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${["weapon", "armor"].map(cat => `<button onclick="ui.forgeEquipment('${cat}')" ${!this.state.canAfford(fc) ? 'disabled' : ''} class="py-2.5 rounded-xl bg-noir-900 hover:bg-noir-800 border border-gold-500/40 disabled:opacity-40 text-white font-extrabold text-xs"><i class="fa-solid ${EQUIP_CATS[cat].icon} text-gold-400 mr-1.5"></i>${EQUIP_CATS[cat].name} Döv</button>`).join("")}
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 space-y-1.5 text-xs">
+            <h4 class="font-display text-sm font-bold text-emerald-400">Ordu + Komutan Ekipman Gücü</h4>
+            <div class="flex justify-between"><span class="text-zinc-400">Ek Saldırı:</span><strong class="text-crimson-400">+${eq.atk}</strong></div>
+            <div class="flex justify-between"><span class="text-zinc-400">Ek Kale Canı:</span><strong class="text-emerald-400">+${eq.hp}</strong></div>
+            <div class="flex justify-between"><span class="text-zinc-400">Ek Zırh:</span><strong class="text-sky-400">+${eq.armor}</strong></div>
+          </div>
+        `;
+        const cards = [];
+        for (const cat of ["weapon", "armor"]) {
+          for (let t = 6; t >= 1; t--) {
+            const qty = this.state.equipment[`${cat}_${t}`] || 0; if (qty <= 0) continue;
+            const tObj = EQUIP_TIERS[t - 1], isAuto = eq.autoEquipped[cat] === t, canM = t < 6 && qty >= 5 && this.state.res.gold >= tObj.mergeGold;
+            cards.push(`
+              <div class="rounded-xl p-3 border ${tObj.border} ${tObj.bg} flex flex-col justify-between gap-2">
+                <div class="flex justify-between"><div><span class="text-[10px] font-black uppercase ${tObj.color}">Kademe ${t} • ${tObj.name}</span><h4 class="font-bold text-sm text-white">${EQUIP_CATS[cat].name} ${isAuto ? '<span class="text-[9px] bg-gold-500 text-noir-950 px-1.5 rounded font-black">KUŞANILI</span>' : ''}</h4><div class="text-[11px] text-zinc-300">${EQUIP_CATS[cat].statText(tObj)}</div></div><span class="text-xs font-mono font-black text-white">x${qty}</span></div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${t < 6 ? `<button onclick="ui.mergeEquipment('${cat}',${t})" ${!canM ? 'disabled' : ''} class="py-1.5 rounded-lg bg-purple-700 disabled:opacity-35 text-white font-bold text-[11px]">5x Birleştir (${tObj.mergeGold}G)</button>` : `<div class="text-[10px] text-crimson-300 font-bold text-center py-1.5">MAKS</div>`}
+                  <button onclick="ui.smeltEquipment('${cat}',${t})" class="py-1.5 rounded-lg bg-noir-900 border border-noir-700 text-zinc-300 font-bold text-[11px]">Erit (+${tObj.smeltGold}G/+${tObj.smeltIron}D)</button>
+                </div>
+              </div>
+            `);
+          }
+        }
+        document.getElementById("forge-inventory-panel").innerHTML = cards.length ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">${cards.join("")}</div>` : `<div class="text-center text-xs text-zinc-500 py-5">Envanter boş.</div>`;
+      }
+
+      renderAcademyTab() {
+        const b = this.state.getBonuses(), tot = this.state.getAcademyTotalLvl();
+        document.getElementById("academy-summary-panel").innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h3 class="font-display text-lg font-black text-white">Kraliyet Akademisi (Pasif Yetenek Ağacı)</h3><p class="text-xs text-zinc-400">Üst kademe doktrini açmak için bir önceki düğümü en az <strong>Seviye 3</strong> yap.</p></div>
+            <span class="text-sm font-mono font-black px-3 py-1 rounded-xl bg-noir-950 border border-gold-500/40 text-gold-400">${tot} / 220 Seviye</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-2 border-t border-noir-800">
+            <div class="bg-noir-950 p-2 rounded-lg">Saldırı Çarpanı: <strong class="text-crimson-400">x${b.atkMult.toFixed(2)}</strong></div>
+            <div class="bg-noir-950 p-2 rounded-lg">Kale Canı Çarpanı: <strong class="text-sky-400">x${b.castleHpMult.toFixed(2)}</strong></div>
+            <div class="bg-noir-950 p-2 rounded-lg">Altın & Vergi: <strong class="text-gold-400">x${b.waveGoldMult.toFixed(2)}</strong></div>
+            <div class="bg-noir-950 p-2 rounded-lg">Yetenek Soğuma: <strong class="text-purple-300">-%${Math.round((1 - b.cdMult) * 100)}</strong></div>
+          </div>
+        `;
+        document.getElementById("academy-branches-grid").innerHTML = ACADEMY_BRANCHES.map(br => `
+          <div class="glass-card rounded-2xl p-3.5 border ${br.border} space-y-3">
+            <div class="flex items-center gap-2 border-b border-noir-800 pb-2"><i class="fa-solid ${br.icon} ${br.accent}"></i><h4 class="font-display text-sm font-black text-white">${br.title}</h4></div>
+            <div class="space-y-3.5">
+              ${br.nodes.map(n => {
+                const lvl = this.state.acad(n.id), isMax = lvl >= n.max;
+                const locked = n.req && this.state.acad(n.req) < 3;
+                const cost = Math.max(10, Math.floor(n.baseCost * Math.pow(n.mult, lvl) * b.costMult));
+                return `
+                  <div class="tree-node z-10 rounded-xl p-2.5 border ${isMax ? 'border-emerald-500/60 bg-emerald-950/20' : locked ? 'border-noir-800 bg-noir-950/60 opacity-65' : 'border-noir-700 bg-noir-950'} space-y-1.5">
+                    <div class="flex justify-between text-xs"><strong class="text-white">${n.name}</strong><span class="font-mono font-bold text-gold-400">${lvl}/${n.max}</span></div>
+                    <div class="text-[11px] text-emerald-400 font-semibold">${n.fmt(lvl)}</div>
+                    ${isMax ? `<div class="text-[10px] text-center text-emerald-400 font-black">MAKSİMUM</div>`
+                      : locked ? `<button disabled class="w-full py-1.5 rounded-lg bg-noir-900 text-zinc-500 text-[10px] font-bold"><i class="fa-solid fa-lock mr-1"></i>Önceki Sv.3 Gerekli</button>`
+                      : `<button onclick="ui.upgradeAcademy('${n.id}')" ${this.state.res.gold < cost ? 'disabled' : ''} class="w-full py-1.5 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 disabled:opacity-40 text-noir-950 font-extrabold text-[11px]">Geliştir (${cost} Altın)</button>`}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      renderWorldMapTab() {
+        const tv = this.state.taxVault, mt = this.state.getTotalMinuteTax();
+        document.getElementById("worldmap-tax-bar").innerHTML = `
+          <div><h3 class="font-display text-base font-bold text-gold-400"><i class="fa-solid fa-crown mr-1.5"></i>Dünya Haritası Vergi Kasası</h3>
+          <div class="text-xs text-zinc-300 mt-1">Dakikalık Vergi: <strong class="text-emerald-400">+${mt.gold}G / +${mt.wood}K / +${mt.iron}D / +${mt.powder}B</strong> • Biriken: <strong class="text-gold-400">${Math.floor(tv.gold)}G, ${Math.floor(tv.wood)}K, ${Math.floor(tv.iron)}D, ${Math.floor(tv.powder)}B</strong></div></div>
+          <button onclick="ui.collectTaxVault()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 text-noir-950 font-extrabold text-xs">Vergileri Topla</button>
+        `;
+
+        const rects = WORLD_REGIONS.map(r => {
+          const rs = this.state.regions[r.id], locked = this.state.highestWave < r.reqWave, sel = this.state.selectedRegion === r.id;
+          const fill = locked ? "#0f1015" : rs.conquered ? "#3f2606" : sel ? "#450a0a" : "#181822";
+          const stroke = locked ? "#2d2d3a" : rs.conquered ? "#facc15" : sel ? "#ef4444" : "#64748b";
+          const status = locked ? `Kilitli (D.${r.reqWave})` : rs.conquered ? `★ FETHEDİLDİ (%${rs.taxShare})` : rs.outposts >= 3 ? `☠ PATRON HAZIR` : `Karakol ${rs.outposts}/3`;
+          return `
+            <g class="map-region" onclick="ui.selectRegion('${r.id}')">
+              <rect x="${r.x}" y="${r.y}" width="225" height="90" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${sel ? 3 : 2}" />
+              <text x="${r.x + 12}" y="${r.y + 24}" fill="#ffffff" font-size="12" font-weight="800" font-family="Inter">${r.name}</text>
+              <text x="${r.x + 12}" y="${r.y + 44}" fill="#a1a1aa" font-size="10" font-family="Inter">Patron: ${r.bossName}</text>
+              <text x="${r.x + 12}" y="${r.y + 72}" fill="${rs.conquered ? '#facc15' : locked ? '#71717a' : '#34d399'}" font-size="11" font-weight="800" font-family="Inter">${status}</text>
+            </g>
+          `;
+        }).join("");
+
+        document.getElementById("worldmap-svg-wrap").innerHTML = `
+          <svg viewBox="0 0 900 320" class="w-full min-w-[640px] h-auto rounded-xl bg-noir-950">
+            <g stroke="rgba(250,204,21,0.35)" stroke-width="2" fill="none">
+              <line x1="265" y1="90" x2="325" y2="75" class="map-route" />
+              <line x1="550" y1="75" x2="615" y2="90" class="map-route" />
+              <line x1="150" y1="135" x2="180" y2="195" class="map-route" />
+              <line x1="295" y1="240" x2="355" y2="245" class="map-route" />
+              <line x1="580" y1="245" x2="640" y2="240" class="map-route" />
+            </g>
+            ${rects}
+          </svg>
+        `;
+
+        const reg = WORLD_REGIONS.find(r => r.id === this.state.selectedRegion) || WORLD_REGIONS[0];
+        const rs = this.state.regions[reg.id], locked = this.state.highestWave < reg.reqWave;
+        const myPow = this.state.getTotalPower(), isBoss = rs.outposts >= 3;
+        const targetPow = isBoss ? reg.bossPower : reg.outpostPower;
+        const chance = Math.max(12, Math.min(98, Math.round(50 + ((myPow / targetPow) - 1) * 85)));
+        const taxCost = Math.floor(reg.bossPower * (rs.taxShare / 15));
+
+        document.getElementById("worldmap-region-detail").innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <h3 class="font-display text-lg font-black text-white">${reg.name} ${rs.conquered ? '<span class="text-xs bg-gold-500 text-noir-950 px-2 py-0.5 rounded ml-2">FETHEDİLDİ</span>' : ''}</h3>
+              <p class="text-xs text-amber-300 font-semibold"><i class="fa-solid fa-star mr-1"></i>Kalıcı Bonus: ${reg.bonusText}</p>
+              <p class="text-xs text-zinc-400">Senin Ordu Gücün: <strong class="text-white">${myPow}</strong> • ${isBoss ? `Patron Gücü (${reg.bossName}): <strong class="text-crimson-400">${reg.bossPower}</strong>` : `Karakol Gücü (${rs.outposts}/3): <strong class="text-sky-400">${reg.outpostPower}</strong>`}</p>
+            </div>
+            <div>
+              ${locked ? `<button disabled class="px-5 py-2.5 rounded-xl bg-noir-900 text-zinc-500 text-xs font-bold">Dalga ${reg.reqWave} Gerekli</button>`
+                : rs.conquered
+                  ? (rs.taxShare >= 60 ? `<span class="px-4 py-2 rounded-xl bg-emerald-950 border border-emerald-600 text-emerald-400 text-xs font-black">Maksimum Vergi (%60)</span>`
+                    : `<button onclick="ui.increaseRegionTax('${reg.id}')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 text-noir-950 font-extrabold text-xs">Vergi Payını Artır (%${rs.taxShare} → %${rs.taxShare + 10}) — ${taxCost} Altın</button>`)
+                  : `<button onclick="ui.attackRegionOutpost('${reg.id}')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 text-white font-extrabold text-xs shadow-lg">${isBoss ? `Bölge Patronuna Saldır (%${chance} Şans)` : `Karakol Seferi Başlat (%${chance} Şans)`}</button>`}
+            </div>
+          </div>
+        `;
+      }
+
+      renderBloodMoonTab() {
+        // 1. Kanlı Ay Kuşatması
+        const doc = this.state.selectedDoctrine;
+        document.getElementById("bm-view-siege").innerHTML = `
+          <div class="glass-card rounded-2xl p-5 border border-crimson-600/50 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><h3 class="font-display text-lg font-black text-crimson-500"><i class="fa-solid fa-moon mr-1.5"></i>Kanlı Ay Kuşatması (3 Aşamalı Risk-Ödül)</h3>
+              <p class="text-xs text-zinc-300 mt-0.5">Kuşatma başladığında Canvas kan kızılına bürünür. Aşama 1 (1x) → Aşama 2 (2.2x) → Aşama 3 (4.5x + Yüksek Ekipman)!</p></div>
+              <span class="text-xs font-mono font-black px-3 py-1.5 rounded-xl bg-noir-950 border border-crimson-700 text-gold-400">Durum: <span id="bm-cd-timer">${this.state.bloodMoonCd > 0 ? this.fmtTime(this.state.bloodMoonCd) : 'HAZIR'}</span></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              ${Object.entries(BLOODMOON_DOCTRINES).map(([k, d]) => `
+                <button onclick="ui.selectDoctrine('${k}')" class="p-3 rounded-xl border text-left transition-all ${doc === k ? 'bg-crimson-950/70 border-gold-400 text-white' : 'bg-noir-950 border-noir-800 text-zinc-400'}">
+                  <div class="font-extrabold text-xs ${doc === k ? 'text-gold-400' : 'text-white'}">${d.name} ${d.fee > 0 ? `(${d.fee}G)` : ''}</div>
+                  <div class="text-[11px] mt-1">${d.desc}</div>
+                </button>
+              `).join("")}
+            </div>
+            <button onclick="engine.startBloodMoon('${doc}')" ${this.state.bloodMoonCd > 0 || this.engine.waveActive || this.engine.bloodMoon.active ? 'disabled' : ''} class="w-full py-3 rounded-xl bg-gradient-to-r from-crimson-700 via-red-600 to-amber-600 disabled:opacity-40 text-white font-black text-sm shadow-xl">
+              <i class="fa-solid fa-fire mr-1.5"></i>KANLI AY KUŞATMASINI BAŞLAT
+            </button>
+          </div>
+        `;
+
+        // 2. Kraliyet Fermanları
+        const rFee = 40 + this.state.highestWave * 10;
+        document.getElementById("bm-view-decrees").innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-zinc-300">Yeni Fermanlara Kalan Süre: <strong id="decree-timer-txt" class="font-mono text-gold-400">${this.fmtTime(this.state.decreeTimer)}</strong></span>
+            <button onclick="ui.refreshDecrees()" class="px-3 py-1.5 rounded-lg bg-noir-800 border border-gold-500/40 text-gold-400 font-bold">Manuel Yenile (${rFee} Altın)</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${this.state.decrees.map(d => {
+              const pct = Math.min(100, Math.round((d.progress / d.target) * 100)), done = d.progress >= d.target;
+              return `
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 ${done && !d.claimed ? 'border-gold-400' : ''}">
+                  <div class="space-y-2">
+                    <h4 class="font-bold text-sm text-white">${d.title}</h4>
+                    <p class="text-xs text-zinc-400">${d.desc}</p>
+                    <div class="w-full bg-noir-950 h-2 rounded-full overflow-hidden"><div class="bg-gold-400 h-full" style="width:${pct}%"></div></div>
+                    <div class="flex justify-between text-[11px]"><span>${d.progress}/${d.target}</span><span class="text-gold-400 font-bold">+${d.gold}G / +${d.iron}D</span></div>
+                  </div>
+                  ${d.claimed ? `<div class="text-center text-xs text-emerald-400 font-bold py-1.5">Toplandı</div>`
+                    : done ? `<button onclick="ui.claimDecree('${d.id}')" class="w-full py-2 rounded-xl bg-gold-500 text-noir-950 font-extrabold text-xs">Ödülü Topla</button>`
+                    : `<div class="text-center text-xs text-zinc-500 py-1.5">Devam Ediyor</div>`}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        // 3. Başarımlar (16 Hedef)
+        document.getElementById("bm-view-achievements").innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            ${ACHIEVEMENTS_DATA.map(a => {
+              const cur = a.get(this.state), done = cur >= a.target, claimed = Boolean(this.state.achievementsClaimed[a.id]);
+              return `
+                <div class="glass-card rounded-xl p-3.5 flex flex-col justify-between gap-2.5 ${done && !claimed ? 'border-gold-400 bg-amber-950/15' : ''}">
+                  <div>
+                    <h4 class="font-bold text-xs text-white">${a.name}</h4>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">${a.desc}</p>
+                    <div class="flex justify-between text-[10px] mt-1.5"><span class="font-mono text-zinc-300">${Math.min(cur, a.target)}/${a.target}</span><span class="text-gold-400 font-bold">+${a.gold}G / +${a.iron}D</span></div>
+                  </div>
+                  ${claimed ? `<div class="text-center text-[11px] text-emerald-400 font-bold">Tamamlandı ✓</div>`
+                    : done ? `<button onclick="ui.claimAchievement('${a.id}')" class="w-full py-1.5 rounded-lg bg-gold-500 text-noir-950 font-extrabold text-xs">Ödülü Al</button>`
+                    : `<div class="text-center text-[10px] text-zinc-500">Kilitli</div>`}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. BAŞLATMA, KLAVYE KISAYOLLARI (SPACE, 1-5) VE ANA DÖNGÜ
+    // =========================================================================
+    const audio = new AudioEngine();
+    const state = new GameState();
+    let engine, renderer, ui;
+
+    function resizeCanvas() {
+      const container = document.getElementById("canvas-container");
+      const canvas = document.getElementById("battle-canvas");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = container.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      engine.resize(rect.width, rect.height);
+    }
+
+    window.onload = function () {
+      const offlineSec = state.load();
+      audio.enabled = state.settings.sound;
+      engine = new BattleEngine(state, audio);
+      renderer = new CanvasRenderer(document.getElementById("battle-canvas"), engine, state);
+      ui = new UIController(state, engine, audio);
+      window.engine = engine;
+      window.ui = ui;
+      window.state = state;
+
+      // Çevrimdışı İlerleme (maks 12 saat: Tesisler + Harita Vergileri + Kanlı Ay Cooldown)
+      if (offlineSec && offlineSec >= 60) {
+        const capped = Math.min(offlineSec, 12 * 3600);
+        state.bloodMoonCd = Math.max(0, state.bloodMoonCd - capped);
+        const gains = { gold: 0, wood: 0, iron: 0, powder: 0 };
+        for (const fac of FACILITIES_DATA) {
+          const amt = Math.floor(state.getFacilityRate(fac) * capped);
+          if (amt > 0) { state.vault[fac.res] = (state.vault[fac.res] || 0) + amt; gains[fac.res] += amt; }
+        }
+        const minTax = state.getTotalMinuteTax();
+        for (const k of ["gold", "wood", "iron", "powder"]) {
+          const tAmt = Math.floor((minTax[k] / 60) * capped);
+          if (tAmt > 0) { state.taxVault[k] = (state.taxVault[k] || 0) + tAmt; gains[k] += tAmt; }
+        }
+        if (gains.gold + gains.wood + gains.iron + gains.powder > 0) ui.openOfflineModal(capped, gains);
+      }
+
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+        if (e.code === "Space") { e.preventDefault(); engine.startWave(); return; }
+        const cmd = COMMANDERS_DATA.find(c => c.key === e.key);
+        if (cmd) engine.useCommanderSkill(cmd.id);
+      });
+
+      ui.setSpeed(state.settings.speed || 1);
+      ui.updateToggles();
+      ui.updateAll();
+
+      let lastTime = performance.now(), uiAcc = 0, saveAcc = 0;
+      function gameLoop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+        engine.update(dt);
+        renderer.render();
+        uiAcc += dt;
+        if (uiAcc >= 0.15) { uiAcc = 0; ui.updateHUDTick(); }
+        saveAcc += dt;
+        if (saveAcc >= 10) { saveAcc = 0; state.save(); }
+        requestAnimationFrame(gameLoop);
+      }
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

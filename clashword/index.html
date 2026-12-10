@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Clashword - by yeraltı</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Nunito & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+           GÖKYÜZÜ & BULUT TEMASI (REFERANS GÖRSEL ESTETİĞİ)
+           ========================================================================== */
+        .logo-3d {
+            text-shadow: 0 3px 0 #1e40af, 0 6px 14px rgba(15, 42, 92, 0.45);
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #1e64d8 0%, #3b8ef3 52%, #93d5fc 100%);
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Arka Plan Bulut Katmanları */
+        .sky-backdrop {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.32);
+            border-radius: 9999px;
+            filter: blur(2px);
+            animation: driftCloud linear infinite;
+        }
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        .cloud-1 {
+            width: 240px; height: 70px;
+            top: 8%; left: -260px;
+            opacity: 0.45;
+            animation-duration: 58s;
+        }
+        .cloud-1::before { width: 110px; height: 110px; top: -48px; left: 36px; }
+        .cloud-1::after { width: 85px; height: 85px; top: -32px; right: 38px; }
+
+        .cloud-2 {
+            width: 320px; height: 90px;
+            top: 28%; left: -340px;
+            opacity: 0.35;
+            animation-duration: 76s;
+            animation-delay: -24s;
+        }
+        .cloud-2::before { width: 140px; height: 140px; top: -62px; left: 55px; }
+        .cloud-2::after { width: 105px; height: 105px; top: -42px; right: 48px; }
+
+        .cloud-3 {
+            width: 280px; height: 80px;
+            bottom: 14%; left: -300px;
+            opacity: 0.5;
+            animation-duration: 64s;
+            animation-delay: -42s;
+        }
+        .cloud-3::before { width: 125px; height: 125px; top: -54px; left: 45px; }
+        .cloud-3::after { width: 95px; height: 95px; top: -35px; right: 40px; }
+
+        .cloud-4 {
+            width: 420px; height: 115px;
+            bottom: -25px; right: -60px;
+            opacity: 0.55;
+            animation: floatGentle 14s ease-in-out infinite alternate;
+        }
+        .cloud-4::before { width: 180px; height: 180px; top: -75px; left: 60px; }
+        .cloud-4::after { width: 150px; height: 150px; top: -60px; right: 65px; }
+
+        .cloud-5 {
+            width: 360px; height: 105px;
+            bottom: -30px; left: -50px;
+            opacity: 0.5;
+            animation: floatGentle 16s ease-in-out infinite alternate-reverse;
+        }
+        .cloud-5::before { width: 165px; height: 165px; top: -70px; left: 55px; }
+        .cloud-5::after { width: 130px; height: 130px; top: -50px; right: 55px; }
+
+        @keyframes driftCloud {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 420px)); }
+        }
+
+        @keyframes floatGentle {
+            0% { transform: translateY(0px) translateX(0px); }
+            100% { transform: translateY(-10px) translateX(14px); }
+        }
+
+        /* ==========================================================================
+           BULMACA KUTUCUKLARI (REFERANS GÖRSELDEKİ BEYAZ VE KRALİYET MAVİSİ KUTULAR)
+           ========================================================================== */
+        .cw-tile {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.25s ease, border-color 0.2s ease;
+        }
+
+        /* Boş / Çözülmemiş Beyaz Kutu */
+        .cw-tile-empty {
+            background: linear-gradient(180deg, #ffffff 0%, #eef5ff 100%);
+            color: #1e3a8a;
+            box-shadow: 0 4px 0 #b8d0ec, 0 6px 12px rgba(15, 42, 92, 0.22);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+        }
+        .cw-tile-empty:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Aktif Kelime Vurgusu */
+        .cw-tile-active-word {
+            background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+            color: #1e3a8a;
+            box-shadow: 0 4px 0 #d9b54a, 0 6px 12px rgba(15, 42, 92, 0.25);
+            border: 2px solid #f59e0b;
+        }
+
+        /* Aktif İmleç Kutusu */
+        .cw-tile-cursor {
+            background: linear-gradient(180deg, #fffbeb 0%, #fcd34d 100%);
+            color: #1e3a8a;
+            border: 3px solid #ea580c !important;
+            box-shadow: 0 4px 0 #c2410c, 0 0 0 3px rgba(251, 191, 36, 0.55);
+            transform: scale(1.06);
+            z-index: 10;
+        }
+
+        /* Çözülmüş veya Başlangıç Harfi (Kraliyet Mavisi - Görseldeki AKIL / KAZ stili) */
+        .cw-tile-solved {
+            background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #1e3a8a, 0 6px 14px rgba(15, 42, 92, 0.35);
+            border: 2px solid #60a5fa;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Çözülmüş kutu aktif kelime içindeyse hafif parlama */
+        .cw-tile-solved.cw-tile-active-word {
+            border-color: #fde047;
+            box-shadow: 0 4px 0 #1e3a8a, 0 0 12px rgba(253, 224, 71, 0.55);
+        }
+
+        /* Başlangıç harfi köşe yıldızı */
+        .starter-badge {
+            position: absolute;
+            top: 2px;
+            right: 3px;
+            font-size: 8px;
+            line-height: 1;
+            color: #fde047;
+            opacity: 0.92;
+            pointer-events: none;
+        }
+
+        /* Yanlış Kelime Titreme Animasyonu */
+        @keyframes tileShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .cw-tile-wrong {
+            animation: tileShake 0.38s ease-in-out;
+            border-color: #ef4444 !important;
+            box-shadow: 0 4px 0 #b91c1c, 0 0 12px rgba(239, 68, 68, 0.65) !important;
+        }
+
+        /* Çözülme 3D Flip/Pop Animasyonu */
+        @keyframes solvePop {
+            0% { transform: scale(0.75) rotateY(90deg); }
+            60% { transform: scale(1.14) rotateY(-12deg); }
+            100% { transform: scale(1) rotateY(0deg); }
+        }
+        .animate-solve-pop {
+            animation: solvePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Cam Panel ve 3D Butonlar */
+        .sky-glass {
+            background: rgba(15, 42, 92, 0.34);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 12px 28px rgba(10, 34, 82, 0.22);
+        }
+
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35);
+        }
+        .btn-3d:hover:not(:disabled) {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.35);
+        }
+
+        /* Klavye Tuşu */
+        .kbd-key {
+            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+            color: #1e3a8a;
+            box-shadow: 0 3px 0 #94a3b8, 0 4px 8px rgba(15, 23, 42, 0.2);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .kbd-key:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #94a3b8;
+        }
+
+        .kbd-key-action {
+            background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+            color: #ffffff;
+            box-shadow: 0 3px 0 #9a3412, 0 4px 8px rgba(15, 23, 42, 0.25);
+        }
+        .kbd-key-action:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #9a3412;
+        }
+
+        /* Kategori Kartı */
+        .cat-card {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .cat-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 18px 30px rgba(15, 42, 92, 0.35);
+        }
+
+        /* Konfeti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 70;
+        }
+
+        /* ==========================================================================
+           KATEGORİYE ÖZEL ŞEFFAF ARKA PLAN TEMALARI
+           ========================================================================== */
+        #category-theme-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.55s ease;
+        }
+        #category-theme-layer.theme-visible {
+            opacity: 1;
+        }
+        .theme-tint {
+            position: absolute;
+            inset: 0;
+            transition: background 0.55s ease;
+        }
+        .theme-svg-wrap {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.52;
+        }
+        .theme-motif {
+            position: absolute;
+            pointer-events: none;
+        }
+        .theme-film-strip {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: clamp(22px, 3.6vw, 44px);
+            background-color: rgba(255, 255, 255, 0.24);
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 12px,
+                rgba(15, 23, 42, 0.42) 12px,
+                rgba(15, 23, 42, 0.42) 34px,
+                transparent 34px,
+                transparent 46px
+            );
+            background-size: 56% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinReverseSlow {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes sweepBeamLeft {
+            0%, 100% { transform: rotate(-14deg); opacity: 0.55; }
+            50% { transform: rotate(8deg); opacity: 0.9; }
+        }
+        @keyframes sweepBeamRight {
+            0%, 100% { transform: rotate(14deg); opacity: 0.55; }
+            50% { transform: rotate(-8deg); opacity: 0.9; }
+        }
+        @keyframes steamRise {
+            0% { transform: translateY(8px); opacity: 0.25; }
+            50% { transform: translateY(-10px); opacity: 0.85; }
+            100% { transform: translateY(-24px); opacity: 0.15; }
+        }
+        @keyframes twinkleStar {
+            0%, 100% { opacity: 0.35; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.18); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.85; }
+        }
+
+        .anim-spin-slow { transform-box: fill-box; transform-origin: center; animation: spinSlow 28s linear infinite; }
+        .anim-spin-rev { transform-box: fill-box; transform-origin: center; animation: spinReverseSlow 22s linear infinite; }
+        .anim-sweep-l { transform-box: fill-box; transform-origin: top left; animation: sweepBeamLeft 9s ease-in-out infinite; }
+        .anim-sweep-r { transform-box: fill-box; transform-origin: top right; animation: sweepBeamRight 10s ease-in-out infinite; }
+        .anim-steam { animation: steamRise 4.2s ease-in-out infinite; }
+        .anim-steam-delay { animation: steamRise 4.2s ease-in-out 1.8s infinite; }
+        .anim-twinkle { transform-box: fill-box; transform-origin: center; animation: twinkleStar 3.2s ease-in-out infinite; }
+        .anim-pulse-glow { animation: pulseGlow 5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen relative">
+
+    <!-- Gökyüzü ve Bulut Arka Planı -->
+    <div class="sky-backdrop" aria-hidden="true">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="cloud cloud-4"></div>
+        <div class="cloud cloud-5"></div>
+    </div>
+
+    <!-- Kategoriye Özel Şeffaf Tema Katmanı (Sadece Oyun Ekranında Görünür) -->
+    <div id="category-theme-layer" aria-hidden="true">
+        <div id="theme-tint" class="theme-tint"></div>
+        <div id="theme-svg-wrap" class="theme-svg-wrap"></div>
+    </div>
+
+    <!-- Konfeti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ==========================================================================
+         ANA MENÜ EKRANI
+         ========================================================================== -->
+    <div id="menu-screen" class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 flex flex-col">
+        <!-- Üst Bar -->
+        <header class="flex items-center justify-between gap-3 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 border-2 border-blue-300 shadow-lg flex items-center justify-center">
+                    <span class="font-display font-black text-2xl text-white">C</span>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="font-display font-black text-2xl sm:text-3xl tracking-wide text-white logo-3d">
+                        CLASHWORD
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-white/80 font-bold tracking-widest lowercase -mt-0.5">
+                        by yeraltı
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <div class="sky-glass rounded-2xl px-3.5 py-2 flex items-center gap-2 font-display font-extrabold text-amber-300 text-sm sm:text-base">
+                    <span>🪙</span>
+                    <span id="menu-coins">100</span>
+                </div>
+                <button onclick="toggleSound()" title="Sesi Aç / Kapat"
+                    class="sky-glass hover:bg-white/20 p-2.5 rounded-2xl text-lg cursor-pointer transition-colors">
+                    <span class="sound-icon-label">🔊</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Karşılama Başlığı -->
+        <div class="text-center mb-6 sm:mb-8">
+            <span class="inline-block px-4 py-1 rounded-full bg-white/20 border border-white/30 text-white text-xs sm:text-sm font-extrabold mb-2 shadow-sm">
+                ⚔️ Kelimeler çarpışıyor
+            </span>
+            <h2 class="font-display text-2xl sm:text-4xl font-black text-white drop-shadow-md">
+                Düelloya başla
+            </h2>
+            <p class="text-blue-50 text-sm sm:text-base mt-1 font-semibold max-w-xl mx-auto">
+                6 farklı kategori ve toplam 36 kare bulmaca seni bekliyor. Kesişen kelimeleri çöz, altın kazan!
+            </p>
+        </div>
+
+        <!-- 6 Kategori Kartı -->
+        <div id="category-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-6">
+            <!-- JS ile doldurulacak -->
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         OYUN EKRANI
+         ========================================================================== -->
+    <div id="game-screen" class="hidden relative z-10 flex-1 w-full max-w-4xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-4 flex-col justify-between gap-2.5">
+
+        <!-- Üst HUD Barı -->
+        <header class="sky-glass rounded-2xl px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <!-- Sol: Menü, Marka & Kategori/Seviye -->
+            <div class="flex items-center gap-2">
+                <button onclick="goToMenu()"
+                    class="btn-3d bg-white text-blue-800 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+                    <span>⬅</span>
+                    <span class="hidden sm:inline">Menü</span>
+                </button>
+                <div class="leading-none pr-1">
+                    <div class="font-display font-black text-sm sm:text-base tracking-wide text-white logo-3d">CLASHWORD</div>
+                    <div class="text-[9px] sm:text-[10px] text-white/75 font-bold tracking-wider lowercase">by yeraltı</div>
+                </div>
+                <div class="px-2.5 py-1 rounded-xl bg-blue-900/45 border border-white/20 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                    <span id="hud-cat-icon">⚽</span>
+                    <span id="hud-cat-title">Futbol • S1</span>
+                </div>
+            </div>
+
+            <!-- Sağ: Altın, Harf Aç, Temizle, İpuçları, Ses -->
+            <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+                <div class="px-2.5 py-1.5 rounded-xl bg-blue-950/50 border border-amber-300/40 text-amber-300 font-display font-extrabold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🪙</span>
+                    <span id="hud-coins">100</span>
+                </div>
+
+                <button onclick="useLetterHint()" title="Seçili kutudaki harfi aç (20 Altın)"
+                    class="btn-3d bg-gradient-to-b from-amber-400 to-amber-500 text-slate-950 font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+                    <span>💡</span>
+                    <span class="hidden sm:inline">Harf Aç</span>
+                    <span class="text-[11px] bg-black/15 px-1.5 py-0.5 rounded-md">20</span>
+                </button>
+
+                <button onclick="clearUnlockedCells()" title="Kilitli olmayan harfleri temizle"
+                    class="btn-3d bg-white/20 hover:bg-white/30 text-white font-extrabold px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+                    <span>🧹</span>
+                    <span class="hidden md:inline">Temizle</span>
+                </button>
+
+                <button onclick="openCluesModal()" title="Tüm İpuçlarını Gör"
+                    class="btn-3d bg-gradient-to-b from-sky-400 to-blue-600 text-white font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 cursor-pointer">
+                    <span>📋</span>
+                    <span class="hidden sm:inline">İpuçları</span>
+                </button>
+
+                <button onclick="toggleSound()" title="Sesi Aç / Kapat"
+                    class="bg-white/15 hover:bg-white/25 border border-white/25 p-1.5 sm:p-2 rounded-xl text-sm sm:text-base cursor-pointer transition-colors">
+                    <span class="sound-icon-label">🔊</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Kısa Bildirim (Toast) -->
+        <div id="toast-bar" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-250 bg-slate-900/90 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border border-white/20 shadow-xl">
+            Bildirim
+        </div>
+
+        <!-- ORTA ALAN: KESİŞEN BULMACA IZGARASI (GÖKYÜZÜ ÜZERİNDE SÜZÜLEN KUTULAR) -->
+        <main id="board-wrapper" class="flex-1 flex items-center justify-center py-1 sm:py-2 min-h-[240px]">
+            <div id="crossword-grid" class="grid select-none" style="gap: 5px;">
+                <!-- JS ile dinamik olarak oluşturulur -->
+            </div>
+        </main>
+
+        <!-- ALT ALAN: İPUCU BANDI + TÜRKÇE QWERTY KLAVYE -->
+        <section class="flex flex-col gap-2">
+            <!-- İpucu Bandı (Clue Bar) -->
+            <div class="sky-glass rounded-2xl px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+                <button onclick="cycleWord(-1)" aria-label="Önceki Kelime"
+                    class="btn-3d bg-white/20 hover:bg-white/30 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-xl font-black flex items-center justify-center shrink-0 cursor-pointer">
+                    ◀
+                </button>
+
+                <div class="flex-1 text-center min-w-0 px-1">
+                    <div class="flex items-center justify-center gap-2 mb-0.5">
+                        <span id="clue-dir-badge" class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-display font-black text-[10px] sm:text-xs tracking-wide">
+                            YATAY
+                        </span>
+                        <span id="clue-len-badge" class="text-[11px] sm:text-xs text-blue-100 font-bold">
+                            5 Harf
+                        </span>
+                    </div>
+                    <p id="clue-text" class="text-xs sm:text-sm font-extrabold text-white leading-snug truncate sm:whitespace-normal">
+                        İpucu yükleniyor...
+                    </p>
+                </div>
+
+                <button onclick="cycleWord(1)" aria-label="Sonraki Kelime"
+                    class="btn-3d bg-white/20 hover:bg-white/30 text-white w-8 h-8 sm:w-9 sm:h-9 rounded-xl font-black flex items-center justify-center shrink-0 cursor-pointer">
+                    ▶
+                </button>
+            </div>
+
+            <!-- Türkçe QWERTY Klavye -->
+            <div id="keyboard-area" class="sky-glass rounded-2xl p-2 sm:p-2.5 flex flex-col gap-1.5">
+                <!-- JS ile 3 satır Türkçe QWERTY oluşturulur -->
+            </div>
+        </section>
+    </div>
+
+    <!-- ==========================================================================
+         TÜM İPUÇLARI MODALI
+         ========================================================================== -->
+    <div id="clues-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-blue-700 to-blue-900 border-2 border-blue-300/40 rounded-3xl max-w-lg w-full max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+                <h3 class="font-display font-black text-xl text-white flex items-center gap-2">
+                    <span>📋</span> Tüm İpuçları
+                </h3>
+                <button onclick="closeCluesModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="clues-modal-body" class="p-4 overflow-y-auto space-y-4 text-sm">
+                <!-- JS ile Yatay ve Dikey listeleri doldurulur -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         BÖLÜM TAMAMLANDI MODALI
+         ========================================================================== -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-blue-600 to-indigo-800 border-2 border-blue-300/60 rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl animate-solve-pop">
+            <div class="text-6xl mb-2">🏆</div>
+            <h3 class="font-display font-black text-2xl sm:text-3xl text-white mb-1">Harika İş!</h3>
+            <p id="victory-subtitle" class="text-blue-100 text-sm sm:text-base font-semibold mb-4">
+                Seviye başarıyla tamamlandı!
+            </p>
+
+            <div class="bg-blue-950/45 border border-white/20 rounded-2xl p-4 mb-5 flex items-center justify-around">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider text-blue-200 font-bold block">Bölüm Ödülü</span>
+                    <span id="victory-coins" class="font-display font-black text-2xl text-amber-300">+50 🪙</span>
+                </div>
+                <div class="w-px h-10 bg-white/20"></div>
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider text-blue-200 font-bold block">Çözülen Kelime</span>
+                    <span id="victory-words" class="font-display font-black text-2xl text-emerald-300">7</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="victory-next-btn" onclick="goToNextLevel()"
+                    class="btn-3d flex-1 bg-gradient-to-b from-amber-400 to-amber-500 text-slate-950 font-display font-black py-3 px-4 rounded-xl text-base cursor-pointer">
+                    Sonraki Seviye ➔
+                </button>
+                <button onclick="closeVictoryAndGoMenu()"
+                    class="btn-3d flex-1 bg-white/20 hover:bg-white/30 text-white font-display font-bold py-3 px-4 rounded-xl text-base cursor-pointer">
+                    Kategorilere Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. VERİ TABANI: 6 KATEGORİ x 6 SEVİYE (TOPLAM 36 KARE BULMACA)
+           ========================================================================== */
+        const CATEGORIES = [
+            {
+                id: 'futbol',
+                name: 'Futbol',
+                icon: '⚽',
+                gradient: 'from-emerald-500 to-teal-700',
+                desc: 'Süper Lig, pozisyonlar, taktikler ve efsaneler',
+                levels: [
+                    [
+                        { word: 'PENALTI', clue: 'Ceza sahası içi faulde 11 metreden yapılan vuruş' },
+                        { word: 'TAKIM', clue: 'Aynı forma altında mücadele eden oyuncular grubu' },
+                        { word: 'KALE', clue: 'Gol atılmak için hedeflenen direkli alan' },
+                        { word: 'KAPTAN', clue: 'Sahada takımına liderlik eden pazubantlı oyuncu' },
+                        { word: 'PAS', clue: 'Topu takım arkadaşına aktarma hareketi' },
+                        { word: 'GOL', clue: 'Topun kale çizgisini tamamen geçmesi' },
+                        { word: 'LİG', clue: 'Takımların sezon boyu puan topladığı yarışma' }
+                    ],
+                    [
+                        { word: 'KORNER', clue: 'Topun savunmadan çıkmasıyla köşeden yapılan vuruş' },
+                        { word: 'OFSAYT', clue: 'Hücumcunun son savunmacıdan önde olması kuralı' },
+                        { word: 'HAKEM', clue: 'Maçı kurallara göre yöneten düdüklü görevli' },
+                        { word: 'FORMA', clue: 'Futbolcuların giydiği takım renkli üstlük' },
+                        { word: 'STAD', clue: 'Maçların oynandığı tribünlü büyük spor alanı' },
+                        { word: 'MAÇ', clue: 'İki takım arasında oynanan futbol karşılaşması' },
+                        { word: 'FİLE', clue: 'Kale direklerinin arkasına gerilen ağ' }
+                    ],
+                    [
+                        { word: 'ŞAMPİYON', clue: 'Turnuvayı veya ligi birinci sırada bitiren takım' },
+                        { word: 'DERBİ', clue: 'Aynı şehrin ezeli rakipleri arasındaki büyük maç' },
+                        { word: 'KUPA', clue: 'Turnuva kazananına verilen değerli ödül' },
+                        { word: 'FAUL', clue: 'Rakibe yapılan kural dışı sert müdahale' },
+                        { word: 'ŞUT', clue: 'Kaleye doğru sertçe yapılan top vuruşu' },
+                        { word: 'ORTA', clue: 'Kanattan ceza sahasına havadan gönderilen top' },
+                        { word: 'TAÇ', clue: 'Topun yan çizgiden çıkmasıyla elle yapılan atış' }
+                    ],
+                    [
+                        { word: 'FORVET', clue: 'Takımın gol yollarındaki en uç hücum oyuncusu' },
+                        { word: 'DEFANS', clue: 'Kendi kalesini rakip ataklara karşı savunan hat' },
+                        { word: 'KALECİ', clue: 'Topu ceza sahasında elle tutabilen tek oyuncu' },
+                        { word: 'TAKTİK', clue: 'Teknik direktörün maça özel oyun planı' },
+                        { word: 'ASİST', clue: 'Golle sonuçlanan son pası verme hareketi' },
+                        { word: 'VOLE', clue: 'Havadan gelen topa yere değmeden yapılan vuruş' },
+                        { word: 'KART', clue: 'Hakemin kural ihlalinde gösterdiği sarı veya kırmızı uyarı' }
+                    ],
+                    [
+                        { word: 'STADYUM', clue: 'On binlerce taraftarın maç izlediği dev arena' },
+                        { word: 'TRİBÜN', clue: 'Taraftarların oturup tezahürat yaptığı bölüm' },
+                        { word: 'KRAMPO', clue: 'Çim sahada kaymamak için giyilen çivili ayakkabı (kısa)' },
+                        { word: 'LİBERO', clue: 'Savunmanın arkasında serbest oynayan oyuncu' },
+                        { word: 'BARAJ', clue: 'Serbest vuruşta oyuncuların yan yana kurduğu duvar' },
+                        { word: 'DEVRE', clue: '45 dakikalık maç yarılarının her biri' },
+                        { word: 'PUAN', clue: 'Galibiyet ve beraberlikte lig tablosuna yazılan değer' }
+                    ],
+                    [
+                        { word: 'RÖVAŞATA', clue: 'Sırtı kaleye dönükken havada makas gibi yapılan şut' },
+                        { word: 'TRANSFER', clue: 'Bir futbolcunun başka bir kulübe geçiş süreci' },
+                        { word: 'TURNUVA', clue: 'Birden fazla takımın eleme veya grup usulü yarışması' },
+                        { word: 'KULÜBE', clue: 'Yedek oyuncuların ve teknik ekibin oturduğu yer' },
+                        { word: 'ÇALIM', clue: 'Rakibi kıvrak bir hareketle oyundan düşürme' },
+                        { word: 'SEZON', clue: 'Liglerin başlayıp bittiği yıllık futbol dönemi' },
+                        { word: 'SANTRA', clue: 'Maçın ve gol sonrası oyunun başladığı orta nokta' }
+                    ]
+                ]
+            },
+            {
+                id: 'unluler',
+                name: 'Ünlüler',
+                icon: '⭐',
+                gradient: 'from-amber-500 to-rose-600',
+                desc: 'Müzik, sinema ve ekranların sevilen isimleri',
+                levels: [
+                    [
+                        { word: 'TARKAN', clue: 'Türk pop müziğinin "Megastar" lakaplı yıldızı' },
+                        { word: 'SEZEN', clue: '"Minik Serçe" olarak bilinen ünlü söz yazarı ve şarkıcı' },
+                        { word: 'KENAN', clue: 'Ezel dizisiyle hafızalara kazınan ünlü aktör' },
+                        { word: 'ARDA', clue: 'Real Madrid forması giyen genç Türk futbol yıldızı' },
+                        { word: 'ACUN', clue: 'Survivor ve O Ses Türkiye\'nin ünlü yapımcısı' },
+                        { word: 'CEM', clue: 'Stand-up gösterileri ve G.O.R.A. ile ünlü komedyen' },
+                        { word: 'AJDA', clue: 'Türk popunun "Süperstar" unvanlı efsane sesi' }
+                    ],
+                    [
+                        { word: 'KIVANÇ', clue: 'Aşk-ı Memnu ve Kuzey Güney dizilerinin başrolü' },
+                        { word: 'HADİSE', clue: '"Düm Tek Tek" ile Eurovision\'da yarışan pop yıldızı' },
+                        { word: 'SERTAB', clue: '2003 Eurovision şarkı yarışmasını kazanan sanatçı' },
+                        { word: 'BARIŞ', clue: '"7\'den 77\'ye" programının unutulmaz Anadolu Rock ustası' },
+                        { word: 'BEREN', clue: 'Bihter ve Fatmagül rolleriyle tanınan ünlü oyuncu' },
+                        { word: 'MURAT', clue: 'Hem şarkıcı hem de müzik yarışması jürisi popçu' },
+                        { word: 'EMRE', clue: 'Türk futbolunun ve müziğinin çok bilinen erkek ismi' }
+                    ],
+                    [
+                        { word: 'MÜSLÜM', clue: 'Arabesk müziğin "Baba" lakaplı unutulmaz sesi' },
+                        { word: 'KEMAL', clue: 'İnek Şaban karakteriyle gönüllere taht kuran komedyen' },
+                        { word: 'ŞENER', clue: 'Züğürt Ağa ve Eşkıya filmlerinin usta aktörü' },
+                        { word: 'ADİLE', clue: 'Hafize Ana rolü ve meşhur kahkahasıyla sevilen sanatçı' },
+                        { word: 'ŞAHAN', clue: 'Recep İvedik serisinin yaratıcısı ve başrol oyuncusu' },
+                        { word: 'HALUK', clue: 'Uluslararası Emmy Ödülü kazanan usta tiyatrocu' },
+                        { word: 'TARIK', clue: 'Hababam Sınıfı\'nın Damat Ferit\'i, Yeşilçam jönü' }
+                    ],
+                    [
+                        { word: 'TEOMAN', clue: '"Paramparça" ve "Papatya" şarkılarıyla ünlü rockçı' },
+                        { word: 'ORHAN', clue: '"Batsın Bu Dünya" ile tanınan arabesk ve bağlama ustası' },
+                        { word: 'FERDİ', clue: '"Çeşme" ve "Emmioğlu" şarkılarının efsane sanatçısı' },
+                        { word: 'MÜNİR', clue: 'Mahmut Hoca ve Yaşar Usta rollerinin unutulmaz ismi' },
+                        { word: 'NİLÜFER', clue: '"Mavilim" ve "Haram Geceler" şarkılarının güçlü sesi' },
+                        { word: 'EMEL', clue: 'Yeşilçam\'ın mavi gözlü şarkıcısı ve oyuncusu' },
+                        { word: 'ZEKİ', clue: 'Türk sanat müziğinin "Sanat Güneşi" unvanlı ismi' }
+                    ],
+                    [
+                        { word: 'SERENAY', clue: 'Medcezir ve Şahmaran dizilerinin başrol oyuncusu' },
+                        { word: 'ENGİN', clue: 'Fatmagül\'ün Suçu Ne ve Kara Para Aşk\'ın yıldızı' },
+                        { word: 'DEMET', clue: 'Erkenci Kuş dizisi ve danslarıyla tanınan oyuncu' },
+                        { word: 'ARAS', clue: 'Çukur dizisinde Yamaç karakterini canlandıran aktör' },
+                        { word: 'TUBA', clue: 'Ihlamurlar Altında ve Kara Para Aşk\'ın başrolü' },
+                        { word: 'MABEL', clue: '"Öyle Kolaysa" ve "Antidepresan" ile sevilen şarkıcı' },
+                        { word: 'DUMAN', clue: 'Kaan Tangöze\'nin solisti olduğu efsane rock grubu' }
+                    ],
+                    [
+                        { word: 'ALEYNA', clue: '"Cevapsız Çınlama" ile genç yaşta parlayan pop şarkıcısı' },
+                        { word: 'EZHEL', clue: '"Şehrimin Tadı" ile bilinen ünlü Türkçe rap sanatçısı' },
+                        { word: 'CEZA', clue: '"Holocaust" ve hızlı ritmiyle tanınan rap ustası' },
+                        { word: 'SAGOPA', clue: '"Galiba" ve melankolik rap tarzıyla bilinen müzisyen' },
+                        { word: 'SILA', clue: '"Vur Kadehi Ustam" şarkısının söz yazarı ve yorumcusu' },
+                        { word: 'YILDIZ', clue: '"Delikanlım" şarkısıyla tanınan özgün sesli sanatçı' },
+                        { word: 'GÜLŞEN', clue: '"Bangır Bangır" hitiyle bilinen pop yıldızı' }
+                    ]
+                ]
+            },
+            {
+                id: 'sinema',
+                name: 'Sinema',
+                icon: '🎬',
+                gradient: 'from-violet-600 to-purple-800',
+                desc: 'Beyaz perde, film türleri ve set terimleri',
+                levels: [
+                    [
+                        { word: 'SENARYO', clue: 'Filmin hikaye ve diyaloglarını içeren yazılı metin' },
+                        { word: 'KAMERA', clue: 'Görüntüleri kaydeden temel çekim cihazı' },
+                        { word: 'SAHNE', clue: 'Filmin belirli bir mekan ve zamanda geçen bölümü' },
+                        { word: 'AKTÖR', clue: 'Sinema veya tiyatroda rol canlandıran erkek oyuncu' },
+                        { word: 'FİLM', clue: 'Sinema salonlarında izlenen uzun metrajlı yapım' },
+                        { word: 'DRAM', clue: 'Duygusal ve ciddi olayları işleyen sinema türü' },
+                        { word: 'ROL', clue: 'Oyuncunun filmde üstlendiği karakter görevi' }
+                    ],
+                    [
+                        { word: 'KOMEDİ', clue: 'İzleyiciyi güldürmeyi amaçlayan eğlenceli film türü' },
+                        { word: 'OSCAR', clue: 'Sinema dünyasının en prestijli altın heykelcik ödülü' },
+                        { word: 'SEANS', clue: 'Filmin sinemada gösterime girdiği saat dilimi' },
+                        { word: 'BİLET', clue: 'Sinema salonuna giriş için alınan kağıt veya kod' },
+                        { word: 'PERDE', clue: 'Görüntünün yansıtıldığı dev beyaz sinema ekranı' },
+                        { word: 'AFİŞ', clue: 'Filmi tanıtmak için asılan görsel poster' },
+                        { word: 'DİZİ', clue: 'Bölümler halinde yayınlanan televizyon veya dijital yapım' }
+                    ],
+                    [
+                        { word: 'YÖNETMEN', clue: 'Filmin sanatsal ve teknik tüm çekimini yöneten kişi' },
+                        { word: 'KURGU', clue: 'Çekilen sahnelerin montajla sıraya dizilmesi işi' },
+                        { word: 'KORKU', clue: 'Gerilim ve ürperti uyandıran sinema türü' },
+                        { word: 'FİNAL', clue: 'Bir filmin veya dizinin son bölümü, bitişi' },
+                        { word: 'REJİ', clue: 'Çekim sırasında teknik ekibi yönlendiren yönetim odası' },
+                        { word: 'KLAKET', clue: 'Çekim başlarken sahne numarasını gösteren tahta' },
+                        { word: 'SET', clue: 'Film çekimlerinin yapıldığı özel ortam' }
+                    ],
+                    [
+                        { word: 'FRAGMAN', clue: 'Filmin vizyona girmeden yayınlanan kısa tanıtım videosu' },
+                        { word: 'DUBLAJ', clue: 'Yabancı filmlerin başka dilde yeniden seslendirilmesi' },
+                        { word: 'BAŞROL', clue: 'Filmdeki ana karakteri canlandıran en önemli rol' },
+                        { word: 'VİZYON', clue: 'Bir filmin sinemalarda gösterime girmesi durumu' },
+                        { word: 'GALA', clue: 'Filmin oyuncularla birlikte yapılan ilk özel gösterimi' },
+                        { word: 'GİŞE', clue: 'Sinema biletlerinin satıldığı ve hasılatın ölçüldüğü yer' },
+                        { word: 'IŞIK', clue: 'Sette sahnenin atmosferini belirleyen aydınlatma unsuru' }
+                    ],
+                    [
+                        { word: 'AKSİYON', clue: 'Bol hareket, kovalamaca ve macera içeren film türü' },
+                        { word: 'GERİLİM', clue: 'İzleyiciyi sürekli merakta ve heyecan içinde tutan tür' },
+                        { word: 'KOSTÜM', clue: 'Oyuncuların karaktere uygun olarak giydiği özel kıyafet' },
+                        { word: 'MAKYAJ', clue: 'Oyuncunun yüzünü role uygun hale getirme sanatı' },
+                        { word: 'EFEKT', clue: 'Görsel veya işitsel olarak filme eklenen özel etki' },
+                        { word: 'DEKOR', clue: 'Çekim mekanını hikayeye göre süsleyen tüm eşyalar' },
+                        { word: 'PLAN', clue: 'Kameranın kesintisiz kaydettiği tek bir çekim açısı' }
+                    ],
+                    [
+                        { word: 'JENERİK', clue: 'Filmin başında veya sonunda emeği geçenlerin aktığı yazı' },
+                        { word: 'FİGÜRAN', clue: 'Sahnede arka planda yer alan konuşmasız yardımcı oyuncu' },
+                        { word: 'MATİNE', clue: 'Sinema veya tiyatroda gündüz yapılan gösterim' },
+                        { word: 'SİNEMA', clue: 'Yedinci sanat olarak adlandırılan beyaz perde sanatı' },
+                        { word: 'OYUNCU', clue: 'Filmde bir karakteri canlandıran sanatçı' },
+                        { word: 'YAPIMCI', clue: 'Filmin bütçe ve organizasyonunu üstlenen kişi' },
+                        { word: 'FESTİVAL', clue: 'Filmlerin yarıştığı ve ödüllerin verildiği büyük etkinlik' }
+                    ]
+                ]
+            },
+            {
+                id: 'sehirler',
+                name: 'Şehirler',
+                icon: '🏙️',
+                gradient: 'from-sky-500 to-indigo-700',
+                desc: 'Türkiye\'nin illeri ve dünyanın ünlü şehirleri',
+                levels: [
+                    [
+                        { word: 'ANKARA', clue: 'Anıtkabir\'e ev sahipliği yapan Türkiye\'nin başkenti' },
+                        { word: 'ANTALYA', clue: 'Turizmin başkenti olarak bilinen Akdeniz şehri' },
+                        { word: 'BURSA', clue: 'Uludağ ve İskender kebabı ile ünlü Marmara ili' },
+                        { word: 'ADANA', clue: 'Taşköprü ve acılı kebabıyla meşhur Çukurova şehri' },
+                        { word: 'İZMİR', clue: 'Saat Kulesi ve Kordon boyuyla ünlü Ege incisi' },
+                        { word: 'KONYA', clue: 'Mevlana Müzesi\'nin bulunduğu İç Anadolu şehri' },
+                        { word: 'VAN', clue: 'Türkiye\'nin en büyük gölüne adını veren doğu ilimiz' }
+                    ],
+                    [
+                        { word: 'TRABZON', clue: 'Sümela Manastırı ve Uzungöl ile ünlü Karadeniz ili' },
+                        { word: 'MERSİN', clue: 'Tantunisi ve Kızkalesi ile bilinen Akdeniz şehri' },
+                        { word: 'SİVAS', clue: 'Kangal köpeği ve Kongre binasıyla meşhur ilimiz' },
+                        { word: 'MUĞLA', clue: 'Bodrum, Marmaris ve Fethiye\'yi barındıran tatil ili' },
+                        { word: 'AYDIN', clue: 'İnciri ve Kuşadası ilçesiyle bilinen Ege şehri' },
+                        { word: 'BOLU', clue: 'Abant Gölü ve usta aşçılarıyla ünlü Batı Karadeniz ili' },
+                        { word: 'RİZE', clue: 'Yeşil yaylaları ve çayıyla meşhur Karadeniz şehri' }
+                    ],
+                    [
+                        { word: 'EDİRNE', clue: 'Selimiye Camii ve Kırkpınar güreşleriyle ünlü serhat şehri' },
+                        { word: 'HATAY', clue: 'Künefesi ve zengin mutfağıyla bilinen güney ilimiz' },
+                        { word: 'TOKAT', clue: 'Bağ yaprağı ve Ballıca Mağarası ile ünlü şehir' },
+                        { word: 'ORDU', clue: 'Boztepe manzarası ve fındığıyla meşhur Karadeniz ili' },
+                        { word: 'MARDİN', clue: 'Taş evleri ve Mezopotamya manzarasıyla büyüleyen şehir' },
+                        { word: 'KARS', clue: 'Ani Harabeleri ve Doğu Ekspresi\'nin son durağı' },
+                        { word: 'SİNOP', clue: 'Türkiye\'nin en kuzey ucunda yer alan sakin liman kenti' }
+                    ],
+                    [
+                        { word: 'İSTANBUL', clue: 'İki kıtayı birleştiren Türkiye\'nin en kalabalık metropolü' },
+                        { word: 'GAZİANTEP', clue: 'Baklavası ve Zeugma Müzesi ile ünlü gastronomi şehri' },
+                        { word: 'ESKİŞEHİR', clue: 'Porsuk Çayı ve üniversiteleriyle ünlü öğrenci şehri' },
+                        { word: 'SAMSUN', clue: 'Kurtuluş Savaşı\'nın başladığı Karadeniz liman kenti' },
+                        { word: 'KAYSERİ', clue: 'Erciyes Dağı ve mantısıyla meşhur İç Anadolu ili' },
+                        { word: 'DENİZLİ', clue: 'Pamukkale travertenleri ve horozuyla ünlü Ege şehri' },
+                        { word: 'MALATYA', clue: 'Dünyaca meşhur kayısısıyla tanınan Doğu Anadolu ili' }
+                    ],
+                    [
+                        { word: 'PARİS', clue: 'Eyfel Kulesi ve Louvre Müzesi\'nin bulunduğu Fransa başkenti' },
+                        { word: 'LONDRA', clue: 'Big Ben ve Thames Nehri ile ünlü İngiltere başkenti' },
+                        { word: 'BERLİN', clue: 'Brandenburg Kapısı ile bilinen Almanya başkenti' },
+                        { word: 'MADRİD', clue: 'İspanya\'nın başkenti ve sanat müzeleri şehri' },
+                        { word: 'ROMA', clue: 'Kolezyum\'a ev sahipliği yapan İtalya başkenti' },
+                        { word: 'ATİNA', clue: 'Akropolis\'in yükseldiği Yunanistan başkenti' },
+                        { word: 'PRAG', clue: 'Tarihi köprüleri ve masalsı mimarisiyle Çekya başkenti' }
+                    ],
+                    [
+                        { word: 'TOKYO', clue: 'Gökdelenleri ve teknolojisiyle ünlü Japonya başkenti' },
+                        { word: 'VİYANA', clue: 'Klasik müzik ve saraylarıyla ünlü Avusturya başkenti' },
+                        { word: 'LİZBON', clue: 'Sarı tramvayları ve okyanus kıyısıyla Portekiz başkenti' },
+                        { word: 'KAHİRE', clue: 'Piramitlere yakınlığıyla bilinen Mısır başkenti' },
+                        { word: 'BAKÜ', clue: 'Hazar Denizi kıyısındaki kardeş ülke Azerbaycan başkenti' },
+                        { word: 'SEUL', clue: 'Güney Kore\'nin modern ve hareketli başkenti' },
+                        { word: 'OSLO', clue: 'Fiyortları ve kuzey doğasıyla Norveç\'in başkenti' }
+                    ]
+                ]
+            },
+            {
+                id: 'yemek',
+                name: 'Yemek & Mutfak',
+                icon: '🍽️',
+                gradient: 'from-orange-500 to-red-600',
+                desc: 'Türk ve dünya mutfağı, tatlılar ve gereçler',
+                levels: [
+                    [
+                        { word: 'BAKLAVA', clue: 'İnce yufka ve bol fıstıkla yapılan şerbetli tatlı' },
+                        { word: 'KEBAP', clue: 'Ateşte veya fırında pişirilen meşhur et yemeği' },
+                        { word: 'PİLAV', clue: 'Pirinç veya bulgurla yapılan sofraların vazgeçilmezi' },
+                        { word: 'MANTI', clue: 'Kayseri ile özdeşleşen sarımsaklı yoğurtlu hamur işi' },
+                        { word: 'PİDE', clue: 'Taş fırında pişen kuşbaşılı veya kaşarlı hamur işi' },
+                        { word: 'ÇAY', clue: 'İnce belli bardakta içilen sıcak geleneksel içecek' },
+                        { word: 'MEZE', clue: 'Ana yemekten önce sunulan soğuk veya sıcak başlangıçlar' }
+                    ],
+                    [
+                        { word: 'LAHMACUN', clue: 'İnce hamur üzerine kıymalı harçla pişen çıtır lezzet' },
+                        { word: 'ÇORBA', clue: 'Yemeğe başlarken içilen sıcak ve sulu yemek' },
+                        { word: 'BÖREK', clue: 'Yufka içine peynir veya kıyma konarak yapılan hamur işi' },
+                        { word: 'DÖNER', clue: 'Dikey şişte ağır ağır pişen ince kesilmiş et' },
+                        { word: 'KÖFTE', clue: 'Kıyma ve baharatların yoğrulup pişirilmesiyle yapılan yemek' },
+                        { word: 'AYRAN', clue: 'Yoğurt, su ve tuzla çırpılan ferahlatıcı içecek' },
+                        { word: 'SİMİT', clue: 'Üzeri bol susamlı, halka şeklindeki çıtır kahvaltılık' }
+                    ],
+                    [
+                        { word: 'KÜNEFE', clue: 'İçinde eriyen peynir bulunan sıcak tel kadayıf tatlısı' },
+                        { word: 'DOLMA', clue: 'Biber veya kabak içinin pirinçli harçla doldurulması' },
+                        { word: 'SARMA', clue: 'Asma yaprağına iç harç sarılarak yapılan nefis yemek' },
+                        { word: 'HELVA', clue: 'İrmik veya unun kavrulup şerbetlenmesiyle yapılan tatlı' },
+                        { word: 'TANTUNİ', clue: 'Mersin\'in ince doğranmış et ve baharatlı meşhur dürümü' },
+                        { word: 'KAHVE', clue: 'Kırk yıl hatırı olan, köpüklü geleneksel sıcak içecek' },
+                        { word: 'TURŞU', clue: 'Sebzelerin sirke ve tuzlu suda bekletilmiş hali' }
+                    ],
+                    [
+                        { word: 'MENEMEN', clue: 'Domates, biber ve yumurtayla yapılan sevilen kahvaltılık' },
+                        { word: 'SÜTLAÇ', clue: 'Süt, pirinç ve şekerle yapılan geleneksel fırın tatlısı' },
+                        { word: 'AŞURE', clue: 'Buğday, bakliyat ve kuru meyvelerle yapılan bereket tatlısı' },
+                        { word: 'LOKUM', clue: 'Nişasta ve şekerden yapılan yumuşak, fıstıklı tatlı' },
+                        { word: 'ŞALGAM', clue: 'Mor havuçtan yapılan, kebabın yanına yakışan içecek' },
+                        { word: 'REÇEL', clue: 'Meyvelerin şekerle kaynatılmasıyla yapılan kahvaltılık' },
+                        { word: 'PEYNİR', clue: 'Sütten yapılan kahvaltı sofralarının temel besini' }
+                    ],
+                    [
+                        { word: 'TENCERE', clue: 'Sulu yemeklerin içinde pişirildiği kapaklı mutfak kabı' },
+                        { word: 'SÜZGEÇ', clue: 'Makarna veya sebzelerin suyunu ayırmaya yarayan gereç' },
+                        { word: 'KEPÇE', clue: 'Çorba ve sulu yemekleri kaseye koymaya yarayan büyük kaşık' },
+                        { word: 'RENDE', clue: 'Peynir veya sebzeleri incecik doğramaya yarayan alet' },
+                        { word: 'TAVA', clue: 'Kızartma ve omlet yapmak için kullanılan saplı kap' },
+                        { word: 'BIÇAK', clue: 'Mutfakta kesme ve doğrama işlerine yarayan keskin alet' },
+                        { word: 'KAŞIK', clue: 'Çorba ve yemekleri yemeye yarayan çukur mutfak gereci' }
+                    ],
+                    [
+                        { word: 'MAKARNA', clue: 'İtalyan mutfağının soslarla servis edilen hamur yemeği' },
+                        { word: 'PİZZA', clue: 'Yuvarlak hamur üzerine domates sosu ve peynirle pişen yemek' },
+                        { word: 'TARÇIN', clue: 'Sütlaç ve tatlılara hoş koku veren kahverengi baharat' },
+                        { word: 'KİMYON', clue: 'Köfte ve et yemeklerine lezzet katan aromatik baharat' },
+                        { word: 'KEKİK', clue: 'Izgara etlerin ve salataların vazgeçilmez dağ baharatı' },
+                        { word: 'SUMAK', clue: 'Soğan salatasına ekşi tat veren koyu kırmızı baharat' },
+                        { word: 'SUŞİ', clue: 'Japon mutfağının pirinç ve deniz ürünlü ünlü yemeği' }
+                    ]
+                ]
+            },
+            {
+                id: 'bilim',
+                name: 'Bilim & Doğa',
+                icon: '🔬',
+                gradient: 'from-cyan-500 to-blue-700',
+                desc: 'Uzay, doğa olayları, bilim ve teknoloji',
+                levels: [
+                    [
+                        { word: 'GEZEGEN', clue: 'Bir yıldızın etrafında dönen büyük gök cismi' },
+                        { word: 'YILDIZ', clue: 'Kendi ışığını ve ısısını üreten parlak gök cismi' },
+                        { word: 'GÜNEŞ', clue: 'Dünya\'mızı ısıtan ve aydınlatan sistemimizin merkezi' },
+                        { word: 'DÜNYA', clue: 'Üzerinde yaşam bulunan mavi gezegenimiz' },
+                        { word: 'UZAY', clue: 'Dünya atmosferinin dışındaki sonsuz evren boşluğu' },
+                        { word: 'ATOM', clue: 'Maddenin temel yapı taşını oluşturan minik parçacık' },
+                        { word: 'DOĞA', clue: 'İnsan eli değmeden oluşan canlı ve cansız çevre' }
+                    ],
+                    [
+                        { word: 'YAĞMUR', clue: 'Bulutlardan su damlacıkları halinde yağan yağış' },
+                        { word: 'ORMAN', clue: 'Çok sayıda ağacın bir arada bulunduğu yeşil alan' },
+                        { word: 'DENİZ', clue: 'Kıtaların kenarlarını kaplayan büyük tuzlu su kütlesi' },
+                        { word: 'NEHİR', clue: 'Yükseklerden doğup denize veya göle dökülen akarsu' },
+                        { word: 'BULUT', clue: 'Gökyüzünde süzülen yoğunlaşmış su buharı kümesi' },
+                        { word: 'IŞIK', clue: 'Çevremizi görmemizi sağlayan elektromanyetik enerji' },
+                        { word: 'KAYA', clue: 'Minerallerin birleşmesiyle oluşan sert doğal taş kütlesi' }
+                    ],
+                    [
+                        { word: 'ENERJİ', clue: 'Bir sistemin iş yapabilme kapasitesi' },
+                        { word: 'VOLKAN', clue: 'Yer altından lav ve kül püskürten yanardağ' },
+                        { word: 'HÜCRE', clue: 'Tüm canlı organizmaların en küçük yapı birimi' },
+                        { word: 'İKLİM', clue: 'Bir bölgede uzun yıllar boyunca görülen hava durumu' },
+                        { word: 'MİKROP', clue: 'Çıplak gözle görülemeyen mikroskobik canlı' },
+                        { word: 'RÜZGAR', clue: 'Havanın yüksek basınçtan alçak basınca akışı' },
+                        { word: 'OKSİJEN', clue: 'Canlıların solunum yapması için gereken temel gaz' }
+                    ],
+                    [
+                        { word: 'GALAKSİ', clue: 'Milyarlarca yıldız ve gezegenden oluşan dev uzay sistemi' },
+                        { word: 'ROKET', clue: 'Uzaya uydu veya astronot taşıyan güçlü fırlatma aracı' },
+                        { word: 'UYDU', clue: 'Bir gezegenin yörüngesinde dönen doğal veya yapay cisim' },
+                        { word: 'ÇEKİM', clue: 'Kütlelerin birbirini kendisine doğru çekmesi kuvveti' },
+                        { word: 'KARBON', clue: 'Canlı kimyasının ve elmasın temel yapı elementi' },
+                        { word: 'GEN', clue: 'Kalıtsal özellikleri nesilden nesile aktaran DNA birimi' },
+                        { word: 'SES', clue: 'Maddelerin titreşmesiyle oluşan ve kulağın duyduğu dalga' }
+                    ],
+                    [
+                        { word: 'OKYANUS', clue: 'Kıtaları birbirinden ayıran en büyük tuzlu su kütlesi' },
+                        { word: 'ŞİMŞEK', clue: 'Bulutlar arasında oluşan parlak elektrik boşalması' },
+                        { word: 'DEPREM', clue: 'Yer kabuğundaki fay hatlarının kırılmasıyla oluşan sarsıntı' },
+                        { word: 'BUZUL', clue: 'Kutuplarda ve yüksek dağlarda hareket eden dev buz kütlesi' },
+                        { word: 'KUTUP', clue: 'Dünya\'nın en kuzey ve en güney soğuk uç bölgeleri' },
+                        { word: 'FIRTINA', clue: 'Çok şiddetli esen rüzgar ve yoğun yağışlı hava olayı' },
+                        { word: 'GÖL', clue: 'Karaların içindeki çukurlarda birikmiş durgun su kütlesi' }
+                    ],
+                    [
+                        { word: 'MİKROSKOP', clue: 'Gözle görülmeyen minik canlıları büyüten laboratuvar aleti' },
+                        { word: 'TELESKOP', clue: 'Uzak gök cisimlerini gözlemlemeye yarayan optik cihaz' },
+                        { word: 'ROBOT', clue: 'Programlanarak insan işlerini yapabilen akıllı makine' },
+                        { word: 'LAZER', clue: 'Tek dalga boyunda çok yoğun ve düz ilerleyen ışık demeti' },
+                        { word: 'VERİ', clue: 'Bilgisayarların işlediği ham bilgi ve kayıtlar' },
+                        { word: 'YAPAY', clue: 'Doğada kendiliğinden bulunmayıp insan eliyle üretilen' },
+                        { word: 'KOD', clue: 'Bilgisayarlara ne yapacağını söyleyen programlama komutları' }
+                    ]
+                ]
+            }
+        ];
+
+        // 3 Satır Türkçe QWERTY Klavye Düzeni (29 Türkçe Harf + Silme)
+        const KEYBOARD_ROWS = [
+            ['E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Ğ', 'Ü'],
+            ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ş', 'İ'],
+            ['Z', 'C', 'V', 'B', 'N', 'M', 'Ö', 'Ç', 'BACKSPACE']
+        ];
+
+        const TURKISH_LETTERS = new Set([
+            'A','B','C','Ç','D','E','F','G','Ğ','H','I','İ','J','K','L',
+            'M','N','O','Ö','P','R','S','Ş','T','U','Ü','V','Y','Z'
+        ]);
+
+        /* ==========================================================================
+           1.5 KATEGORİYE ÖZEL ŞEFFAF SVG TEMALARI (TÜM EKRANLARA DUYARLI)
+           ========================================================================== */
+        const CATEGORY_THEMES = {
+            futbol: {
+                tint: 'linear-gradient(180deg, rgba(6, 78, 59, 0.42) 0%, rgba(16, 185, 129, 0.28) 52%, rgba(4, 120, 87, 0.56) 100%)',
+                svg: `
+                    <!-- Sol & Sağ Stadyum Projektörleri -->
+                    <svg viewBox="0 0 320 380" class="theme-motif top-0 left-0 w-44 sm:w-64 h-auto">
+                        <defs>
+                            <linearGradient id="fBeamL" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="48,58 310,340 120,375" fill="url(#fBeamL)" class="anim-pulse-glow"/>
+                        <path d="M26 145 L42 52 L58 145 M20 52 L66 52 M24 38 L62 38" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/>
+                        <circle cx="32" cy="45" r="4" fill="#fde047"/><circle cx="44" cy="45" r="4" fill="#fde047"/><circle cx="56" cy="45" r="4" fill="#fde047"/>
+                    </svg>
+                    <svg viewBox="0 0 320 380" class="theme-motif top-0 right-0 w-44 sm:w-64 h-auto">
+                        <defs>
+                            <linearGradient id="fBeamR" x1="1" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="272,58 10,340 200,375" fill="url(#fBeamR)" class="anim-pulse-glow"/>
+                        <path d="M262 145 L278 52 L294 145 M254 52 L300 52 M258 38 L296 38" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/>
+                        <circle cx="264" cy="45" r="4" fill="#fde047"/><circle cx="276" cy="45" r="4" fill="#fde047"/><circle cx="288" cy="45" r="4" fill="#fde047"/>
+                    </svg>
+                    <!-- Dönen Futbol Topu (Sağ Orta) -->
+                    <svg viewBox="0 0 180 180" class="theme-motif right-3 sm:right-8 top-1/2 -translate-y-1/2 w-24 sm:w-36 h-auto">
+                        <g transform="translate(90,90)" stroke="#ffffff" stroke-width="4" fill="none" class="anim-spin-slow">
+                            <circle cx="0" cy="0" r="70" fill="#ffffff" fill-opacity="0.14"/>
+                            <polygon points="0,-26 24,-8 15,21 -15,21 -24,-8" fill="#ffffff" fill-opacity="0.58"/>
+                            <line x1="0" y1="-26" x2="0" y2="-70"/>
+                            <line x1="24" y1="-8" x2="66" y2="-22"/>
+                            <line x1="15" y1="21" x2="42" y2="57"/>
+                            <line x1="-15" y1="21" x2="-42" y2="57"/>
+                            <line x1="-24" y1="-8" x2="-66" y2="-22"/>
+                        </g>
+                    </svg>
+                    <!-- Kale Ağı Motifi (Sol Orta) -->
+                    <svg viewBox="0 0 160 180" class="theme-motif left-0 top-1/2 -translate-y-1/2 w-24 sm:w-36 h-auto">
+                        <g stroke="#ffffff" stroke-width="3" fill="none" opacity="0.75">
+                            <path d="M0 24 L115 24 L115 156 L0 156"/>
+                            <path d="M28 24 L28 156 M58 24 L58 156 M88 24 L88 156 M0 58 L115 58 M0 90 L115 90 M0 122 L115 122" stroke-width="2" opacity="0.7"/>
+                        </g>
+                    </svg>
+                    <!-- Alt Yeşil Saha Çizgileri ve Orta Yuvarlak -->
+                    <svg viewBox="0 0 1000 260" preserveAspectRatio="none" class="theme-motif bottom-0 left-0 w-full h-36 sm:h-48">
+                        <path d="M0 95 Q500 25 1000 95 L1000 260 L0 260 Z" fill="#ffffff" fill-opacity="0.16"/>
+                        <g stroke="#ffffff" stroke-width="4" fill="none" opacity="0.88">
+                            <line x1="0" y1="115" x2="1000" y2="115"/>
+                            <ellipse cx="500" cy="185" rx="165" ry="52"/>
+                            <circle cx="500" cy="185" r="8" fill="#ffffff"/>
+                            <path d="M90 255 L210 125 L790 125 L910 255"/>
+                        </g>
+                    </svg>
+                `
+            },
+            unluler: {
+                tint: 'linear-gradient(180deg, rgba(88, 28, 135, 0.46) 0%, rgba(192, 38, 211, 0.28) 52%, rgba(217, 119, 6, 0.36) 100%)',
+                svg: `
+                    <!-- Sahne Spot Işıkları -->
+                    <svg viewBox="0 0 400 500" class="theme-motif top-0 left-0 w-52 sm:w-80 h-auto">
+                        <defs>
+                            <linearGradient id="uSpotL" x1="0" y1="0" x2="0.5" y2="1">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.75"/>
+                                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="0,0 135,0 380,500 110,500" fill="url(#uSpotL)" class="anim-sweep-l"/>
+                    </svg>
+                    <svg viewBox="0 0 400 500" class="theme-motif top-0 right-0 w-52 sm:w-80 h-auto">
+                        <defs>
+                            <linearGradient id="uSpotR" x1="1" y1="0" x2="0.5" y2="1">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.75"/>
+                                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="400,0 265,0 20,500 290,500" fill="url(#uSpotR)" class="anim-sweep-r"/>
+                    </svg>
+                    <!-- Parlayan Yıldızlar (Sol & Sağ Üst) -->
+                    <svg viewBox="0 0 180 180" class="theme-motif top-16 left-3 sm:left-10 w-24 sm:w-36 h-auto">
+                        <path d="M90 22 L106 68 L155 68 L115 97 L130 144 L90 115 L50 144 L65 97 L25 68 L74 68 Z" fill="#fde047" fill-opacity="0.78" class="anim-twinkle"/>
+                        <circle cx="150" cy="34" r="7" fill="#ffffff" class="anim-twinkle"/>
+                    </svg>
+                    <svg viewBox="0 0 180 180" class="theme-motif top-20 right-3 sm:right-10 w-20 sm:w-32 h-auto">
+                        <path d="M90 28 L104 68 L146 68 L112 93 L125 134 L90 109 L55 134 L68 93 L34 68 L76 68 Z" fill="#fde047" fill-opacity="0.75" class="anim-twinkle"/>
+                        <circle cx="32" cy="140" r="8" fill="#ffffff" class="anim-twinkle"/>
+                    </svg>
+                    <!-- Ödül Heykelciği & Mikrofon (Sol & Sağ Alt) -->
+                    <svg viewBox="0 0 120 180" class="theme-motif bottom-16 left-3 sm:left-10 w-16 sm:w-24 h-auto">
+                        <g fill="#fde047" fill-opacity="0.75">
+                            <circle cx="60" cy="30" r="18"/>
+                            <path d="M36 56 L84 56 L74 146 L46 146 Z"/>
+                            <rect x="28" y="148" width="64" height="18" rx="6"/>
+                        </g>
+                    </svg>
+                    <svg viewBox="0 0 120 180" class="theme-motif bottom-16 right-3 sm:right-10 w-16 sm:w-24 h-auto">
+                        <g stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8">
+                            <rect x="40" y="20" width="40" height="64" rx="20" fill="#ffffff" fill-opacity="0.32"/>
+                            <path d="M26 62 A34 34 0 0 0 94 62"/>
+                            <line x1="60" y1="96" x2="60" y2="152"/>
+                            <line x1="36" y1="152" x2="84" y2="152"/>
+                        </g>
+                    </svg>
+                    <!-- Kırmızı Halı Perspektifi -->
+                    <svg viewBox="0 0 800 220" preserveAspectRatio="none" class="theme-motif bottom-0 left-0 w-full h-32 sm:h-44">
+                        <polygon points="310,30 490,30 680,220 120,220" fill="#f43f5e" fill-opacity="0.45"/>
+                        <path d="M295 30 L95 220 M505 30 L705 220" stroke="#fde047" stroke-width="6" stroke-dasharray="14 10" opacity="0.9"/>
+                    </svg>
+                `
+            },
+            sinema: {
+                tint: 'linear-gradient(180deg, rgba(49, 46, 129, 0.5) 0%, rgba(107, 33, 168, 0.34) 55%, rgba(180, 83, 9, 0.34) 100%)',
+                svg: `
+                    <!-- Sol & Sağ Sabit Film Şeritleri (Asla Kırpılmaz) -->
+                    <div class="theme-film-strip left-0"></div>
+                    <div class="theme-film-strip right-0"></div>
+                    <!-- Çapraz Projektör Işığı -->
+                    <svg viewBox="0 0 800 500" preserveAspectRatio="none" class="theme-motif inset-0 w-full h-full">
+                        <defs>
+                            <linearGradient id="cProjBeam" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.62"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="40,70 800,240 620,500 40,140" fill="url(#cProjBeam)" class="anim-pulse-glow"/>
+                    </svg>
+                    <!-- Dönen Film Makarası (Sol Üst) -->
+                    <svg viewBox="0 0 180 180" class="theme-motif top-14 left-8 sm:left-14 w-24 sm:w-36 h-auto">
+                        <g transform="translate(90,90)" stroke="#ffffff" stroke-width="6" fill="none" class="anim-spin-slow">
+                            <circle cx="0" cy="0" r="68" fill="#ffffff" fill-opacity="0.16"/>
+                            <circle cx="0" cy="0" r="15" fill="#ffffff" fill-opacity="0.4"/>
+                            <circle cx="0" cy="-38" r="14"/><circle cx="34" cy="20" r="14"/><circle cx="-34" cy="20" r="14"/>
+                        </g>
+                    </svg>
+                    <!-- İkinci Dönen Makara (Sağ Alt) -->
+                    <svg viewBox="0 0 180 180" class="theme-motif bottom-20 right-8 sm:right-14 w-24 sm:w-36 h-auto">
+                        <g transform="translate(90,90)" stroke="#ffffff" stroke-width="6" fill="none" class="anim-spin-rev">
+                            <circle cx="0" cy="0" r="68" fill="#ffffff" fill-opacity="0.16"/>
+                            <circle cx="0" cy="0" r="15" fill="#ffffff" fill-opacity="0.4"/>
+                            <circle cx="0" cy="-38" r="14"/><circle cx="34" cy="20" r="14"/><circle cx="-34" cy="20" r="14"/>
+                        </g>
+                    </svg>
+                    <!-- Klaket (Sol Alt) -->
+                    <svg viewBox="0 0 180 160" class="theme-motif bottom-20 left-8 sm:left-14 w-24 sm:w-32 h-auto">
+                        <g transform="translate(15,28) rotate(-10)" fill="#ffffff" fill-opacity="0.72">
+                            <rect x="0" y="34" width="132" height="86" rx="10"/>
+                            <path d="M0 24 L132 2 L136 24 L4 46 Z"/>
+                            <line x1="18" y1="62" x2="114" y2="62" stroke="#312e81" stroke-width="5"/>
+                            <line x1="18" y1="84" x2="90" y2="84" stroke="#312e81" stroke-width="5"/>
+                        </g>
+                    </svg>
+                    <!-- Alt Sinema Koltukları -->
+                    <svg viewBox="0 0 800 100" preserveAspectRatio="xMidYMax slice" class="theme-motif bottom-0 left-0 w-full h-16 sm:h-24">
+                        <path d="M20 100 Q20 35 65 35 Q110 35 110 100 M130 100 Q130 35 175 35 Q220 35 220 100 M240 100 Q240 35 285 35 Q330 35 330 100 M350 100 Q350 35 395 35 Q440 35 440 100 M460 100 Q460 35 505 35 Q550 35 550 100 M570 100 Q570 35 615 35 Q660 35 660 100 M680 100 Q680 35 725 35 Q770 35 770 100" fill="#ffffff" fill-opacity="0.38"/>
+                    </svg>
+                `
+            },
+            sehirler: {
+                tint: 'linear-gradient(180deg, rgba(12, 74, 110, 0.42) 0%, rgba(2, 132, 199, 0.25) 55%, rgba(234, 88, 12, 0.34) 100%)',
+                svg: `
+                    <!-- Pusula Gülü (Sol Üst) -->
+                    <svg viewBox="0 0 160 160" class="theme-motif top-16 left-3 sm:left-10 w-24 sm:w-32 h-auto">
+                        <g transform="translate(80,80)" stroke="#ffffff" stroke-width="3.5" fill="none" class="anim-spin-slow">
+                            <circle cx="0" cy="0" r="56" fill="#ffffff" fill-opacity="0.14"/>
+                            <polygon points="0,-50 10,-10 50,0 10,10 0,50 -10,10 -50,0 -10,-10" fill="#ffffff" fill-opacity="0.6"/>
+                        </g>
+                    </svg>
+                    <!-- Uçuş Rotası ve Uçak (Üst Bant) -->
+                    <svg viewBox="0 0 900 180" preserveAspectRatio="xMidYMid meet" class="theme-motif top-10 left-0 w-full h-28 sm:h-36">
+                        <path d="M80 140 Q450 10 810 115" stroke="#ffffff" stroke-width="4" stroke-dasharray="12 10" fill="none" opacity="0.8"/>
+                        <path d="M792 100 L832 118 L788 130 L800 115 Z" fill="#ffffff"/>
+                    </svg>
+                    <!-- Dünya & İstanbul Panoramik Silüeti (Her Ekrana Sığan Ufuk) -->
+                    <svg viewBox="0 0 1000 280" preserveAspectRatio="xMidYMax meet" class="theme-motif bottom-0 left-0 w-full h-44 sm:h-64">
+                        <g fill="#ffffff" fill-opacity="0.58">
+                            <!-- Eyfel Kulesi -->
+                            <path d="M40 250 L75 65 L95 65 L130 250 L105 250 L90 175 L80 175 L65 250 Z"/>
+                            <!-- Boğaz Köprüsü -->
+                            <rect x="200" y="95" width="12" height="155"/>
+                            <rect x="380" y="95" width="12" height="155"/>
+                            <path d="M140 198 Q206 105 296 178 Q386 105 455 198" stroke="#ffffff" stroke-width="5" fill="none"/>
+                            <rect x="140" y="198" width="315" height="9"/>
+                            <!-- Galata Kulesi -->
+                            <rect x="492" y="90" width="48" height="160"/>
+                            <polygon points="486,90 516,32 546,90"/>
+                            <!-- Big Ben -->
+                            <rect x="595" y="70" width="46" height="180"/>
+                            <polygon points="595,70 618,22 641,70"/>
+                            <circle cx="618" cy="112" r="12" fill="#0c4a6e" fill-opacity="0.6"/>
+                            <!-- Piramitler & Gökdelenler -->
+                            <polygon points="685,250 765,125 845,250"/>
+                            <polygon points="790,250 855,155 920,250"/>
+                            <rect x="920" y="75" width="42" height="175"/>
+                            <rect x="966" y="115" width="34" height="135"/>
+                            <rect x="0" y="248" width="1000" height="32"/>
+                        </g>
+                    </svg>
+                `
+            },
+            yemek: {
+                tint: 'linear-gradient(180deg, rgba(154, 52, 18, 0.42) 0%, rgba(234, 88, 12, 0.28) 54%, rgba(251, 191, 36, 0.34) 100%)',
+                svg: `
+                    <!-- Şef Şapkası (Sol Üst) -->
+                    <svg viewBox="0 0 180 160" class="theme-motif top-16 left-3 sm:left-10 w-24 sm:w-36 h-auto">
+                        <g stroke="#ffffff" stroke-width="5" fill="#ffffff" fill-opacity="0.32">
+                            <path d="M40 105 C12 98 12 46 48 42 C58 12 118 12 128 42 C164 46 164 98 136 105 Z"/>
+                            <rect x="42" y="105" width="92" height="32" rx="8"/>
+                        </g>
+                    </svg>
+                    <!-- Çatal & Bıçak (Sağ Üst) -->
+                    <svg viewBox="0 0 160 180" class="theme-motif top-16 right-3 sm:right-10 w-20 sm:w-32 h-auto">
+                        <g stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round">
+                            <path d="M36 20 L36 68 M52 20 L52 68 M68 20 L68 68 M36 68 Q52 88 68 68 M52 82 L52 162"/>
+                            <path d="M112 20 C134 40 134 80 112 98 L112 162"/>
+                        </g>
+                    </svg>
+                    <!-- Buharı Tüten Sıcak Fincan (Sol Alt) -->
+                    <svg viewBox="0 0 180 180" class="theme-motif bottom-14 left-3 sm:left-10 w-24 sm:w-36 h-auto">
+                        <g stroke="#ffffff" stroke-width="5.5" fill="none" stroke-linecap="round">
+                            <path d="M32 82 L130 82 L118 148 Q81 164 44 148 Z" fill="#ffffff" fill-opacity="0.34"/>
+                            <path d="M128 96 C158 96 158 134 122 134"/>
+                            <path d="M56 60 Q44 40 58 20" class="anim-steam"/>
+                            <path d="M84 54 Q72 34 86 14" class="anim-steam-delay"/>
+                            <path d="M110 62 Q98 42 112 22" class="anim-steam"/>
+                        </g>
+                    </svg>
+                    <!-- Servis Kapağı / Cloche (Sağ Alt) -->
+                    <svg viewBox="0 0 210 150" class="theme-motif bottom-14 right-3 sm:right-10 w-28 sm:w-40 h-auto">
+                        <g stroke="#ffffff" stroke-width="5" fill="#ffffff" fill-opacity="0.32">
+                            <path d="M25 112 A80 80 0 0 1 185 112 Z"/>
+                            <circle cx="105" cy="24" r="11"/>
+                            <line x1="10" y1="122" x2="200" y2="122" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                    <!-- Simit Motifi (Alt Orta) -->
+                    <svg viewBox="0 0 140 140" class="theme-motif bottom-4 left-1/2 -translate-x-1/2 w-24 sm:w-32 h-auto">
+                        <circle cx="70" cy="70" r="46" stroke="#fde68a" stroke-width="16" stroke-dasharray="12 8" fill="none" opacity="0.6"/>
+                    </svg>
+                `
+            },
+            bilim: {
+                tint: 'linear-gradient(180deg, rgba(15, 118, 110, 0.44) 0%, rgba(8, 145, 178, 0.3) 52%, rgba(30, 58, 138, 0.5) 100%)',
+                svg: `
+                    <!-- Atom Modeli (Sol Üst) -->
+                    <svg viewBox="0 0 200 200" class="theme-motif top-14 left-2 sm:left-8 w-28 sm:w-40 h-auto">
+                        <g transform="translate(100,100)" stroke="#ffffff" stroke-width="4" fill="none" class="anim-spin-slow">
+                            <ellipse cx="0" cy="0" rx="76" ry="28"/>
+                            <ellipse cx="0" cy="0" rx="76" ry="28" transform="rotate(60)"/>
+                            <ellipse cx="0" cy="0" rx="76" ry="28" transform="rotate(120)"/>
+                            <circle cx="0" cy="0" r="12" fill="#fde047"/>
+                        </g>
+                    </svg>
+                    <!-- Halkalı Gezegen (Sağ Üst) -->
+                    <svg viewBox="0 0 220 160" class="theme-motif top-16 right-2 sm:right-8 w-28 sm:w-44 h-auto">
+                        <g transform="translate(110,80)" stroke="#ffffff" stroke-width="4.5" fill="none">
+                            <circle cx="0" cy="0" r="42" fill="#ffffff" fill-opacity="0.32"/>
+                            <ellipse cx="0" cy="0" rx="86" ry="24" transform="rotate(-18)"/>
+                        </g>
+                    </svg>
+                    <!-- DNA Sarmalı (Sol Orta) -->
+                    <svg viewBox="0 0 120 280" class="theme-motif left-2 sm:left-8 top-1/2 -translate-y-1/2 w-16 sm:w-24 h-auto">
+                        <g transform="translate(35,10)" stroke="#ffffff" stroke-width="4" fill="none">
+                            <path d="M0 0 Q52 42 0 84 Q-52 126 0 168 Q52 210 0 252"/>
+                            <path d="M48 0 Q-4 42 48 84 Q100 126 48 168 Q-4 210 48 252"/>
+                            <line x1="6" y1="22" x2="42" y2="22"/><line x1="10" y1="62" x2="38" y2="62"/>
+                            <line x1="6" y1="106" x2="42" y2="106"/><line x1="10" y1="146" x2="38" y2="146"/>
+                            <line x1="6" y1="190" x2="42" y2="190"/><line x1="10" y1="230" x2="38" y2="230"/>
+                        </g>
+                    </svg>
+                    <!-- Deney Şişesi ve Kabarcıklar (Sağ Alt) -->
+                    <svg viewBox="0 0 160 180" class="theme-motif bottom-16 right-3 sm:right-10 w-24 sm:w-32 h-auto">
+                        <g transform="translate(24,20)" stroke="#ffffff" stroke-width="4.5" fill="#ffffff" fill-opacity="0.3">
+                            <path d="M40 0 L72 0 L72 40 L110 122 Q114 136 98 136 L14 136 Q-2 136 2 122 L40 40 Z"/>
+                            <circle cx="56" cy="96" r="8" fill="#ffffff" class="anim-steam"/>
+                            <circle cx="40" cy="112" r="5" fill="#ffffff" class="anim-steam-delay"/>
+                            <circle cx="72" cy="110" r="6" fill="#ffffff" class="anim-steam"/>
+                        </g>
+                    </svg>
+                    <!-- Dağ Ufku & Takımyıldız -->
+                    <svg viewBox="0 0 1000 200" preserveAspectRatio="none" class="theme-motif bottom-0 left-0 w-full h-28 sm:h-40">
+                        <path d="M0 200 L160 70 L320 145 L490 45 L690 155 L860 65 L1000 180 L1000 200 Z" fill="#ffffff" fill-opacity="0.28"/>
+                    </svg>
+                `
+            }
+        };
+
+        function applyCategoryTheme(catId) {
+            const theme = CATEGORY_THEMES[catId];
+            const layer = document.getElementById('category-theme-layer');
+            const tint = document.getElementById('theme-tint');
+            const wrap = document.getElementById('theme-svg-wrap');
+            if (!theme || !layer) return;
+            tint.style.background = theme.tint;
+            wrap.innerHTML = theme.svg;
+            layer.classList.add('theme-visible');
+        }
+
+        function clearCategoryTheme() {
+            const layer = document.getElementById('category-theme-layer');
+            if (layer) layer.classList.remove('theme-visible');
+        }
+
+        /* ==========================================================================
+           2. DETERMİNİSTİK KARE BULMACA ÜRETİCİ (CROSSWORD GENERATOR)
+           ========================================================================== */
+        function hashString(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function createRNG(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        /**
+         * Verilen kelime listesini geçerli kesişim kurallarına göre 2D ızgaraya yerleştirir.
+         * Paralel yapışmayı ve uç uca birleşmeyi kesin olarak engeller.
+         */
+        function generateCrossword(wordItems, seedKey) {
+            const rng = createRNG(hashString(seedKey));
+            const items = wordItems.map(item => ({
+                word: item.word.toLocaleUpperCase('tr-TR').trim(),
+                clue: item.clue
+            }));
+
+            // En uzun kelimeyi başa al, kalanları deterministik karıştır
+            items.sort((a, b) => b.word.length - a.word.length);
+
+            const grid = new Map(); // "r,c" -> char
+            const placedWords = [];
+
+            const getCell = (r, c) => grid.get(`${r},${c}`) || null;
+            const setCell = (r, c, ch) => grid.set(`${r},${c}`, ch);
+
+            // İlk kelimeyi (0, 0) noktasında yatay yerleştir
+            const first = items[0];
+            for (let i = 0; i < first.word.length; i++) {
+                setCell(0, i, first.word[i]);
+            }
+            placedWords.push({
+                id: 0,
+                word: first.word,
+                clue: first.clue,
+                row: 0,
+                col: 0,
+                dir: 'H' // 'H' = Yatay, 'V' = Dikey
+            });
+
+            // Kalan kelimeler için çok turlu yerleştirme
+            let remaining = items.slice(1);
+            for (let pass = 0; pass < 3 && remaining.length > 0; pass++) {
+                const nextRemaining = [];
+
+                for (const item of remaining) {
+                    const candidates = [];
+
+                    // Mevcut yerleştirilmiş tüm harflerle kesişim ara
+                    for (const [key, ch] of grid.entries()) {
+                        const [gr, gc] = key.split(',').map(Number);
+
+                        for (let idx = 0; idx < item.word.length; idx++) {
+                            if (item.word[idx] !== ch) continue;
+
+                            for (const dir of ['H', 'V']) {
+                                const dr = dir === 'V' ? 1 : 0;
+                                const dc = dir === 'H' ? 1 : 0;
+                                const startR = gr - idx * dr;
+                                const startC = gc - idx * dc;
+
+                                // 1. Başlangıç öncesi ve bitiş sonrası mutlaka boş olmalı
+                                if (getCell(startR - dr, startC - dc) !== null) continue;
+                                if (getCell(startR + item.word.length * dr, startC + item.word.length * dc) !== null) continue;
+
+                                let valid = true;
+                                let intersections = 0;
+
+                                for (let k = 0; k < item.word.length; k++) {
+                                    const r = startR + k * dr;
+                                    const c = startC + k * dc;
+                                    const existing = getCell(r, c);
+
+                                    if (existing !== null) {
+                                        if (existing !== item.word[k]) {
+                                            valid = false;
+                                            break;
+                                        }
+                                        intersections++;
+                                    } else {
+                                        // Kesişmeyen hücrenin dik komşuları boş olmalı (paralel yapışmayı önler)
+                                        const side1 = getCell(r + dc, c + dr);
+                                        const side2 = getCell(r - dc, c - dr);
+                                        if (side1 !== null || side2 !== null) {
+                                            valid = false;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (valid && intersections > 0) {
+                                    // Kompaktlık ve çoklu kesişim puanı
+                                    const distFromCenter = Math.abs(startR) + Math.abs(startC);
+                                    const score = intersections * 25 - distFromCenter * 1.2 + rng() * 0.5;
+                                    candidates.push({ startR, startC, dir, score });
+                                }
+                            }
+                        }
+                    }
+
+                    if (candidates.length > 0) {
+                        candidates.sort((a, b) => b.score - a.score);
+                        const best = candidates[0];
+                        const dr = best.dir === 'V' ? 1 : 0;
+                        const dc = best.dir === 'H' ? 1 : 0;
+
+                        for (let k = 0; k < item.word.length; k++) {
+                            setCell(best.startR + k * dr, best.startC + k * dc, item.word[k]);
+                        }
+                        placedWords.push({
+                            id: placedWords.length,
+                            word: item.word,
+                            clue: item.clue,
+                            row: best.startR,
+                            col: best.startC,
+                            dir: best.dir
+                        });
+                    } else {
+                        nextRemaining.push(item);
+                    }
+                }
+                remaining = nextRemaining;
+            }
+
+            // Sınırları sıkıca kırp (0..rows-1, 0..cols-1)
+            let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+            for (const key of grid.keys()) {
+                const [r, c] = key.split(',').map(Number);
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+                if (c < minC) minC = c;
+                if (c > maxC) maxC = c;
+            }
+
+            const rows = maxR - minR + 1;
+            const cols = maxC - minC + 1;
+
+            const normalizedWords = placedWords.map((w, i) => ({
+                ...w,
+                id: i,
+                row: w.row - minR,
+                col: w.col - minC,
+                solved: false,
+                cells: []
+            }));
+
+            const cells = new Map(); // "r,c" -> cellObj
+            for (const w of normalizedWords) {
+                const dr = w.dir === 'V' ? 1 : 0;
+                const dc = w.dir === 'H' ? 1 : 0;
+                for (let k = 0; k < w.word.length; k++) {
+                    const r = w.row + k * dr;
+                    const c = w.col + k * dc;
+                    const key = `${r},${c}`;
+                    if (!cells.has(key)) {
+                        cells.set(key, {
+                            r, c, key,
+                            target: w.word[k],
+                            value: '',
+                            locked: false,
+                            starter: false,
+                            wordIds: []
+                        });
+                    }
+                    const cell = cells.get(key);
+                    cell.wordIds.push(w.id);
+                    w.cells.push(key);
+                }
+            }
+
+            return { rows, cols, words: normalizedWords, cells };
+        }
+
+        /* ==========================================================================
+           3. OYUN DURUMU & LOCALSTORAGE
+           ========================================================================== */
+        const STORAGE_KEY = 'clashword_yeralti_v1';
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { coins: 100, completed: {}, soundEnabled: true };
+        }
+
+        function persistSaveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    coins: state.coins,
+                    completed: state.completed,
+                    soundEnabled: state.soundEnabled
+                }));
+            } catch (e) {}
+        }
+
+        const saved = loadSaveData();
+
+        let state = {
+            coins: typeof saved.coins === 'number' ? saved.coins : 100,
+            completed: saved.completed || {}, // { "futbol_0": true, ... }
+            soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
+            catIndex: 0,
+            levelIndex: 0,
+            puzzle: null,
+            activeWordId: 0,
+            activeCellKey: null,
+            isLevelComplete: false
+        };
+
+        /* ==========================================================================
+           4. WEB AUDIO API SES EFEKTLERİ
+           ========================================================================== */
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!state.soundEnabled) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                if (type === 'tap') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(520, now);
+                    g.gain.setValueAtTime(0.08, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.06);
+                } else if (type === 'wrong') {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(210, now);
+                    o.frequency.exponentialRampToValueAtTime(135, now + 0.2);
+                    g.gain.setValueAtTime(0.16, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now); o.stop(now + 0.22);
+                } else if (type === 'word') {
+                    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        g.gain.setValueAtTime(0.14, now + idx * 0.06);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.24);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.06); o.stop(now + idx * 0.06 + 0.24);
+                    });
+                } else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                        g.gain.setValueAtTime(0.16, now + idx * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+                        o.connect(g); g.connect(audioCtx.destination);
+                        o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.35);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            persistSaveData();
+            document.querySelectorAll('.sound-icon-label').forEach(el => {
+                el.textContent = state.soundEnabled ? '🔊' : '🔇';
+            });
+            if (state.soundEnabled) playSound('tap');
+        }
+
+        /* ==========================================================================
+           5. KONFETİ ANİMASYONU
+           ========================================================================== */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiRAF = null;
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            const colors = ['#fde047', '#34d399', '#60a5fa', '#f472b6', '#fb923c', '#ffffff'];
+            confettiParticles = Array.from({ length: 100 }, () => ({
+                x: Math.random() * confettiCanvas.width,
+                y: Math.random() * -confettiCanvas.height * 0.4,
+                w: Math.random() * 10 + 5,
+                h: Math.random() * 6 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 4 + 3,
+                rot: Math.random() * 360,
+                rotSpd: (Math.random() - 0.5) * 10
+            }));
+            if (confettiRAF) cancelAnimationFrame(confettiRAF);
+            tickConfetti();
+        }
+
+        function tickConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let alive = false;
+            for (const p of confettiParticles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.rotSpd;
+                if (p.y < confettiCanvas.height + 20) alive = true;
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate((p.rot * Math.PI) / 180);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                confettiCtx.restore();
+            }
+            if (alive) {
+                confettiRAF = requestAnimationFrame(tickConfetti);
+            } else {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /* ==========================================================================
+           6. ANA MENÜ VE SEVİYE SEÇİMİ
+           ========================================================================== */
+        function renderMenu() {
+            document.getElementById('menu-coins').textContent = state.coins;
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = '';
+
+            CATEGORIES.forEach((cat, cIdx) => {
+                let doneCount = 0;
+                for (let l = 0; l < cat.levels.length; l++) {
+                    if (state.completed[`${cat.id}_${l}`]) doneCount++;
+                }
+
+                // Bir sonraki oynanacak seviyeyi bul
+                let nextLevel = 0;
+                for (let l = 0; l < cat.levels.length; l++) {
+                    if (!state.completed[`${cat.id}_${l}`]) {
+                        nextLevel = l;
+                        break;
+                    }
+                }
+
+                const card = document.createElement('div');
+                card.className = `cat-card rounded-3xl bg-gradient-to-br ${cat.gradient} border-2 border-white/30 p-5 flex flex-col justify-between shadow-xl relative overflow-hidden`;
+
+                const progressPct = Math.round((doneCount / cat.levels.length) * 100);
+                let levelButtonsHTML = '';
+                cat.levels.forEach((_, lIdx) => {
+                    const isDone = !!state.completed[`${cat.id}_${lIdx}`];
+                    levelButtonsHTML += `
+                        <button onclick="event.stopPropagation(); startLevel(${cIdx}, ${lIdx})"
+                            class="py-1.5 rounded-xl text-xs font-extrabold border transition-transform active:scale-95 cursor-pointer ${
+                                isDone
+                                    ? 'bg-white text-blue-800 border-white shadow'
+                                    : 'bg-black/20 hover:bg-black/30 text-white border-white/25'
+                            }">
+                            ${isDone ? '✓ ' : ''}S${lIdx + 1}
+                        </button>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="absolute -right-3 -top-3 text-7xl opacity-15 pointer-events-none">${cat.icon}</div>
+                    <div onclick="startLevel(${cIdx}, ${nextLevel})" class="cursor-pointer">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl shadow-inner">
+                                ${cat.icon}
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-black/25 text-white text-xs font-extrabold">
+                                ${doneCount} / ${cat.levels.length} Bitti
+                            </span>
+                        </div>
+                        <h3 class="font-display font-black text-xl text-white">${cat.name}</h3>
+                        <p class="text-white/85 text-xs font-semibold mt-0.5 mb-3">${cat.desc}</p>
+                        <div class="w-full h-2 bg-black/25 rounded-full overflow-hidden mb-3.5">
+                            <div class="h-full bg-white/90 rounded-full transition-all duration-300" style="width: ${progressPct}%"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 relative z-10">
+                        ${levelButtonsHTML}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function goToMenu() {
+            clearCategoryTheme();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('flex');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            document.getElementById('clues-modal').classList.add('hidden');
+            document.getElementById('victory-modal').classList.add('hidden');
+            renderMenu();
+        }
+
+        /* ==========================================================================
+           7. BÖLÜM BAŞLATMA & 2-3 BAŞLANGIÇ HARFİ VERME
+           ========================================================================== */
+        function startLevel(catIndex, levelIndex) {
+            ensureAudio();
+            state.catIndex = catIndex;
+            state.levelIndex = levelIndex;
+            state.isLevelComplete = false;
+
+            const cat = CATEGORIES[catIndex];
+            applyCategoryTheme(cat.id);
+            const wordItems = cat.levels[levelIndex];
+            const seedKey = `${cat.id}_lvl_${levelIndex}`;
+
+            state.puzzle = generateCrossword(wordItems, seedKey);
+
+            // Başlangıç olarak 3 adet yardımcı harf seç (farklı kelimelere dağıtarak)
+            revealStarterLetters(3, seedKey);
+
+            // İlk çözülmemiş kelimeyi ve ilk boş hücresini seç
+            const firstUnsolved = state.puzzle.words.find(w => !w.solved) || state.puzzle.words[0];
+            state.activeWordId = firstUnsolved.id;
+            state.activeCellKey = findFirstEmptyCellInWord(firstUnsolved) || firstUnsolved.cells[0];
+
+            // Ekran geçişi
+            document.getElementById('menu-screen').classList.add('hidden');
+            const gs = document.getElementById('game-screen');
+            gs.classList.remove('hidden');
+            gs.classList.add('flex');
+
+            document.getElementById('hud-cat-icon').textContent = cat.icon;
+            document.getElementById('hud-cat-title').textContent = `${cat.name} • Seviye ${levelIndex + 1}/${cat.levels.length}`;
+            updateCoinsUI();
+
+            renderKeyboard();
+            renderBoard();
+            updateClueBar();
+        }
+
+        function revealStarterLetters(count, seedKey) {
+            const rng = createRNG(hashString(seedKey + '_starters'));
+            const words = [...state.puzzle.words];
+            // Kelimeleri deterministik karıştır ki farklı kelimelerden başlangıç harfi gelsin
+            for (let i = words.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [words[i], words[j]] = [words[j], words[i]];
+            }
+
+            let revealed = 0;
+            const usedWordIds = new Set();
+
+            for (const w of words) {
+                if (revealed >= count) break;
+                if (usedWordIds.has(w.id)) continue;
+
+                // Kesişmeyen veya ilk harflerden birini seç
+                const candidateKeys = w.cells.filter(k => {
+                    const c = state.puzzle.cells.get(k);
+                    return !c.locked;
+                });
+
+                if (candidateKeys.length > 0) {
+                    const pickKey = candidateKeys[Math.floor(rng() * candidateKeys.length)];
+                    const cell = state.puzzle.cells.get(pickKey);
+                    cell.value = cell.target;
+                    cell.locked = true;
+                    cell.starter = true;
+                    revealed++;
+                    cell.wordIds.forEach(id => usedWordIds.add(id));
+                }
+            }
+        }
+
+        function findFirstEmptyCellInWord(wordObj) {
+            for (const k of wordObj.cells) {
+                const c = state.puzzle.cells.get(k);
+                if (!c.locked && !c.value) return k;
+            }
+            for (const k of wordObj.cells) {
+                const c = state.puzzle.cells.get(k);
+                if (!c.locked) return k;
+            }
+            return null;
+        }
+
+        /* ==========================================================================
+           8. BULMACA IZGARASINI ÇİZME (RESPONSIVE & GÖKYÜZÜ ÜZERİNDE SÜZÜLEN)
+           ========================================================================== */
+        function computeTileSize() {
+            const { rows, cols } = state.puzzle;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const availW = Math.min(vw - 24, 760);
+            const availH = Math.max(220, vh - 310);
+
+            const maxTileW = Math.floor((availW - (cols - 1) * 5) / cols);
+            const maxTileH = Math.floor((availH - (rows - 1) * 5) / rows);
+            return Math.max(26, Math.min(52, maxTileW, maxTileH));
+        }
+
+        function renderBoard(poppedKeys = null) {
+            if (!state.puzzle) return;
+            const { rows, cols, cells, words } = state.puzzle;
+            const tileSize = computeTileSize();
+            const fontSize = Math.max(14, Math.floor(tileSize * 0.54));
+
+            const gridEl = document.getElementById('crossword-grid');
+            gridEl.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
+            gridEl.style.gridTemplateRows = `repeat(${rows}, ${tileSize}px)`;
+            gridEl.innerHTML = '';
+
+            const activeWord = words[state.activeWordId];
+            const activeWordCellSet = new Set(activeWord ? activeWord.cells : []);
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const key = `${r},${c}`;
+                    const cell = cells.get(key);
+
+                    if (!cell) {
+                        // Boş arka plan hücresi: tamamen şeffaf, gökyüzü ve bulutlar görünür
+                        const spacer = document.createElement('div');
+                        spacer.className = 'pointer-events-none';
+                        gridEl.appendChild(spacer);
+                        continue;
+                    }
+
+                    const tile = document.createElement('button');
+                    tile.type = 'button';
+                    tile.id = `tile-${r}-${c}`;
+                    tile.style.width = `${tileSize}px`;
+                    tile.style.height = `${tileSize}px`;
+                    tile.style.fontSize = `${fontSize}px`;
+
+                    let cls = 'cw-tile ';
+                    if (cell.locked) {
+                        cls += 'cw-tile-solved ';
+                        if (activeWordCellSet.has(key)) cls += 'cw-tile-active-word ';
+                    } else if (key === state.activeCellKey) {
+                        cls += 'cw-tile-cursor ';
+                    } else if (activeWordCellSet.has(key)) {
+                        cls += 'cw-tile-active-word ';
+                    } else {
+                        cls += 'cw-tile-empty ';
+                    }
+
+                    if (poppedKeys && poppedKeys.has(key)) {
+                        cls += 'animate-solve-pop ';
+                    }
+
+                    tile.className = cls;
+                    tile.textContent = cell.value;
+
+                    if (cell.starter) {
+                        const star = document.createElement('span');
+                        star.className = 'starter-badge';
+                        star.textContent = '★';
+                        tile.appendChild(star);
+                    }
+
+                    tile.onclick = () => handleCellClick(key);
+                    gridEl.appendChild(tile);
+                }
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('game-screen').classList.contains('hidden')) {
+                renderBoard();
+            }
+        });
+
+        /* ==========================================================================
+           9. HÜCRE SEÇİMİ, YÖN DEĞİŞTİRME VE İPUCU BANDI
+           ========================================================================== */
+        function handleCellClick(key) {
+            if (state.isLevelComplete) return;
+            const cell = state.puzzle.cells.get(key);
+            if (!cell) return;
+            playSound('tap');
+
+            // Aynı kesişim hücresine tekrar tıklandıysa Yatay <-> Dikey yön değiştir
+            if (key === state.activeCellKey && cell.wordIds.length > 1) {
+                const otherId = cell.wordIds.find(id => id !== state.activeWordId);
+                if (otherId !== undefined) {
+                    state.activeWordId = otherId;
+                }
+            } else if (!cell.wordIds.includes(state.activeWordId)) {
+                // Önce çözülmemiş olan kelimeyi tercih et
+                const unsolvedId = cell.wordIds.find(id => !state.puzzle.words[id].solved);
+                state.activeWordId = unsolvedId !== undefined ? unsolvedId : cell.wordIds[0];
+            }
+
+            state.activeCellKey = key;
+            renderBoard();
+            updateClueBar();
+        }
+
+        function updateClueBar() {
+            const w = state.puzzle.words[state.activeWordId];
+            if (!w) return;
+            document.getElementById('clue-dir-badge').textContent = w.dir === 'H' ? 'YATAY' : 'DİKEY';
+            document.getElementById('clue-len-badge').textContent = `${w.word.length} Harf`;
+            document.getElementById('clue-text').textContent = w.clue;
+        }
+
+        function cycleWord(step) {
+            if (state.isLevelComplete) return;
+            const words = state.puzzle.words;
+            const total = words.length;
+            let idx = state.activeWordId;
+
+            for (let i = 0; i < total; i++) {
+                idx = (idx + step + total) % total;
+                if (!words[idx].solved) {
+                    state.activeWordId = idx;
+                    state.activeCellKey = findFirstEmptyCellInWord(words[idx]) || words[idx].cells[0];
+                    playSound('tap');
+                    renderBoard();
+                    updateClueBar();
+                    return;
+                }
+            }
+        }
+
+        /* ==========================================================================
+           10. KLAVYE GİRİŞİ, DOĞRULAMA VE KİLİTLEME
+           ========================================================================== */
+        function renderKeyboard() {
+            const area = document.getElementById('keyboard-area');
+            area.innerHTML = '';
+
+            KEYBOARD_ROWS.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex items-center justify-center gap-1 sm:gap-1.5 w-full';
+
+                row.forEach(key => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+
+                    if (key === 'BACKSPACE') {
+                        btn.className = 'kbd-key-action h-10 sm:h-11 px-3 sm:px-4 rounded-xl font-display font-extrabold text-sm sm:text-base flex items-center justify-center cursor-pointer';
+                        btn.textContent = '⌫';
+                        btn.onclick = () => handleBackspace();
+                    } else {
+                        btn.className = 'kbd-key flex-1 max-w-[44px] h-10 sm:h-11 rounded-xl font-display font-extrabold text-sm sm:text-base flex items-center justify-center cursor-pointer';
+                        btn.textContent = key;
+                        btn.onclick = () => handleLetterInput(key);
+                    }
+                    rowDiv.appendChild(btn);
+                });
+                area.appendChild(rowDiv);
+            });
+        }
+
+        function handleLetterInput(letter) {
+            if (state.isLevelComplete || !state.activeCellKey) return;
+            if (!TURKISH_LETTERS.has(letter)) return;
+
+            let cell = state.puzzle.cells.get(state.activeCellKey);
+            const activeWord = state.puzzle.words[state.activeWordId];
+
+            // Eğer seçili hücre kilitliyse aktif kelimedeki bir sonraki boş hücreye geç
+            if (cell.locked) {
+                const nextKey = findFirstEmptyCellInWord(activeWord);
+                if (!nextKey) return;
+                state.activeCellKey = nextKey;
+                cell = state.puzzle.cells.get(nextKey);
+            }
+
+            cell.value = letter;
+            playSound('tap');
+
+            // Bu hücreden geçen kelimeleri kontrol et
+            const solvedKeys = new Set();
+            let anyWordSolved = false;
+            let anyWordWrong = false;
+            const wrongWordKeys = [];
+
+            for (const wid of cell.wordIds) {
+                const w = state.puzzle.words[wid];
+                if (w.solved) continue;
+
+                const isFull = w.cells.every(k => state.puzzle.cells.get(k).value !== '');
+                if (isFull) {
+                    const formed = w.cells.map(k => state.puzzle.cells.get(k).value).join('');
+                    if (formed === w.word) {
+                        // DOĞRU KELİME! Kilitle ve ödül ver
+                        w.solved = true;
+                        anyWordSolved = true;
+                        w.cells.forEach(k => {
+                            const c = state.puzzle.cells.get(k);
+                            c.locked = true;
+                            solvedKeys.add(k);
+                        });
+                        state.coins += 15;
+                        persistSaveData();
+                        updateCoinsUI();
+                    } else {
+                        anyWordWrong = true;
+                        w.cells.forEach(k => {
+                            if (!state.puzzle.cells.get(k).locked) wrongWordKeys.push(k);
+                        });
+                    }
+                }
+            }
+
+            if (anyWordSolved) {
+                playSound('word');
+                showToast('Harika! +15 🪙');
+            } else if (anyWordWrong) {
+                playSound('wrong');
+            }
+
+            // Tüm kelimeler çözüldü mü?
+            const allSolved = state.puzzle.words.every(w => w.solved);
+            if (allSolved) {
+                renderBoard(solvedKeys);
+                handleLevelComplete();
+                return;
+            }
+
+            // İmleci ilerlet
+            if (activeWord.solved) {
+                const nextUnsolved = state.puzzle.words.find(w => !w.solved);
+                if (nextUnsolved) {
+                    state.activeWordId = nextUnsolved.id;
+                    state.activeCellKey = findFirstEmptyCellInWord(nextUnsolved) || nextUnsolved.cells[0];
+                }
+            } else {
+                advanceCursorInActiveWord();
+            }
+
+            renderBoard(solvedKeys.size > 0 ? solvedKeys : null);
+            updateClueBar();
+
+            // Yanlış kelimedeki kutuları salla
+            if (anyWordWrong && !anyWordSolved) {
+                wrongWordKeys.forEach(k => {
+                    const [r, c] = k.split(',');
+                    const el = document.getElementById(`tile-${r}-${c}`);
+                    if (el) {
+                        el.classList.remove('cw-tile-wrong');
+                        void el.offsetWidth;
+                        el.classList.add('cw-tile-wrong');
+                    }
+                });
+            }
+        }
+
+        function advanceCursorInActiveWord() {
+            const w = state.puzzle.words[state.activeWordId];
+            const idx = w.cells.indexOf(state.activeCellKey);
+
+            // Önce ilerideki ilk boş kilitsiz hücreyi ara
+            for (let i = idx + 1; i < w.cells.length; i++) {
+                const c = state.puzzle.cells.get(w.cells[i]);
+                if (!c.locked && !c.value) {
+                    state.activeCellKey = w.cells[i];
+                    return;
+                }
+            }
+            // Yoksa baştan ilk boş kilitsiz hücreyi ara
+            for (let i = 0; i < w.cells.length; i++) {
+                const c = state.puzzle.cells.get(w.cells[i]);
+                if (!c.locked && !c.value) {
+                    state.activeCellKey = w.cells[i];
+                    return;
+                }
+            }
+            // Hepsi doluysa bir sonraki kilitsiz hücreye git
+            for (let i = idx + 1; i < w.cells.length; i++) {
+                const c = state.puzzle.cells.get(w.cells[i]);
+                if (!c.locked) {
+                    state.activeCellKey = w.cells[i];
+                    return;
+                }
+            }
+        }
+
+        function handleBackspace() {
+            if (state.isLevelComplete || !state.activeCellKey) return;
+            const cell = state.puzzle.cells.get(state.activeCellKey);
+            const w = state.puzzle.words[state.activeWordId];
+
+            if (!cell.locked && cell.value !== '') {
+                cell.value = '';
+                playSound('tap');
+                renderBoard();
+                return;
+            }
+
+            // Önceki kilitsiz hücreye geri git ve sil
+            const idx = w.cells.indexOf(state.activeCellKey);
+            for (let i = idx - 1; i >= 0; i--) {
+                const prevCell = state.puzzle.cells.get(w.cells[i]);
+                if (!prevCell.locked) {
+                    state.activeCellKey = w.cells[i];
+                    prevCell.value = '';
+                    playSound('tap');
+                    renderBoard();
+                    return;
+                }
+            }
+        }
+
+        /* ==========================================================================
+           11. HARF AÇ İPUCU BUTONU & TÜM İPUÇLARI MODALI
+           ========================================================================== */
+        function useLetterHint() {
+            if (state.isLevelComplete) return;
+            const HINT_COST = 20;
+
+            if (state.coins < HINT_COST) {
+                playSound('wrong');
+                showToast(`Harf açmak için ${HINT_COST} altın gerekli!`);
+                return;
+            }
+
+            // Aktif hücre kilitsizse onu aç, değilse rastgele bir kilitsiz hücre seç
+            let targetKey = state.activeCellKey;
+            let targetCell = targetKey ? state.puzzle.cells.get(targetKey) : null;
+
+            if (!targetCell || targetCell.locked) {
+                const unlocked = [...state.puzzle.cells.values()].filter(c => !c.locked);
+                if (unlocked.length === 0) return;
+                targetCell = unlocked[Math.floor(Math.random() * unlocked.length)];
+                targetKey = targetCell.key;
+            }
+
+            state.coins -= HINT_COST;
+            persistSaveData();
+            updateCoinsUI();
+
+            targetCell.value = targetCell.target;
+            targetCell.locked = true;
+            playSound('word');
+
+            const popped = new Set([targetKey]);
+
+            // Açılan harf bir kelimeyi tamamladı mı kontrol et
+            for (const wid of targetCell.wordIds) {
+                const w = state.puzzle.words[wid];
+                if (!w.solved && w.cells.every(k => state.puzzle.cells.get(k).value === state.puzzle.cells.get(k).target)) {
+                    w.solved = true;
+                    w.cells.forEach(k => {
+                        state.puzzle.cells.get(k).locked = true;
+                        popped.add(k);
+                    });
+                }
+            }
+
+            if (state.puzzle.words.every(w => w.solved)) {
+                renderBoard(popped);
+                handleLevelComplete();
+                return;
+            }
+
+            const activeWord = state.puzzle.words[state.activeWordId];
+            if (activeWord.solved) {
+                const nextUnsolved = state.puzzle.words.find(w => !w.solved);
+                if (nextUnsolved) {
+                    state.activeWordId = nextUnsolved.id;
+                    state.activeCellKey = findFirstEmptyCellInWord(nextUnsolved) || nextUnsolved.cells[0];
+                }
+            } else {
+                advanceCursorInActiveWord();
+            }
+
+            renderBoard(popped);
+            updateClueBar();
+            showToast(`"${targetCell.target}" harfi açıldı! (-${HINT_COST} 🪙)`);
+        }
+
+        function openCluesModal() {
+            const body = document.getElementById('clues-modal-body');
+            const horizontals = state.puzzle.words.filter(w => w.dir === 'H');
+            const verticals = state.puzzle.words.filter(w => w.dir === 'V');
+
+            const renderGroup = (title, list) => `
+                <div>
+                    <h4 class="font-display font-black text-amber-300 text-xs uppercase tracking-wider mb-2">${title}</h4>
+                    <div class="space-y-1.5">
+                        ${list.map(w => `
+                            <button onclick="jumpToWord(${w.id})"
+                                class="w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                    w.solved
+                                        ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-100 line-through opacity-75'
+                                        : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+                                }">
+                                <span class="font-bold text-xs sm:text-sm">${w.clue}</span>
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-black/25 shrink-0">${w.word.length}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            body.innerHTML = renderGroup('Yatay Kelimeler', horizontals) + renderGroup('Dikey Kelimeler', verticals);
+            document.getElementById('clues-modal').classList.remove('hidden');
+        }
+
+        function closeCluesModal() {
+            document.getElementById('clues-modal').classList.add('hidden');
+        }
+
+        function clearUnlockedCells() {
+            if (state.isLevelComplete || !state.puzzle) return;
+            let cleared = false;
+            for (const cell of state.puzzle.cells.values()) {
+                if (!cell.locked && cell.value !== '') {
+                    cell.value = '';
+                    cleared = true;
+                }
+            }
+            if (cleared) {
+                playSound('tap');
+                renderBoard();
+                showToast('Açık harfler temizlendi');
+            }
+        }
+
+        function jumpToWord(wordId) {
+            state.activeWordId = wordId;
+            const w = state.puzzle.words[wordId];
+            state.activeCellKey = findFirstEmptyCellInWord(w) || w.cells[0];
+            closeCluesModal();
+            renderBoard();
+            updateClueBar();
+        }
+
+        /* ==========================================================================
+           12. BÖLÜM TAMAMLANMA & YARDIMCI FONKSİYONLAR
+           ========================================================================== */
+        function handleLevelComplete() {
+            state.isLevelComplete = true;
+            const cat = CATEGORIES[state.catIndex];
+            const compKey = `${cat.id}_${state.levelIndex}`;
+            const firstTime = !state.completed[compKey];
+
+            state.completed[compKey] = true;
+            const bonus = firstTime ? 50 : 20;
+            state.coins += bonus;
+            persistSaveData();
+            updateCoinsUI();
+
+            playSound('win');
+            launchConfetti();
+
+            document.getElementById('victory-subtitle').textContent = `${cat.name} • Seviye ${state.levelIndex + 1} tamamlandı!`;
+            document.getElementById('victory-coins').textContent = `+${bonus} 🪙`;
+            document.getElementById('victory-words').textContent = state.puzzle.words.length;
+
+            const nextBtn = document.getElementById('victory-next-btn');
+            const hasNext = state.levelIndex + 1 < cat.levels.length;
+            nextBtn.textContent = hasNext ? 'Sonraki Seviye ➔' : 'Tekrar Oyna ↻';
+
+            setTimeout(() => {
+                document.getElementById('victory-modal').classList.remove('hidden');
+            }, 450);
+        }
+
+        function goToNextLevel() {
+            document.getElementById('victory-modal').classList.add('hidden');
+            const cat = CATEGORIES[state.catIndex];
+            const nextLvl = state.levelIndex + 1 < cat.levels.length ? state.levelIndex + 1 : 0;
+            startLevel(state.catIndex, nextLvl);
+        }
+
+        function closeVictoryAndGoMenu() {
+            document.getElementById('victory-modal').classList.add('hidden');
+            goToMenu();
+        }
+
+        function updateCoinsUI() {
+            document.getElementById('hud-coins').textContent = state.coins;
+            document.getElementById('menu-coins').textContent = state.coins;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-bar');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(window._toastT);
+            window._toastT = setTimeout(() => el.classList.add('opacity-0'), 1800);
+        }
+
+        /* ==========================================================================
+           13. FİZİKSEL KLAVYE DESTEĞİ
+           ========================================================================== */
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').classList.contains('hidden')) return;
+            if (!document.getElementById('clues-modal').classList.contains('hidden')) {
+                if (e.key === 'Escape') closeCluesModal();
+                return;
+            }
+            if (!document.getElementById('victory-modal').classList.contains('hidden')) {
+                if (e.key === 'Enter') goToNextLevel();
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.key === 'Backspace') {
+                e.preventDefault();
+                handleBackspace();
+                return;
+            }
+            if (e.key === 'Tab' || e.key === ' ') {
+                e.preventDefault();
+                cycleWord(1);
+                return;
+            }
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                if (!state.activeCellKey) return;
+                const [r, c] = state.activeCellKey.split(',').map(Number);
+                const dr = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+                const dc = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                const nextKey = `${r + dr},${c + dc}`;
+                if (state.puzzle.cells.has(nextKey)) {
+                    handleCellClick(nextKey);
+                }
+                return;
+            }
+
+            const upper = e.key.toLocaleUpperCase('tr-TR');
+            if (TURKISH_LETTERS.has(upper)) {
+                e.preventDefault();
+                handleLetterInput(upper);
+            }
+        });
+
+        /* ==========================================================================
+           14. BAŞLATMA
+           ========================================================================== */
+        window.onload = function () {
+            document.querySelectorAll('.sound-icon-label').forEach(el => {
+                el.textContent = state.soundEnabled ? '🔊' : '🔇';
+            });
+            renderMenu();
+        };
+    </script>
+</body>
+</html>
