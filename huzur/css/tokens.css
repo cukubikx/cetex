@@ -1,0 +1,98 @@
+/* ==========================================================================
+   OFFLINE LOCAL FONT HOOKS (İsteğe bağlı: ./fonts/ klasörüne woff2 eklenebilir)
+   ========================================================================== */
+@font-face {
+  font-family: 'AmiriLocal';
+  src: url('../fonts/amiri-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PlusJakartaLocal';
+  src: url('../fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   DESIGN TOKENS & THEMES (Gece & Sıcak Kâğıt / Sepya)
+   ========================================================================== */
+:root,
+[data-theme="night"] {
+  --bg-outer: #0B0F15;
+  --bg-main: #131922;
+  --bg-card: #1C2431;
+  --bg-elevated: #242E3E;
+  --text-main: #EAECEF;
+  --text-secondary: #9AA6B8;
+  --accent-primary: #D4AF6A;
+  --accent-primary-soft: rgba(212, 175, 106, 0.14);
+  --accent-secondary: #3D9970;
+  --accent-secondary-soft: rgba(61, 153, 112, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --shadow-shell: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --ripple-color: rgba(212, 175, 106, 0.22);
+  --danger: #D96B6B;
+  --danger-soft: rgba(217, 107, 107, 0.14);
+  --heat-0: #242E3E;
+  --heat-1: rgba(61, 153, 112, 0.30);
+  --heat-2: rgba(61, 153, 112, 0.62);
+  --heat-3: #3D9970;
+}
+
+[data-theme="sepia"] {
+  --bg-outer: #DFD7C8;
+  --bg-main: #F6F1E7;
+  --bg-card: #EDE5D5;
+  --bg-elevated: #E4DAC6;
+  --text-main: #2C2621;
+  --text-secondary: #6E655B;
+  --accent-primary: #B58938;
+  --accent-primary-soft: rgba(181, 137, 56, 0.14);
+  --accent-secondary: #2E6F5E;
+  --accent-secondary-soft: rgba(46, 111, 94, 0.14);
+  --border-subtle: rgba(44, 38, 33, 0.09);
+  --shadow-shell: 0 20px 54px rgba(44, 38, 33, 0.18);
+  --ripple-color: rgba(181, 137, 56, 0.2);
+  --danger: #B84A4A;
+  --danger-soft: rgba(184, 74, 74, 0.12);
+  --heat-0: #DFD4C0;
+  --heat-1: rgba(46, 111, 94, 0.26);
+  --heat-2: rgba(46, 111, 94, 0.58);
+  --heat-3: #2E6F5E;
+}
+
+/* ==========================================================================
+   RESET & BASE
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'PlusJakartaLocal', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-outer);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}

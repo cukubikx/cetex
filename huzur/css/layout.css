@@ -1,0 +1,274 @@
+/* ==========================================================================
+   MOBILE APP SHELL (430px centered on desktop, 100% on mobile)
+   ========================================================================== */
+.viewport-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 430px;
+  background-color: var(--bg-main);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: background-color 0.28s ease;
+}
+
+@media (min-width: 480px) {
+  .viewport-wrapper {
+    padding: 18px 12px;
+  }
+  .app-shell {
+    height: min(880px, calc(100dvh - 36px));
+    border-radius: 30px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-shell);
+  }
+}
+
+/* ==========================================================================
+   TOP BAR & SCROLLABLE CONTENT
+   ========================================================================== */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 12px;
+  background-color: var(--bg-main);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.header-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.header-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-main);
+  transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn.active {
+  background-color: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.icon-btn .notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-secondary);
+  border: 1.5px solid var(--bg-card);
+  display: none;
+}
+
+.icon-btn.has-active-reminders .notif-dot {
+  display: block;
+}
+
+.main-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 20px 28px;
+  scroll-behavior: smooth;
+}
+
+.main-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.main-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+.tab-view {
+  display: none;
+  animation: fadeIn 0.22s ease;
+}
+
+.tab-view.active {
+  display: block;
+}
+
+.tab-view.counter-view.active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   COMMON UI COMPONENTS (Cards, Labels, Badges, Buttons)
+   ========================================================================== */
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+}
+
+.card-clickable {
+  cursor: pointer;
+}
+
+.card-clickable:active {
+  transform: scale(0.985);
+}
+
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 10px 4px;
+}
+
+.section-header-row .section-label {
+  margin: 0;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin: 18px 0 10px 4px;
+}
+
+.section-action-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: var(--accent-primary-soft);
+  transition: opacity 0.18s ease;
+}
+
+.section-action-link:active {
+  opacity: 0.75;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.badge-gold {
+  background-color: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.badge-emerald {
+  background-color: var(--accent-secondary-soft);
+  color: var(--accent-secondary);
+}
+
+.badge-danger {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ==========================================================================
+   BOTTOM NAVIGATION (5 TABS)
+   ========================================================================== */
+.bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
+  padding: 8px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 13px;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-btn.active {
+  color: var(--accent-primary);
+}
+
+.nav-btn svg {
+  width: 21px;
+  height: 21px;
+}

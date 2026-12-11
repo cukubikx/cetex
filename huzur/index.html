@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#131922" />
+  <title>Huzur — Dua, Sure & Namaz Vakitleri</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Modular Stylesheets -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/prayer-qibla.css" />
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div class="app-shell">
+
+      <!-- In-App Reminder Banner -->
+      <div class="inapp-alert" id="inAppAlert" role="alert">
+        <div class="inapp-alert-body" id="inAppAlertBody">
+          <div class="inapp-alert-title" id="inAppAlertTitle">Hatırlatıcı</div>
+          <div class="inapp-alert-msg" id="inAppAlertMsg">—</div>
+        </div>
+        <button class="inapp-alert-close" id="inAppAlertClose" aria-label="Kapat">×</button>
+      </div>
+
+      <!-- ====================================================================
+           TOP HEADER
+           ==================================================================== -->
+      <header class="app-header">
+        <div class="header-title-group">
+          <span class="header-subtitle" id="headerSubtitle">Yükleniyor...</span>
+          <h1 class="header-title" id="headerTitle">Huzur</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="remindersHeaderBtn" aria-label="Hatırlatıcı Bildirimler" title="Hatırlatıcı Bildirimler">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span class="notif-dot"></span>
+          </button>
+          <button class="icon-btn" id="wakeLockHeaderBtn" aria-label="Ekranı Açık Tut" title="Ekranı Açık Tut">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+          </button>
+          <button class="icon-btn" id="themeToggleBtn" aria-label="Tema Değiştir" title="Gece / Sepya Teması"></button>
+        </div>
+      </header>
+
+      <!-- ====================================================================
+           MAIN SCROLLABLE VIEWS
+           ==================================================================== -->
+      <main class="main-scroll" id="mainScroll">
+
+        <!-- TAB 1: BUGÜN (HOME) -->
+        <section class="tab-view active" id="view-home">
+          <!-- Minimalist Growing Olive Branch Motif -->
+          <div class="card motif-card">
+            <div class="motif-info">
+              <h2 id="motifHeadline">Günlük Huzur Bahçen</h2>
+              <p id="motifDesc">Bugün 0/3 görev tamamlandı. Her küçük adım kalıcı bir alışkanlıktır.</p>
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="dailyProgressBar" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="motif-svg-wrap" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <path d="M16 54C22 42 32 30 48 14" stroke="var(--text-secondary)" stroke-opacity="0.5" stroke-width="2.2" stroke-linecap="round" />
+                <path id="leaf-1" class="olive-leaf" d="M24 44C18 41 16 34 21 31C26 33 27 39 24 44Z" />
+                <path id="leaf-2" class="olive-leaf" d="M31 35C37 36 42 32 41 26C35 25 31 29 31 35Z" />
+                <path id="leaf-3" class="olive-leaf" d="M38 25C33 21 32 14 38 12C43 15 43 21 38 25Z" />
+                <circle id="leaf-4" class="olive-leaf" cx="49" cy="13" r="4" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Compact Next Prayer Summary Card -->
+          <div class="card card-clickable home-prayer-card" id="homePrayerCard">
+            <div class="home-prayer-left">
+              <div class="home-prayer-top">
+                <span class="badge badge-emerald" id="homePrayerCity">İstanbul</span>
+                <span class="badge" id="homePrayerCurrent">Vakit</span>
+              </div>
+              <div class="home-prayer-title" id="homePrayerNextTitle">Sıradaki Vakit: —</div>
+              <div class="home-prayer-sub" id="homePrayerSub">Vakitler ve Kıble pusulası için dokun</div>
+            </div>
+            <div class="home-prayer-countdown">
+              <div class="home-prayer-timer" id="homePrayerTimer">--:--:--</div>
+              <div class="home-prayer-time-at" id="homePrayerTimeAt">--:--</div>
+            </div>
+          </div>
+
+          <!-- 1 Dakikalık Hızlı Giriş -->
+          <div class="section-label">1 Dakikalık Hızlı Giriş</div>
+          <div class="card card-clickable quick-card" id="quickEntryCard">
+            <div class="quick-card-text">
+              <span class="badge badge-gold" id="quickEntryBadge">1 Dakika</span>
+              <h3>Kevser Suresi Oku</h3>
+              <p id="quickEntrySub">Yoğun günlerde bile 1 dakikanı ayırarak düzenini koru.</p>
+            </div>
+            <div class="quick-action-circle" id="quickEntryIcon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            </div>
+          </div>
+
+          <!-- Kaldığın Yerden Devam Et -->
+          <div id="resumeSection" style="display: none;">
+            <div class="section-label">Kaldığın Yerden Devam Et</div>
+            <div class="card card-clickable resume-card" id="resumeCard">
+              <div>
+                <div class="badge badge-gold" style="margin-bottom: 6px;">Kayıtlı Ayet</div>
+                <div class="surah-title" id="resumeTitle">—</div>
+                <div class="surah-meta" id="resumeMeta">—</div>
+              </div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </div>
+          </div>
+
+          <!-- Ruh Haline & Duruma Göre Hızlı Erişim -->
+          <div class="section-label">Duruma Göre Sure & Dualar</div>
+          <div class="mood-chip-grid" id="homeMoodGrid"></div>
+
+          <!-- Bugünün Özelleştirilebilir Görevleri -->
+          <div class="section-header-row">
+            <div class="section-label">Bugünün Görevleri</div>
+            <button class="section-action-link" id="openTasksManagerBtn">Düzenle</button>
+          </div>
+          <div id="dailyTasksList"></div>
+        </section>
+
+        <!-- TAB 2: NAMAZ VAKİTLERİ & KIBLE -->
+        <section class="tab-view" id="view-prayer">
+          <!-- City & GPS Bar -->
+          <div class="prayer-location-bar">
+            <select class="city-select" id="prayerCitySelect" aria-label="Şehir Seç"></select>
+            <button class="loc-action-btn" id="prayerGpsBtn" title="GPS ile Konum Al">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+              <span>GPS</span>
+            </button>
+            <button class="loc-action-btn" id="prayerSyncBtn" title="Diyanet Vakitlerini Yenile">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            </button>
+          </div>
+
+          <!-- Next Prayer Hero Card -->
+          <div class="card prayer-hero-card">
+            <div class="prayer-hero-top">
+              <span class="prayer-hero-label" id="prayerHeroCurrentLabel">Şu Anki Vakit: —</span>
+              <span class="badge badge-gold" id="prayerSourceBadge">Çevrimdışı Hesap</span>
+            </div>
+            <div class="prayer-hero-main">
+              <div>
+                <div class="prayer-hero-label">Sıradaki Vakit</div>
+                <div class="prayer-next-name" id="prayerHeroNextName">—</div>
+              </div>
+              <div class="prayer-countdown-big" id="prayerHeroCountdown">--:--:--</div>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="prayerProgressBar" style="width: 0%;"></div>
+            </div>
+            <div class="prayer-hero-meta">
+              <span id="prayerHijriOrGreg">—</span>
+              <span id="prayerCoordsText">—</span>
+            </div>
+          </div>
+
+          <!-- 6 Prayer Times Schedule -->
+          <div class="section-header-row">
+            <div class="section-label">Bugünün Namaz Vakitleri</div>
+            <button class="section-action-link" id="openRemindersFromPrayerBtn">Hatırlatıcılar</button>
+          </div>
+          <div class="prayer-list" id="prayerTimesList"></div>
+
+          <!-- Qibla Compass Card -->
+          <div class="section-label">Kıble Pusulası</div>
+          <div class="card qibla-card">
+            <div class="qibla-header-row">
+              <div class="qibla-title-group">
+                <h3>Kâbe Yönü</h3>
+                <p id="qiblaDistanceText">Kâbe'ye mesafe hesaplanıyor...</p>
+              </div>
+              <span class="badge badge-gold" id="qiblaAngleBadge">0°</span>
+            </div>
+
+            <div class="compass-stage" id="compassStage">
+              <div class="compass-fixed-pointer" aria-hidden="true"></div>
+              <svg class="compass-dial-svg" id="compassDialSvg" viewBox="0 0 220 220" aria-label="Kıble Pusulası">
+                <!-- Outer Dial Ring -->
+                <circle cx="110" cy="110" r="102" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2"></circle>
+                <circle cx="110" cy="110" r="88" fill="none" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3 5"></circle>
+                <!-- Cardinal Directions -->
+                <text x="110" y="26" text-anchor="middle" fill="var(--danger)" font-size="13" font-weight="700">K</text>
+                <text x="196" y="114" text-anchor="middle" fill="var(--text-secondary)" font-size="12" font-weight="700">D</text>
+                <text x="110" y="203" text-anchor="middle" fill="var(--text-secondary)" font-size="12" font-weight="700">G</text>
+                <text x="24" y="114" text-anchor="middle" fill="var(--text-secondary)" font-size="12" font-weight="700">B</text>
+                <!-- Rotating Qibla Pointer Group (rotated to Qibla bearing inside dial) -->
+                <g id="qiblaNeedleGroup" transform="rotate(150 110 110)">
+                  <line x1="110" y1="110" x2="110" y2="38" stroke="var(--accent-primary)" stroke-width="3.2" stroke-linecap="round"></line>
+                  <polygon points="110,24 103,40 117,40" fill="var(--accent-primary)"></polygon>
+                  <!-- Minimal Kaaba Icon -->
+                  <rect x="103" y="44" width="14" height="14" rx="2.5" fill="#181818" stroke="var(--accent-primary)" stroke-width="1.6"></rect>
+                  <line x1="104" y1="49" x2="116" y2="49" stroke="var(--accent-primary)" stroke-width="1.5"></line>
+                </g>
+              </svg>
+              <div class="compass-center-badge">
+                <span class="compass-deg-num" id="compassCenterDeg">152°</span>
+                <span class="compass-deg-dir" id="compassCenterDir">GD</span>
+              </div>
+            </div>
+
+            <div class="qibla-status-pill" id="qiblaStatusPill">Telefonu düz tutun veya pusulayı başlatın</div>
+
+            <div class="qibla-controls">
+              <div class="qibla-btn-row">
+                <button class="btn-primary" id="qiblaSensorBtn">Canlı Pusulayı Başlat</button>
+              </div>
+              <div class="qibla-manual-row">
+                <span>Yön Testi</span>
+                <input type="range" id="qiblaManualSlider" min="0" max="359" value="0" />
+                <span id="qiblaHeadingVal" style="min-width: 34px; text-align: right; font-variant-numeric: tabular-nums;">0°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Reminder Summary Card -->
+          <div class="card card-clickable reminder-summary-card" id="prayerReminderSummaryCard">
+            <div>
+              <div class="surah-title" style="margin-bottom: 3px;">Hatırlatıcı Bildirimler</div>
+              <div class="surah-meta" id="prayerReminderSummaryText">Vakit ve günlük dua hatırlatıcılarını yönet</div>
+            </div>
+            <span class="badge badge-gold" id="prayerReminderBadge">Ayarla</span>
+          </div>
+        </section>
+
+        <!-- TAB 3: KÜTÜPHANE (LIBRARY) -->
+        <section class="tab-view" id="view-library">
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" class="search-input" id="librarySearch" placeholder="Sure, dua, durum veya meal ara..." />
+          </div>
+
+          <div class="pill-row" id="categoryPills"></div>
+          <div class="pill-row" id="moodPills" style="margin-bottom: 14px;"></div>
+          <div id="libraryList"></div>
+        </section>
+
+        <!-- TAB 4: AKILLI SAYAÇ (COUNTER & TESBİHAT CHAIN) -->
+        <section class="tab-view counter-view" id="view-counter">
+          <div class="counter-shell">
+            <div class="counter-top">
+              <div class="pill-row" id="zikirPresetsRow" style="margin-bottom: 6px;"></div>
+              <div class="counter-toolbar">
+                <div class="counter-util-group">
+                  <button class="mini-btn" id="counterUndoBtn" title="1 Geri Al">−1</button>
+                  <button class="mini-btn" id="counterResetBtn" title="Sıfırla">Sıfırla</button>
+                  <button class="mini-btn" id="counterEditBtn" title="Özel Hedefi Düzenle" style="display: none;">Düzenle</button>
+                </div>
+                <div class="counter-util-group">
+                  <button class="mini-btn" id="soundToggleBtn" title="Tıklama Sesi">Ses: Kapalı</button>
+                  <button class="mini-btn" id="wakeLockCounterBtn" title="Ekranı Açık Tut">Ekran: Normal</button>
+                  <button class="mini-btn" id="dimModeBtn" title="Gece Zikir Modu">Gece</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Automatic Tesbihat Chain Stepper -->
+            <div class="chain-stepper" id="chainStepper">
+              <div class="chain-step-pill" data-step="0">Sübhanallah</div>
+              <div class="chain-step-pill" data-step="1">Elhamdülillah</div>
+              <div class="chain-step-pill" data-step="2">Allahu Ekber</div>
+              <div class="chain-step-pill" data-step="3">Dua</div>
+            </div>
+
+            <div class="counter-tap-area" id="counterTapArea">
+              <div class="counter-ring-wrap">
+                <svg class="counter-ring-svg" width="204" height="204" viewBox="0 0 210 210">
+                  <circle class="counter-ring-bg" cx="105" cy="105" r="94"></circle>
+                  <circle class="counter-ring-progress" id="counterRing" cx="105" cy="105" r="94" stroke-dasharray="590.6" stroke-dashoffset="590.6"></circle>
+                </svg>
+                <div class="counter-readout">
+                  <div class="counter-number" id="counterNumber">0</div>
+                  <div class="counter-target" id="counterTarget">/ 33</div>
+                </div>
+              </div>
+              <div class="counter-arabic-sub" id="counterArabicSub"></div>
+              <div class="counter-zikir-name" id="counterZikirName">Sübhanallah</div>
+              <div class="counter-dua-tr" id="counterDuaTr"></div>
+              <div class="counter-tap-hint" id="counterTapHint">Saymak için bu alana dokunun</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: GELİŞİM (STATS, 30-DAY HEATMAP, NOTES & HISTORY) -->
+        <section class="tab-view" id="view-stats">
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-value" id="statTotalReads">0</div>
+              <div class="stat-label">Toplam Sure / Dua</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="statTotalZikir">0</div>
+              <div class="stat-label">Toplam Zikir / Tekrar</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="statTodayTasks">0 / 3</div>
+              <div class="stat-label">Bugünkü Görevler</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="statActiveDays">1</div>
+              <div class="stat-label">Aktif Gün Sayısı</div>
+            </div>
+            <div class="stat-box stat-box-wide">
+              <div>
+                <div class="stat-label">Toplam Okuma Süresi</div>
+                <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">Okuma ekranında geçirilen toplam süre</div>
+              </div>
+              <div class="stat-value" id="statTotalReadTime">0 dk</div>
+            </div>
+          </div>
+
+          <!-- 30-Day Activity Heatmap & Streak -->
+          <div class="card heatmap-card">
+            <div class="heatmap-header">
+              <h3 class="heatmap-title">Son 30 Gün Takvimi</h3>
+              <div class="streak-badges">
+                <span class="badge badge-emerald" id="statCurrentStreak">Seri: 0 gün</span>
+                <span class="badge badge-gold" id="statBestStreak">En İyi: 0</span>
+              </div>
+            </div>
+            <div class="heatmap-grid" id="heatmapGrid"></div>
+            <div class="heatmap-footer">
+              <span id="heatmapDayDetail">Detay için bir güne dokun</span>
+              <div class="heatmap-legend" aria-hidden="true">
+                <span>Az</span>
+                <span class="legend-dot" style="background: var(--heat-0);"></span>
+                <span class="legend-dot" style="background: var(--heat-1);"></span>
+                <span class="legend-dot" style="background: var(--heat-2);"></span>
+                <span class="legend-dot" style="background: var(--heat-3);"></span>
+                <span>Çok</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal Reflection Notes List -->
+          <div class="section-label">Tefekkür Notlarım</div>
+          <div id="statsNotesList"></div>
+
+          <div class="section-label">Okuma Geçmişi</div>
+          <div id="statsLogList"></div>
+
+          <button class="danger-btn" id="resetAllBtn">Tüm Verileri Sıfırla</button>
+        </section>
+
+      </main>
+
+      <!-- ====================================================================
+           BOTTOM NAVIGATION (5 TABS)
+           ==================================================================== -->
+      <nav class="bottom-nav" aria-label="Ana Menü">
+        <button class="nav-btn active" data-tab="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Bugün</span>
+        </button>
+        <button class="nav-btn" data-tab="prayer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+          <span>Vakitler</span>
+        </button>
+        <button class="nav-btn" data-tab="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span>Kütüphane</span>
+        </button>
+        <button class="nav-btn" data-tab="counter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg>
+          <span>Sayaç</span>
+        </button>
+        <button class="nav-btn" data-tab="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          <span>Gelişim</span>
+        </button>
+      </nav>
+
+      <!-- ====================================================================
+           READING FOCUS MODE OVERLAY
+           ==================================================================== -->
+      <div class="reader-overlay" id="readerOverlay" aria-hidden="true">
+        <div class="reader-header">
+          <button class="icon-btn" id="readerBackBtn" aria-label="Geri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="reader-title-wrap">
+            <h2 class="reader-title" id="readerTitle">Sure</h2>
+            <div class="reader-sub" id="readerSub">Kategori</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="icon-btn" id="contextToggleBtn" aria-label="Kısa Bilgi" title="Ne Zaman Okunur?">
+              <span style="font-weight: 700; font-size: 15px;">?</span>
+            </button>
+            <button class="icon-btn" id="typoToggleBtn" aria-label="Yazı ve Ses Ayarları" title="Yazı & Hafız Ayarları">
+              <span style="font-weight: 700; font-size: 14px;">Aa</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="reader-layers-bar">
+          <button class="layer-pill active" data-layer="ar">Arapça</button>
+          <button class="layer-pill active" data-layer="tr">Okunuş</button>
+          <button class="layer-pill active" data-layer="meal">Meal</button>
+          <button class="layer-pill ezber-pill" id="ezberToggleBtn">Ezber</button>
+        </div>
+
+        <div class="ezber-banner" id="ezberBanner">
+          <span>Gizli metni görmek için ayete dokun</span>
+          <button class="mini-btn" id="ezberRevealAllBtn">Tümünü Aç</button>
+        </div>
+
+        <div class="reader-panel" id="contextPanel">
+          <h4>Ne Zaman Okunur & Kısa Anlamı</h4>
+          <div id="contextPanelText"></div>
+        </div>
+
+        <div class="reader-panel" id="typoPanel">
+          <div class="typo-row">
+            <span class="typo-label">Arapça Boyut (<span id="arSizeVal">28</span>px)</span>
+            <input type="range" class="typo-slider" id="arSizeSlider" min="22" max="40" value="28" />
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Meal Boyut (<span id="trSizeVal">15</span>px)</span>
+            <input type="range" class="typo-slider" id="trSizeSlider" min="13" max="20" value="15" />
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Satır Aralığı</span>
+            <div style="display: flex; gap: 6px;">
+              <button class="mini-btn" data-lh="1.65">Normal</button>
+              <button class="mini-btn" data-lh="1.95">Rahat</button>
+              <button class="mini-btn" data-lh="2.25">Geniş</button>
+            </div>
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Hafız Seçimi</span>
+            <select class="reciter-select" id="reciterSelect">
+              <option value="Alafasy_128kbps">Mishary Alafasy</option>
+              <option value="Husary_128kbps">Mahmoud Al-Husary</option>
+              <option value="Abdurrahmaan_As-Sudais_192kbps">Abdurrahman Es-Sudeys</option>
+            </select>
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Ekranı Açık Tut</span>
+            <button class="mini-btn" id="wakeLockReaderBtn">Kapalı</button>
+          </div>
+        </div>
+
+        <div class="reader-scroll" id="readerScroll"></div>
+
+        <div class="follow-bar">
+          <div class="follow-left">
+            <button class="play-btn" id="followPlayBtn" aria-label="Sesli Takip Başlat">
+              <svg id="followPlayIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            </button>
+            <div class="follow-info">
+              <div class="follow-title" id="followStatus">Sesli Takip</div>
+              <div class="follow-note" id="followNote">Hafız: Mishary Alafasy</div>
+            </div>
+          </div>
+          <div class="follow-controls">
+            <button class="speed-btn" id="followRepeatBtn" title="Ayet Tekrar Sayısı">Tekrar: 1x</button>
+            <button class="speed-btn" id="followSpeedBtn" title="Okuma Hızı">1.0x</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           NIGHT ZIKIR DIM OVERLAY
+           ==================================================================== -->
+      <div class="dim-overlay" id="dimOverlay">
+        <button class="dim-exit-btn" id="dimExitBtn">Çıkış</button>
+        <div class="dim-count" id="dimCount">0</div>
+        <div class="dim-sub" id="dimSub">Sübhanallah • 0 / 33</div>
+      </div>
+
+      <!-- ====================================================================
+           MODALS (Reminders, Tasks Manager, Notes, Custom Zikir, Share & Reset)
+           ==================================================================== -->
+      <!-- Reminders Modal -->
+      <div class="modal-backdrop" id="remindersModal">
+        <div class="modal-box">
+          <h3>Hatırlatıcı Bildirimler</h3>
+          <p>Namaz vakitleri ve günlük dua/zikir rutinlerin için nazik hatırlatıcılar kur.</p>
+
+          <!-- Notification Permission Box -->
+          <div class="reminder-perm-box">
+            <div>
+              <div class="reminder-row-title">Tarayıcı Bildirimleri</div>
+              <div class="reminder-row-sub" id="notifPermStatus">Durum kontrol ediliyor...</div>
+            </div>
+            <button class="mini-btn active" id="requestNotifPermBtn">İzin Ver</button>
+          </div>
+
+          <!-- Prayer Reminders Master Toggle -->
+          <div class="reminder-row">
+            <div class="reminder-row-info">
+              <div class="reminder-row-title">Namaz Vakti Hatırlatıcıları</div>
+              <div class="reminder-row-sub">Seçili vakitlerde sesli & görsel uyarı</div>
+            </div>
+            <button type="button" class="switch-btn" id="prayerRemMasterToggle" aria-label="Namaz Vakti Hatırlatıcıları"></button>
+          </div>
+
+          <div class="form-field">
+            <label for="prayerRemLeadSelect">Vakit Öncesi Uyarı Süresi</label>
+            <select id="prayerRemLeadSelect">
+              <option value="0">Tam vaktinde (0 dk önce)</option>
+              <option value="5">5 dakika önce</option>
+              <option value="10">10 dakika önce</option>
+              <option value="15">15 dakika önce</option>
+              <option value="30">30 dakika önce</option>
+            </select>
+          </div>
+
+          <div class="prayer-toggle-grid" id="prayerRemGrid"></div>
+
+          <div class="modal-divider"></div>
+
+          <!-- Daily Custom Reminders -->
+          <div class="reminder-row-title" style="margin-bottom: 8px;">Günlük Saatli Hatırlatıcılar</div>
+          <div id="customRemindersList"></div>
+
+          <div class="modal-divider"></div>
+
+          <div class="form-field">
+            <label for="newRemTitle">Yeni Hatırlatıcı Başlığı</label>
+            <input type="text" id="newRemTitle" placeholder="Örn: Cuma Salavatı" maxlength="40" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px;">
+            <div class="form-field">
+              <label for="newRemTime">Saat</label>
+              <input type="time" id="newRemTime" value="21:00" />
+            </div>
+            <div class="form-field">
+              <label for="newRemTarget">Bağlı Ekran (Opsiyonel)</label>
+              <select id="newRemTarget"></select>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-secondary" id="testNotifBtn">Test Et</button>
+            <button class="btn-primary" id="addCustomRemBtn">+ Ekle</button>
+          </div>
+          <div class="modal-actions" style="margin-top: 8px;">
+            <button class="btn-secondary" id="closeRemindersModalBtn">Kapat</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Tasks Manager Modal -->
+      <div class="modal-backdrop" id="tasksManagerModal">
+        <div class="modal-box">
+          <h3>Günlük Görevlerini Yönet</h3>
+          <p>Kendi günlük okuma, zikir veya alışkanlık rutinini oluştur.</p>
+          <div class="manage-tasks-list" id="manageTasksList"></div>
+
+          <div class="modal-divider"></div>
+
+          <div class="form-field">
+            <label for="newTaskType">Yeni Görev Türü</label>
+            <select id="newTaskType">
+              <option value="read">Sure / Dua Oku</option>
+              <option value="zikir">Günlük Zikir Hedefi</option>
+              <option value="manual">Özel Alışkanlık (Elle İşaretle)</option>
+            </select>
+          </div>
+
+          <div class="form-field" id="newTaskSurahField">
+            <label for="newTaskContentId">Sure veya Dua Seç</label>
+            <select id="newTaskContentId"></select>
+          </div>
+
+          <div class="form-field" id="newTaskTargetField">
+            <label for="newTaskTarget" id="newTaskTargetLabel">Günlük Okuma Sayısı</label>
+            <input type="number" id="newTaskTarget" value="1" min="1" max="5000" />
+          </div>
+
+          <div class="form-field">
+            <label for="newTaskTitle">Görev Başlığı (İsteğe bağlı)</label>
+            <input type="text" id="newTaskTitle" placeholder="Örn: Yatmadan 3 İhlas Oku" maxlength="42" />
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-secondary" id="closeTasksManagerBtn">Kapat</button>
+            <button class="btn-primary" id="addTaskBtn">+ Görev Ekle</button>
+          </div>
+          <button class="modal-delete-btn" id="restoreDefaultTasksBtn" style="display: block; background: var(--bg-elevated); color: var(--text-secondary);">Varsayılan 3 Göreve Dön</button>
+        </div>
+      </div>
+
+      <!-- Personal Reflection Note Modal -->
+      <div class="modal-backdrop" id="noteModal">
+        <div class="modal-box">
+          <h3 id="noteModalTitle">Tefekkür Notu</h3>
+          <div class="note-quote-preview" id="noteQuotePreview"></div>
+          <div class="form-field">
+            <label for="noteTextarea">Kişisel Notun</label>
+            <textarea id="noteTextarea" placeholder="Bu ayet veya dua sende hangi düşünceyi uyandırdı?" maxlength="500"></textarea>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="cancelNoteModal">Vazgeç</button>
+            <button class="btn-primary" id="saveNoteModal">Kaydet</button>
+          </div>
+          <button class="modal-delete-btn" id="deleteNoteModal">Bu Notu Sil</button>
+        </div>
+      </div>
+
+      <!-- Custom Zikir Modal -->
+      <div class="modal-backdrop" id="customZikirModal">
+        <div class="modal-box">
+          <h3 id="customZikirModalTitle">Özel Zikir / Hedef Ekle</h3>
+          <p id="customZikirModalDesc">Kendi günlük tekrar veya zikir hedefini oluştur.</p>
+          <div class="form-field">
+            <label for="customZikirName">Zikir veya Sure Adı</label>
+            <input type="text" id="customZikirName" placeholder="Örn: Estağfirullah" maxlength="32" />
+          </div>
+          <div class="form-field">
+            <label for="customZikirTarget">Hedef Sayı</label>
+            <input type="number" id="customZikirTarget" value="33" min="1" max="10000" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="cancelZikirModal">Vazgeç</button>
+            <button class="btn-primary" id="saveZikirModal">Ekle</button>
+          </div>
+          <button class="modal-delete-btn" id="deleteZikirModal">Bu Özel Hedefi Sil</button>
+        </div>
+      </div>
+
+      <!-- Share Card Modal -->
+      <div class="modal-backdrop" id="shareCardModal">
+        <div class="modal-box">
+          <h3>Paylaşılabilir Kart</h3>
+          <p>Ayet veya duayı görsel kart olarak indir veya paylaş.</p>
+          <div class="share-canvas-wrap">
+            <canvas id="shareCanvas" width="1080" height="1350"></canvas>
+          </div>
+          <div class="share-opts-row">
+            <div style="display: flex; gap: 6px;">
+              <button class="mini-btn active" id="shareThemeNight">Gece</button>
+              <button class="mini-btn" id="shareThemeSepia">Sepya</button>
+            </div>
+            <button class="mini-btn active" id="shareToggleTr">Okunuş: Açık</button>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="closeShareModal">Kapat</button>
+            <button class="btn-secondary" id="downloadShareBtn">İndir</button>
+            <button class="btn-primary" id="nativeShareBtn">Paylaş</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset Confirm Modal -->
+      <div class="modal-backdrop" id="resetConfirmModal">
+        <div class="modal-box">
+          <h3>Verileri Sıfırla</h3>
+          <p>Tüm okuma geçmişin, tefekkür notların, günlük görevlerin, hatırlatıcıların ve sayaç kayıtların cihazdan silinecek. Emin misin?</p>
+          <div class="modal-actions">
+            <button class="btn-secondary" id="cancelResetModal">Vazgeç</button>
+            <button class="btn-danger" id="confirmResetModal">Evet, Sıfırla</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+
+  <!-- Modular JavaScript Files (Ordered, Zero-Bundler, Works on file:// & HTTPS) -->
+  <script defer src="js/app-namespace.js"></script>
+  <script defer src="js/data/contents.js"></script>
+  <script defer src="js/data/cities.js"></script>
+  <script defer src="js/core/state.js"></script>
+  <script defer src="js/core/utils.js"></script>
+  <script defer src="js/core/prayer-engine.js"></script>
+  <script defer src="js/features/home.js"></script>
+  <script defer src="js/features/library.js"></script>
+  <script defer src="js/features/reader.js"></script>
+  <script defer src="js/features/counter.js"></script>
+  <script defer src="js/features/prayer-qibla.js"></script>
+  <script defer src="js/features/reminders.js"></script>
+  <script defer src="js/features/stats.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
