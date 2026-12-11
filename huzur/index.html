@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/prayer-qibla.css" />
+  <link rel="stylesheet" href="css/hatim-kaza.css" />
 </head>
 <body>
   <div class="viewport-wrapper">
@@ -89,6 +90,29 @@
             <div class="home-prayer-countdown">
               <div class="home-prayer-timer" id="homePrayerTimer">--:--:--</div>
               <div class="home-prayer-time-at" id="homePrayerTimeAt">--:--</div>
+            </div>
+          </div>
+
+          <!-- Hatim & Kaza Quick Trackers -->
+          <div class="home-trackers-grid">
+            <div class="tracker-mini-card" id="homeHatimCard">
+              <div class="tracker-mini-top">
+                <span class="tracker-mini-title">Hatim & Cüz</span>
+                <span class="badge badge-gold" id="homeHatimBadge">0/30 Cüz</span>
+              </div>
+              <div class="tracker-mini-main" id="homeHatimMain">0 / 604</div>
+              <div class="tracker-mini-sub" id="homeHatimSub">1. Cüz • Bugün 0/20 syf</div>
+              <button type="button" class="tracker-quick-pill" id="homeHatimPlusBtn">+1 Sayfa</button>
+            </div>
+
+            <div class="tracker-mini-card kaza-accent" id="homeKazaCard">
+              <div class="tracker-mini-top">
+                <span class="tracker-mini-title">Kaza Çetelesi</span>
+                <span class="badge badge-emerald" id="homeKazaBadge">0 Oruç</span>
+              </div>
+              <div class="tracker-mini-main" id="homeKazaMain">0 Vakit</div>
+              <div class="tracker-mini-sub" id="homeKazaSub">Borç hesapla ve takip et</div>
+              <button type="button" class="tracker-quick-pill" id="homeKazaOpenBtn">Çeteleyi Aç</button>
             </div>
           </div>
 
@@ -232,6 +256,15 @@
             </div>
             <span class="badge badge-gold" id="prayerReminderBadge">Ayarla</span>
           </div>
+
+          <!-- Quick Kaza Tracker Card -->
+          <div class="card card-clickable reminder-summary-card" id="prayerKazaSummaryCard">
+            <div>
+              <div class="surah-title" style="margin-bottom: 3px;">Kaza Namazı & Oruç Çetelesi</div>
+              <div class="surah-meta">Vakit sonrası kıldığın kazaları tek dokunuşla düş</div>
+            </div>
+            <span class="badge badge-emerald">Aç</span>
+          </div>
         </section>
 
         <!-- TAB 3: KÜTÜPHANE (LIBRARY) -->
@@ -245,12 +278,15 @@
           <div class="pill-row" id="moodPills" style="margin-bottom: 10px;"></div>
           <div class="library-meta-bar">
             <span class="library-count-text" id="libraryMetaCount">126 içerik</span>
-            <select class="sort-select" id="librarySortSelect" aria-label="Sıralama">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button type="button" class="mini-btn active" id="openHatimFromLibBtn">30 Cüz</button>
+              <select class="sort-select" id="librarySortSelect" aria-label="Sıralama">
               <option value="recommended">Sırala: Önerilen</option>
               <option value="mushaf">Sure Sırası (1–114)</option>
               <option value="most_read">En Çok Okunan</option>
               <option value="shortest">Kısadan Uzuna</option>
             </select>
+            </div>
           </div>
           <div id="popularPackBanner"></div>
           <div id="libraryList"></div>
@@ -327,6 +363,14 @@
                 <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">Okuma ekranında geçirilen toplam süre</div>
               </div>
               <div class="stat-value" id="statTotalReadTime">0 dk</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="statHatimSummary">0 / 604</div>
+              <div class="stat-label" id="statHatimLabel">Hatim Sayfası (0 Hatim)</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="statKazaDone">0</div>
+              <div class="stat-label" id="statKazaLabel">Kılınan Kaza (0 Oruç)</div>
             </div>
           </div>
 
@@ -698,6 +742,223 @@
         </div>
       </div>
 
+
+      <!-- ====================================================================
+           HATİM & 30 CÜZ TAKİP OVERLAY
+           ==================================================================== -->
+      <div class="feature-overlay" id="hatimOverlay" aria-hidden="true">
+        <div class="reader-header">
+          <button class="icon-btn" id="hatimBackBtn" aria-label="Geri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="reader-title-wrap">
+            <h2 class="reader-title">Hatim & Cüz Takibi</h2>
+            <div class="reader-sub">604 Sayfa • 30 Cüz Mushaf Planlayıcı</div>
+          </div>
+          <span class="badge badge-gold" id="hatimCompletedBadge">0 Hatim</span>
+        </div>
+
+        <div class="feature-scroll" id="hatimScroll">
+          <!-- Hero Progress Card -->
+          <div class="card hatim-hero-card">
+            <div class="hatim-hero-top">
+              <span class="prayer-hero-label">Mevcut Hatim İlerlemesi</span>
+              <span class="hatim-cuz-ratio" id="hatimCuzRatio">0 / 30 Cüz</span>
+            </div>
+            <div class="hatim-stats-row">
+              <div class="hatim-big-page" id="hatimBigPage">0 <span>/ 604 sayfa (%0)</span></div>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="hatimProgressBar" style="width: 0%;"></div>
+            </div>
+            <div class="hatim-hero-meta">
+              <span id="hatimTodayProgress">Bugün: 0 / 20 sayfa</span>
+              <span id="hatimEtaText">Kalan 604 syf • ~31 gün</span>
+            </div>
+
+            <div class="hatim-quick-actions">
+              <button type="button" class="hatim-step-btn primary" id="hatimPlus1Btn">+1 Sayfa</button>
+              <button type="button" class="hatim-step-btn primary" id="hatimPlus5Btn">+5 Sayfa</button>
+              <button type="button" class="hatim-step-btn" id="hatimPlus20Btn">+1 Cüz (20s)</button>
+            </div>
+
+            <div class="hatim-page-input-row">
+              <input type="number" class="hatim-page-input" id="hatimPageInput" min="0" max="604" placeholder="Sayfa no (0-604)" />
+              <button type="button" class="mini-btn active" id="hatimSavePageBtn" style="padding: 9px 13px;">Sayfayı Kaydet</button>
+            </div>
+          </div>
+
+          <!-- Finish Hatim Celebration Card (Visible at 604 pages or 30/30 Juz) -->
+          <div class="card" id="hatimFinishCard" style="display: none; border-color: var(--accent-secondary); background-color: var(--accent-secondary-soft);">
+            <div class="surah-title" style="margin-bottom: 4px;">Elhamdülillah, Hatim Tamamlandı!</div>
+            <div class="surah-meta" style="margin-bottom: 12px;">Hatim kaydını geçmişine ekleyip yeni bir hatim başlatabilirsin.</div>
+            <button type="button" class="btn-primary" id="hatimCompleteBtn" style="width: 100%; background-color: var(--accent-secondary); color: #fff;">Hatmi Tamamla & Yeni Hatim Başlat</button>
+          </div>
+
+          <!-- 30 Cüz Visual Grid -->
+          <div class="section-label">30 Cüz Kontrol Tablosu (Dokunarak Seç)</div>
+          <div class="juz-grid" id="hatimJuzGrid"></div>
+
+          <!-- Selected Juz Detail Card -->
+          <div class="card juz-detail-card">
+            <div class="juz-detail-top">
+              <div>
+                <h3 class="juz-detail-title" id="juzDetailTitle">1. Cüz — Elif Lâm Mîm</h3>
+                <div class="juz-detail-range" id="juzDetailRange">Sayfa 1–21 • Fatiha 1 → Bakara 141</div>
+              </div>
+              <button type="button" class="mini-btn active" id="juzToggleDoneBtn">Cüzü Tamamla</button>
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 8px;">Bu cüzdeki sureleri okuyucuda aç:</div>
+            <div class="juz-surah-chips" id="juzSurahChips"></div>
+          </div>
+
+          <!-- Daily Goal & Target Date Planner -->
+          <div class="section-label">Hedef & Günlük Planlayıcı</div>
+          <div class="card">
+            <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px;">
+              <div class="form-field" style="margin-bottom: 0;">
+                <label for="hatimDailyGoalInput">Günlük Hedef (Sayfa)</label>
+                <input type="number" id="hatimDailyGoalInput" min="1" max="604" value="20" />
+              </div>
+              <div class="form-field" style="margin-bottom: 0;">
+                <label for="hatimTargetDateInput">Bitiş Tarihi (Opsiyonel)</label>
+                <input type="date" id="hatimTargetDateInput" />
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="hatimDuaToggleBtn">Hatim Duasını Oku</button>
+              <button type="button" class="btn-primary" id="hatimSaveGoalBtn">Hedefi Kaydet</button>
+            </div>
+            <div class="hatim-dua-box" id="hatimDuaBox" style="display: none;">
+              <div class="hatim-dua-ar" id="hatimDuaAr"></div>
+              <div class="hatim-dua-tr" id="hatimDuaTr"></div>
+              <div class="hatim-dua-meal" id="hatimDuaMeal"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           KAZA NAMAZI & ORUÇ ÇETELESİ OVERLAY
+           ==================================================================== -->
+      <div class="feature-overlay" id="kazaOverlay" aria-hidden="true">
+        <div class="reader-header">
+          <button class="icon-btn" id="kazaBackBtn" aria-label="Geri">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="reader-title-wrap">
+            <h2 class="reader-title">Kaza Çetelesi</h2>
+            <div class="reader-sub">Kaza Namazları & Ramazan Orucu</div>
+          </div>
+          <span class="badge badge-emerald" id="kazaTodayBadge">Bugün: 0 vakit</span>
+        </div>
+
+        <div class="feature-scroll" id="kazaScroll">
+          <!-- Hero Summary Card -->
+          <div class="card kaza-hero-card">
+            <div class="kaza-hero-grid">
+              <div class="kaza-kpi">
+                <div class="kaza-kpi-val" id="kazaRemPrayersVal">0</div>
+                <div class="kaza-kpi-lbl">Kalan Vakit</div>
+              </div>
+              <div class="kaza-kpi emerald">
+                <div class="kaza-kpi-val" id="kazaDonePrayersVal">0</div>
+                <div class="kaza-kpi-lbl">Kılınan Vakit</div>
+              </div>
+              <div class="kaza-kpi">
+                <div class="kaza-kpi-val" id="kazaRemFastVal">0 gün</div>
+                <div class="kaza-kpi-lbl">Kalan Oruç</div>
+              </div>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="kazaProgressBar" style="width: 0%;"></div>
+            </div>
+            <div class="hatim-hero-meta">
+              <span id="kazaEtaText">Günde 5 vakit ile tahmini süre hesaplanıyor</span>
+            </div>
+
+            <div class="kaza-batch-row">
+              <button type="button" class="btn-primary" id="kazaFullDayBtn" style="flex: 2;">1 Günlük Tam Vakit Kıldım (−1 Hepsi)</button>
+              <button type="button" class="btn-secondary" id="kazaUndoBtn" style="flex: 1;" disabled>Geri Al</button>
+            </div>
+          </div>
+
+          <!-- Prayer Debt Rows -->
+          <div class="section-label">Vakit Namazları (Düzenlemek İçin Sayıya Dokun)</div>
+          <div id="kazaPrayersList"></div>
+
+          <!-- Kaza Orucu Row -->
+          <div class="section-label">Kaza Orucu</div>
+          <div id="kazaFastRowWrap"></div>
+
+          <!-- Settings: Vitir Toggle & Daily Goal -->
+          <div class="section-label">Çetele Ayarları</div>
+          <div class="card">
+            <div class="reminder-row" style="margin-bottom: 12px;">
+              <div class="reminder-row-info">
+                <div class="reminder-row-title">Vitir Namazını Dahil Et</div>
+                <div class="reminder-row-sub">Hanefi mezhebine göre Vitir vaciptir ve kaza edilir</div>
+              </div>
+              <button type="button" class="switch-btn on" id="kazaVitirToggle" aria-label="Vitir Namazını Dahil Et"></button>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 10px;">
+              <div class="form-field" style="flex: 1; margin-bottom: 0;">
+                <label for="kazaDailyGoalInput">Günlük Kaza Hedefi (Vakit)</label>
+                <input type="number" id="kazaDailyGoalInput" min="1" max="100" value="5" />
+              </div>
+              <button type="button" class="btn-primary" id="kazaSaveGoalBtn" style="flex: 0 0 auto; padding: 11px 16px;">Kaydet</button>
+            </div>
+          </div>
+
+          <!-- Smart Kaza Debt Calculator -->
+          <div class="section-label">Akıllı Kaza Borcu Hesaplayıcı</div>
+          <div class="card">
+            <p style="font-size: 12.5px; color: var(--text-secondary); margin: 0 0 12px; line-height: 1.45;">
+              Kılınmayan yıl ve ay süresini girerek tahmini borcunu otomatik hesaplayabilirsin. Özel gün düşümü yalnız namaz borcundan düşülür, oruç borcundan düşülmez.
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 9px;">
+              <div class="form-field">
+                <label for="kazaCalcYears">Kılınmayan Yıl</label>
+                <input type="number" id="kazaCalcYears" min="0" max="80" value="1" />
+              </div>
+              <div class="form-field">
+                <label for="kazaCalcMonths">Ek Ay (0–11)</label>
+                <input type="number" id="kazaCalcMonths" min="0" max="11" value="0" />
+              </div>
+              <div class="form-field">
+                <label for="kazaCalcSpecialDays">Aylık Özel Gün (0–15)</label>
+                <input type="number" id="kazaCalcSpecialDays" min="0" max="15" value="0" />
+              </div>
+              <div class="form-field">
+                <label for="kazaCalcRamadans">Tutulmayan Ramazan (Yıl)</label>
+                <input type="number" id="kazaCalcRamadans" min="0" max="80" value="0" />
+              </div>
+            </div>
+            <div class="calc-preview-box" id="kazaCalcPreview"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="kazaCalcAddBtn">Mevcut Borca Ekle</button>
+              <button type="button" class="btn-primary" id="kazaCalcReplaceBtn">Borç Olarak Ayarla</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kaza Single Item Edit Modal -->
+      <div class="modal-backdrop" id="kazaEditModal">
+        <div class="modal-box">
+          <h3 id="kazaEditModalTitle">Kaza Sayısını Düzenle</h3>
+          <p>Bu vakit için kalan toplam kaza sayısını doğrudan girebilirsin.</p>
+          <div class="form-field">
+            <label for="kazaEditInput">Kalan Borç Sayısı</label>
+            <input type="number" id="kazaEditInput" min="0" max="99999" value="0" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" id="cancelKazaEditBtn">Vazgeç</button>
+            <button type="button" class="btn-primary" id="saveKazaEditBtn">Kaydet</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Toast Notification -->
       <div class="toast" id="toast"></div>
 
@@ -708,6 +969,7 @@
   <script defer src="js/app-namespace.js"></script>
   <script defer src="js/data/contents.js"></script>
   <script defer src="js/data/surah-catalog.js"></script>
+  <script defer src="js/data/juz-catalog.js"></script>
   <script defer src="js/data/cities.js"></script>
   <script defer src="js/core/state.js"></script>
   <script defer src="js/core/hybrid-loader.js"></script>
@@ -719,6 +981,8 @@
   <script defer src="js/features/counter.js"></script>
   <script defer src="js/features/prayer-qibla.js"></script>
   <script defer src="js/features/reminders.js"></script>
+  <script defer src="js/features/hatim.js"></script>
+  <script defer src="js/features/kaza.js"></script>
   <script defer src="js/features/stats.js"></script>
   <script defer src="js/main.js"></script>
 </body>

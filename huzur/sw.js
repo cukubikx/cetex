@@ -1,4 +1,4 @@
-const CACHE_NAME = 'huzur-faz4-hybrid-v2';
+const CACHE_NAME = 'huzur-faz5-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,9 +7,11 @@ const CORE_ASSETS = [
   './css/layout.css',
   './css/components.css',
   './css/prayer-qibla.css',
+  './css/hatim-kaza.css',
   './js/app-namespace.js',
   './js/data/contents.js',
   './js/data/surah-catalog.js',
+  './js/data/juz-catalog.js',
   './js/data/cities.js',
   './js/core/state.js',
   './js/core/hybrid-loader.js',
@@ -21,6 +23,8 @@ const CORE_ASSETS = [
   './js/features/counter.js',
   './js/features/prayer-qibla.js',
   './js/features/reminders.js',
+  './js/features/hatim.js',
+  './js/features/kaza.js',
   './js/features/stats.js',
   './js/main.js'
 ];

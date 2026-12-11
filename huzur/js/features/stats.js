@@ -8,7 +8,13 @@
 
   function getDayActivityScore(entry) {
     if (!entry) return 0;
-    return (entry.reads || 0) * 3 + Math.floor((entry.zikir || 0) / 11) + (entry.tasksDone || 0) * 2;
+    return (
+      (entry.reads || 0) * 3 +
+      Math.floor((entry.zikir || 0) / 11) +
+      (entry.tasksDone || 0) * 2 +
+      (entry.hatimPages || 0) +
+      (entry.kazaDone || 0)
+    );
   }
 
   function getHeatLevel(entry) {
@@ -22,7 +28,14 @@
   function isDayActiveForStreak(dateKey) {
     const entry = H.core.state.get().activityLog[dateKey];
     if (!entry) return false;
-    return (entry.reads || 0) > 0 || (entry.zikir || 0) > 0 || (entry.tasksDone || 0) > 0 || (entry.seconds || 0) >= 15;
+    return (
+      (entry.reads || 0) > 0 ||
+      (entry.zikir || 0) > 0 ||
+      (entry.tasksDone || 0) > 0 ||
+      (entry.hatimPages || 0) > 0 ||
+      (entry.kazaDone || 0) > 0 ||
+      (entry.seconds || 0) >= 15
+    );
   }
 
   function computeStreaks() {
@@ -101,7 +114,12 @@
     if (!selEntry || getDayActivityScore(selEntry) === 0) {
       detailEl.textContent = `${label} • Kayıtlı aktivite yok`;
     } else {
-      detailEl.textContent = `${label} • ${selEntry.reads || 0} okuma, ${selEntry.zikir || 0} zikir`;
+      const parts = [];
+      if (selEntry.reads) parts.push(`${selEntry.reads} okuma`);
+      if (selEntry.zikir) parts.push(`${selEntry.zikir} zikir`);
+      if (selEntry.hatimPages) parts.push(`${selEntry.hatimPages} syf hatim`);
+      if (selEntry.kazaDone) parts.push(`${selEntry.kazaDone} kaza`);
+      detailEl.textContent = `${label} • ${parts.length ? parts.join(', ') : 'Aktif gün'}`;
     }
   }
 
@@ -164,6 +182,15 @@
     document.getElementById('statTodayTasks').textContent = `${doneToday} / ${totalTasks}`;
     document.getElementById('statActiveDays').textContent = state.activeDays.length;
     document.getElementById('statTotalReadTime').textContent = H.core.utils.formatDuration(state.totalReadSeconds);
+
+    const hatim = state.hatim || {};
+    document.getElementById('statHatimSummary').textContent = `${hatim.currentPage || 0} / 604`;
+    document.getElementById('statHatimLabel').textContent = `Hatim Sayfası (${hatim.completedHatims || 0} Hatim)`;
+
+    const kazaDone = H.features.kaza ? H.features.kaza.getTotalCompletedPrayers(state.kaza) : 0;
+    const fastDone = state.kaza?.completedTotal?.oruc || 0;
+    document.getElementById('statKazaDone').textContent = kazaDone.toLocaleString('tr-TR');
+    document.getElementById('statKazaLabel').textContent = `Kılınan Kaza (${fastDone} Oruç)`;
 
     renderHeatmap();
     renderStatsNotes();

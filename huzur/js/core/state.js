@@ -1,5 +1,6 @@
 /* ==========================================================================
    STATE MANAGEMENT, BACKWARD-COMPATIBLE MIGRATION & ACTIVITY LOGGING
+   Includes: Hatim & 30-Cüz Tracker + Kaza Namazı & Oruç Çetelesi
    ========================================================================== */
 (function (H) {
   'use strict';
@@ -20,6 +21,44 @@
     return H.data.DEFAULT_CUSTOM_REMINDERS.map((r) => ({ ...r }));
   }
 
+  function createDefaultHatimState() {
+    return {
+      active: true,
+      currentPage: 0,           // 0..604
+      completedJuz: {},         // { "1": true, "2": true, ... }
+      selectedJuz: 1,
+      dailyPageGoal: 20,        // Default 1 Cüz / day
+      targetDate: '',           // Optional YYYY-MM-DD
+      completedHatims: 0,
+      history: []               // [{ completedAt, note }]
+    };
+  }
+
+  function createDefaultKazaState() {
+    return {
+      includeVitir: true,
+      dailyGoal: 5,             // Target kaza prayers per day
+      remaining: {
+        sabah: 0,
+        ogle: 0,
+        ikindi: 0,
+        aksam: 0,
+        yatsi: 0,
+        vitir: 0,
+        oruc: 0
+      },
+      completedTotal: {
+        sabah: 0,
+        ogle: 0,
+        ikindi: 0,
+        aksam: 0,
+        yatsi: 0,
+        vitir: 0,
+        oruc: 0
+      }
+    };
+  }
+
   function createDefaultState() {
     return {
       theme: 'night',
@@ -38,7 +77,7 @@
         lat: 41.0082,
         lng: 28.9784,
         useGps: false,
-        cache: null // { dateKey, cityKey, timings, hijri, source }
+        cache: null
       },
       reminders: {
         prayerEnabled: false,
@@ -51,8 +90,10 @@
           Isha: true
         },
         custom: cloneDefaultReminders(),
-        firedLog: {} // { "YYYY-MM-DD:id": true }
+        firedLog: {}
       },
+      hatim: createDefaultHatimState(),
+      kaza: createDefaultKazaState(),
       bookmark: null,
       readCounts: {},
       notes: {},
@@ -66,7 +107,10 @@
         quickDone: false,
         todayReads: {},
         manualDone: {},
-        todayZikirCount: 0
+        todayZikirCount: 0,
+        todayHatimPages: 0,
+        todayKazaPrayers: 0,
+        todayKazaFasts: 0
       },
       counter: {
         activeId: H.data.TESBIHAT_CHAIN_ID,
@@ -113,6 +157,20 @@
             ? parsed.reminders.firedLog
             : {}
         },
+        hatim: {
+          ...def.hatim,
+          ...(parsed.hatim || {}),
+          completedJuz: parsed.hatim?.completedJuz && typeof parsed.hatim.completedJuz === 'object'
+            ? parsed.hatim.completedJuz
+            : {},
+          history: Array.isArray(parsed.hatim?.history) ? parsed.hatim.history : []
+        },
+        kaza: {
+          ...def.kaza,
+          ...(parsed.kaza || {}),
+          remaining: { ...def.kaza.remaining, ...(parsed.kaza?.remaining || {}) },
+          completedTotal: { ...def.kaza.completedTotal, ...(parsed.kaza?.completedTotal || {}) }
+        },
         counter: {
           ...def.counter,
           ...(parsed.counter || {}),
@@ -131,11 +189,17 @@
           quickDone: false,
           todayReads: {},
           manualDone: {},
-          todayZikirCount: 0
+          todayZikirCount: 0,
+          todayHatimPages: 0,
+          todayKazaPrayers: 0,
+          todayKazaFasts: 0
         };
       } else {
         merged.daily.todayReads = merged.daily.todayReads || {};
         merged.daily.manualDone = merged.daily.manualDone || {};
+        merged.daily.todayHatimPages = Number(merged.daily.todayHatimPages) || 0;
+        merged.daily.todayKazaPrayers = Number(merged.daily.todayKazaPrayers) || 0;
+        merged.daily.todayKazaFasts = Number(merged.daily.todayKazaFasts) || 0;
         if (merged.daily.tasks) {
           if (merged.daily.tasks.fatiha && !merged.daily.todayReads.fatiha) {
             merged.daily.todayReads.fatiha = 1;
@@ -146,7 +210,6 @@
         }
       }
 
-      // Prune stale firedLog keys from previous days
       Object.keys(merged.reminders.firedLog).forEach((k) => {
         if (!k.startsWith(today + ':')) delete merged.reminders.firedLog[k];
       });
@@ -157,7 +220,7 @@
 
       merged.activeDays.forEach((dk) => {
         if (dk !== today && !merged.activityLog[dk]) {
-          merged.activityLog[dk] = { reads: 1, zikir: 0, tasksDone: 1, seconds: 0 };
+          merged.activityLog[dk] = { reads: 1, zikir: 0, tasksDone: 1, seconds: 0, hatimPages: 0, kazaDone: 0 };
         }
       });
 
@@ -204,7 +267,7 @@
   function ensureTodayActivity() {
     const today = getTodayKey();
     if (!state.activityLog[today]) {
-      state.activityLog[today] = { reads: 0, zikir: 0, tasksDone: 0, seconds: 0 };
+      state.activityLog[today] = { reads: 0, zikir: 0, tasksDone: 0, seconds: 0, hatimPages: 0, kazaDone: 0 };
     }
     if (!state.activeDays.includes(today)) {
       state.activeDays.push(today);
@@ -217,11 +280,13 @@
     entry.tasksDone = getCompletedDailyTasksCount();
   }
 
-  function recordActivityDelta({ reads = 0, zikir = 0, seconds = 0 }) {
+  function recordActivityDelta({ reads = 0, zikir = 0, seconds = 0, hatimPages = 0, kazaDone = 0 }) {
     const entry = ensureTodayActivity();
     entry.reads = Math.max(0, (entry.reads || 0) + reads);
     entry.zikir = Math.max(0, (entry.zikir || 0) + zikir);
     entry.seconds = Math.max(0, (entry.seconds || 0) + seconds);
+    entry.hatimPages = Math.max(0, (entry.hatimPages || 0) + hatimPages);
+    entry.kazaDone = Math.max(0, (entry.kazaDone || 0) + kazaDone);
     entry.tasksDone = getCompletedDailyTasksCount();
   }
 
@@ -230,6 +295,8 @@
     getTodayKey,
     cloneDefaultTasks,
     cloneDefaultReminders,
+    createDefaultHatimState,
+    createDefaultKazaState,
     createDefaultState,
     get: getState,
     save: saveState,

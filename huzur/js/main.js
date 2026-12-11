@@ -92,6 +92,8 @@
     H.features.reader.bindEvents();
     H.features.counter.bindEvents();
     H.features.reminders.bindEvents();
+    H.features.hatim.bindEvents();
+    H.features.kaza.bindEvents();
     H.features.stats.bindEvents();
 
     switchTab('home');

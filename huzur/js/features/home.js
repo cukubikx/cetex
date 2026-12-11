@@ -63,6 +63,8 @@
     );
 
     renderHomePrayerWidget();
+    if (H.features.hatim) H.features.hatim.renderHomeCard();
+    if (H.features.kaza) H.features.kaza.renderHomeCard();
 
     // Quick Entry Card
     const qCard = document.getElementById('quickEntryCard');
