@@ -7,11 +7,11 @@
   function getDailyTaskMeta(task) {
     const state = H.core.state.get();
     if (task.type === 'read') {
-      const item = H.data.CONTENTS_DB.find((c) => c.id === task.contentId);
+      const item = H.core.hybrid.getItemMeta(task.contentId);
       const done = state.daily.todayReads?.[task.contentId] || 0;
       const target = task.target || 1;
       if (target > 1) return `${item ? item.title : 'Okuma'} • Bugün ${done} / ${target}`;
-      return item ? `${item.verses.length} Ayet • ${item.category}` : 'Sure / Dua Okuma';
+      return item ? `${item.verseCount} Ayet • ${item.category}` : 'Sure / Dua Okuma';
     }
     if (task.type === 'zikir') {
       return `Bugün: ${state.daily.todayZikirCount || 0} / ${task.target || 33}`;
@@ -86,7 +86,7 @@
     // Resume Bookmark Card
     const resumeSec = document.getElementById('resumeSection');
     if (state.bookmark) {
-      const item = H.data.CONTENTS_DB.find((c) => c.id === state.bookmark.contentId);
+      const item = H.core.hybrid.getItemMeta(state.bookmark.contentId);
       if (item) {
         resumeSec.style.display = 'block';
         document.getElementById('resumeTitle').textContent = item.title;
@@ -168,10 +168,11 @@
   function openTasksManagerModal() {
     const sel = document.getElementById('newTaskContentId');
     sel.innerHTML = '';
-    H.data.CONTENTS_DB.forEach((c) => {
+    const allItems = [...H.core.hybrid.getAllItems()].sort((a, b) => (a.isBuiltIn ? 0 : (a.popular ? 1 : 2)) - (b.isBuiltIn ? 0 : (b.popular ? 1 : 2)) || (a.surahNo || 999) - (b.surahNo || 999));
+    allItems.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = `${c.title} (${c.category})`;
+      opt.textContent = c.surahNo ? `${c.surahNo}. ${c.title} (${c.verseCount} ayet)` : `${c.title} (${c.category})`;
       sel.appendChild(opt);
     });
     document.getElementById('newTaskType').value = 'read';
@@ -261,7 +262,7 @@
       let title = document.getElementById('newTaskTitle').value.trim();
 
       if (type === 'read') {
-        const item = H.data.CONTENTS_DB.find((c) => c.id === contentId);
+        const item = H.core.hybrid.getItemMeta(contentId);
         if (!title) title = target > 1 ? `${target} Kez ${item.title} Oku` : `${item.title} Oku`;
         state.customTasks.push({ id: 'task_' + Date.now(), type: 'read', title, contentId, target });
       } else if (type === 'zikir') {

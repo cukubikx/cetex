@@ -1,4 +1,4 @@
-const CACHE_NAME = 'huzur-faz4-v1';
+const CACHE_NAME = 'huzur-faz4-hybrid-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,10 @@ const CORE_ASSETS = [
   './css/prayer-qibla.css',
   './js/app-namespace.js',
   './js/data/contents.js',
+  './js/data/surah-catalog.js',
   './js/data/cities.js',
   './js/core/state.js',
+  './js/core/hybrid-loader.js',
   './js/core/utils.js',
   './js/core/prayer-engine.js',
   './js/features/home.js',

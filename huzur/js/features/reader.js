@@ -1,10 +1,12 @@
 /* ==========================================================================
-   READING FOCUS MODE, REAL AUDIO SYNC, EZBER, NOTES & SHARE CARD GENERATOR
+   READING FOCUS MODE, HYBRID ASYNC LOADER, VERSE JUMP, AUDIO SYNC, EZBER,
+   PERSONAL NOTES & SHARE CARD GENERATOR
    ========================================================================== */
 (function (H) {
   'use strict';
 
   let activeContent = null;
+  let activeLoadToken = 0;
   let readerStartTime = 0;
 
   // Audio & Follow State
@@ -45,30 +47,122 @@
     return false;
   }
 
-  function openReader(contentId, jumpToVerseNo = null) {
-    const item = H.data.CONTENTS_DB.find((c) => c.id === contentId);
-    if (!item) return;
+  function formatReaderSub(meta) {
+    if (meta.isSurah) {
+      return `${meta.surahNo}. Sure • ${meta.verseCount} Ayet • ${meta.juz}. Cüz • ${meta.revelation}`;
+    }
+    return `${meta.category} • ${meta.verseCount} Bölüm`;
+  }
+
+  function updateContextCacheRow(meta) {
+    const metaEl = document.getElementById('readerCacheMeta');
+    const rmBtn = document.getElementById('readerRemoveCacheBtn');
+    if (!metaEl || !rmBtn) return;
+
+    if (meta.isBuiltIn) {
+      metaEl.textContent = 'Durum: Dahili (Her zaman çevrimdışı)';
+      rmBtn.style.display = 'none';
+    } else if (H.core.hybrid.isDownloaded(meta.id)) {
+      metaEl.textContent = 'Durum: Cihazda kayıtlı (Çevrimdışı hazır)';
+      rmBtn.style.display = 'inline-flex';
+    } else {
+      metaEl.textContent = 'Durum: Çevrimiçi indirilecek';
+      rmBtn.style.display = 'none';
+    }
+  }
+
+  function updateVerseJumpBar() {
+    const bar = document.getElementById('readerJumpBar');
+    const sel = document.getElementById('readerJumpSelect');
+    const bmBtn = document.getElementById('readerJumpBookmarkBtn');
+    if (!bar || !sel || !bmBtn) return;
+
+    if (!activeContent || !Array.isArray(activeContent.verses) || activeContent.verses.length <= 10) {
+      bar.classList.remove('open');
+      return;
+    }
+
+    bar.classList.add('open');
+    sel.innerHTML = '';
+    activeContent.verses.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = String(v.no);
+      opt.textContent = `${v.no}. Ayet`;
+      sel.appendChild(opt);
+    });
 
     const state = H.core.state.get();
-    activeContent = item;
+    if (state.bookmark && state.bookmark.contentId === activeContent.id) {
+      bmBtn.style.display = 'inline-flex';
+      bmBtn.textContent = `Kayıtlı (${state.bookmark.verseNo}. Ayet)`;
+    } else {
+      bmBtn.style.display = 'none';
+    }
+  }
+
+  function scrollToVerseNo(verseNo) {
+    const scrollEl = document.getElementById('readerScroll');
+    const target = scrollEl.querySelector(`[data-verse="${verseNo}"]`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.add('highlighted');
+      setTimeout(() => target.classList.remove('highlighted'), 2000);
+    }
+  }
+
+  function renderLoadingState(meta) {
+    const scrollEl = document.getElementById('readerScroll');
+    scrollEl.innerHTML = `
+      <div class="reader-state-box">
+        <div class="spinner-ring"></div>
+        <h3>${H.core.utils.escapeHtml(meta.title)} İndiriliyor...</h3>
+        <p>Diyanet meali, Arapça metin ve Türkçe okunuş tek seferlik indiriliyor. Sonrasında internet olmadan açılacak.</p>
+      </div>
+    `;
+  }
+
+  function renderOfflineErrorState(meta, jumpToVerseNo) {
+    const scrollEl = document.getElementById('readerScroll');
+    scrollEl.innerHTML = `
+      <div class="reader-state-box">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+        <h3>İnternet Bağlantısı Gerekli</h3>
+        <p>${H.core.utils.escapeHtml(meta.title)} henüz cihazına indirilmedi. İlk açılış için kısa bir internet bağlantısı gerekir.</p>
+        <button type="button" class="btn-primary" id="retrySurahLoadBtn" style="max-width: 190px; width: 100%;">Tekrar Dene</button>
+      </div>
+    `;
+    const btn = document.getElementById('retrySurahLoadBtn');
+    if (btn) {
+      btn.addEventListener('click', () => openReader(meta.id, jumpToVerseNo));
+    }
+  }
+
+  async function openReader(contentId, jumpToVerseNo = null) {
+    const meta = H.core.hybrid.getItemMeta(contentId);
+    if (!meta) return;
+
+    const state = H.core.state.get();
+    const myToken = ++activeLoadToken;
+
+    activeContent = meta;
     readerStartTime = Date.now();
     ezberMode = false;
     ezberRevealedSet.clear();
     stopAudioPlayback();
 
-    document.getElementById('readerTitle').textContent = item.title;
-    document.getElementById('readerSub').textContent = `${item.category} • ${item.verses.length} Ayet`;
-    document.getElementById('contextPanelText').textContent = item.context;
+    document.getElementById('readerTitle').textContent = meta.title;
+    document.getElementById('readerSub').textContent = formatReaderSub(meta);
+    document.getElementById('contextPanelText').textContent = meta.context;
     document.getElementById('contextPanel').classList.remove('open');
     document.getElementById('typoPanel').classList.remove('open');
     document.getElementById('contextToggleBtn').classList.remove('active');
     document.getElementById('typoToggleBtn').classList.remove('active');
+    document.getElementById('readerJumpBar').classList.remove('open');
 
     syncReaderPrefsUI();
     syncEzberUI();
-    updatePlayerUI();
+    updateContextCacheRow(meta);
     H.core.utils.updateWakeLockUI();
-    renderReaderVerses();
 
     if (state.prefs.keepScreenAwake) {
       H.core.utils.acquireWakeLock(true);
@@ -79,21 +173,43 @@
     overlay.setAttribute('aria-hidden', 'false');
 
     const scrollEl = document.getElementById('readerScroll');
-    if (jumpToVerseNo) {
-      setTimeout(() => {
-        const target = scrollEl.querySelector(`[data-verse="${jumpToVerseNo}"]`);
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          target.classList.add('highlighted');
-          setTimeout(() => target.classList.remove('highlighted'), 2200);
+    scrollEl.scrollTop = 0;
+
+    // Hybrid check: if not built-in and verses not in memory yet, load from IndexedDB or API
+    if (!Array.isArray(meta.verses)) {
+      if (!H.core.hybrid.isDownloaded(meta.id)) {
+        renderLoadingState(meta);
+      }
+      try {
+        const res = await H.core.hybrid.ensureLoaded(meta.id);
+        if (myToken !== activeLoadToken) return;
+        activeContent = res.item;
+        if (!res.fromCache) {
+          H.core.utils.showToast(`${activeContent.title} çevrimdışı kaydedildi`);
+          if (H.ui.updateHeader) H.ui.updateHeader();
         }
-      }, 280);
+      } catch (err) {
+        if (myToken !== activeLoadToken) return;
+        renderOfflineErrorState(meta, jumpToVerseNo);
+        updatePlayerUI();
+        return;
+      }
+    }
+
+    updateContextCacheRow(activeContent);
+    updateVerseJumpBar();
+    updatePlayerUI();
+    renderReaderVerses();
+
+    if (jumpToVerseNo) {
+      setTimeout(() => scrollToVerseNo(jumpToVerseNo), 220);
     } else {
       scrollEl.scrollTop = 0;
     }
   }
 
   function closeReader() {
+    activeLoadToken += 1;
     if (recordReadingSessionTime()) {
       H.core.state.save();
     }
@@ -135,7 +251,7 @@
     banner.classList.toggle('open', ezberMode);
     scrollEl.classList.toggle('ezber-active', ezberMode);
 
-    if (activeContent && ezberMode) {
+    if (activeContent && Array.isArray(activeContent.verses) && ezberMode) {
       const allOpen = ezberRevealedSet.size >= activeContent.verses.length;
       revealAllBtn.textContent = allOpen ? 'Tümünü Gizle' : 'Tümünü Aç';
     }
@@ -146,7 +262,7 @@
     editingNoteKey = `${content.id}:${verse.no}`;
     const existing = state.notes[editingNoteKey];
     document.getElementById('noteModalTitle').textContent = `${content.title} • ${verse.no}. Ayet Notu`;
-    document.getElementById('noteQuotePreview').textContent = verse.meal;
+    document.getElementById('noteQuotePreview').textContent = verse.meal || verse.ar;
     document.getElementById('noteTextarea').value = existing ? existing.text : '';
     document.getElementById('deleteNoteModal').style.display = existing ? 'block' : 'none';
     document.getElementById('noteModal').classList.add('open');
@@ -154,13 +270,14 @@
   }
 
   function renderReaderVerses() {
-    if (!activeContent) return;
+    if (!activeContent || !Array.isArray(activeContent.verses)) return;
     const state = H.core.state.get();
     const scrollEl = document.getElementById('readerScroll');
     const p = state.prefs;
     const savedBm = state.bookmark && state.bookmark.contentId === activeContent.id ? state.bookmark.verseNo : null;
 
     scrollEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
 
     activeContent.verses.forEach((v, idx) => {
       const card = document.createElement('div');
@@ -197,8 +314,8 @@
         </div>
         <div class="verse-body">
           ${p.layers.ar ? `<div class="verse-arabic" style="font-size:${p.arSize}px; line-height:${p.lineHeight};">${v.ar}</div>` : ''}
-          ${p.layers.tr ? `<div class="verse-tr" style="font-size:${p.trSize}px; line-height:1.55;">${v.tr}</div>` : ''}
-          ${p.layers.meal ? `<div class="verse-meal" style="font-size:${p.trSize}px; line-height:1.6;">${v.meal}</div>` : ''}
+          ${p.layers.tr && v.tr ? `<div class="verse-tr" style="font-size:${p.trSize}px; line-height:1.55;">${v.tr}</div>` : ''}
+          ${p.layers.meal && v.meal ? `<div class="verse-meal" style="font-size:${p.trSize}px; line-height:1.6;">${v.meal}</div>` : ''}
           <span class="ezber-hint-chip">Görmek için dokun</span>
         </div>
         ${noteObj ? `
@@ -238,11 +355,13 @@
         if (isBookmarked) {
           state.bookmark = null;
           H.core.state.save();
+          updateVerseJumpBar();
           renderReaderVerses();
           H.core.utils.showToast('Kaldığın yer işareti kaldırıldı');
         } else {
           state.bookmark = { contentId: activeContent.id, verseNo: v.no };
           H.core.state.save();
+          updateVerseJumpBar();
           renderReaderVerses();
           H.core.utils.showToast(`${activeContent.title} • ${v.no}. ayet işaretlendi`);
         }
@@ -260,7 +379,7 @@
         syncEzberUI();
       });
 
-      scrollEl.appendChild(card);
+      frag.appendChild(card);
     });
 
     const completeBtn = document.createElement('button');
@@ -270,7 +389,9 @@
       <span>Okumayı Tamamla ve Sayaca Ekle</span>
     `;
     completeBtn.addEventListener('click', completeCurrentReading);
-    scrollEl.appendChild(completeBtn);
+    frag.appendChild(completeBtn);
+
+    scrollEl.appendChild(frag);
   }
 
   function completeCurrentReading() {
@@ -308,7 +429,7 @@
   }
 
   function startPlaybackAt(idx) {
-    if (!activeContent) return;
+    if (!activeContent || !Array.isArray(activeContent.verses)) return;
     clearTimeout(fallbackTimer);
     isPlaying = true;
     playIndex = idx;
@@ -318,13 +439,13 @@
   }
 
   function toggleAudioPlayback() {
-    if (!activeContent) return;
+    if (!activeContent || !Array.isArray(activeContent.verses)) return;
     if (isPlaying) stopAudioPlayback();
     else startPlaybackAt(0);
   }
 
   function playCurrentVerse() {
-    if (!isPlaying || !activeContent) return;
+    if (!isPlaying || !activeContent || !Array.isArray(activeContent.verses)) return;
     const verse = activeContent.verses[playIndex];
     if (!verse) {
       stopAudioPlayback();
@@ -368,7 +489,7 @@
   function scheduleFallbackAdvance(verse) {
     clearTimeout(fallbackTimer);
     if (!isPlaying) return;
-    const baseMs = Math.max(3200, Math.min(9000, verse.ar.length * 65));
+    const baseMs = Math.max(3200, Math.min(9000, (verse.ar || '').length * 65));
     const delay = Math.round(baseMs / SPEEDS[speedIdx]);
     fallbackTimer = setTimeout(() => {
       if (isPlaying) handleVerseFinished();
@@ -376,7 +497,7 @@
   }
 
   function handleVerseFinished() {
-    if (!isPlaying || !activeContent) return;
+    if (!isPlaying || !activeContent || !Array.isArray(activeContent.verses)) return;
     const targetRepeat = REPEATS[repeatIdx];
     currentRepeatDone += 1;
 
@@ -400,7 +521,7 @@
   });
 
   verseAudio.addEventListener('error', () => {
-    if (isPlaying && !usingFallbackTimer && activeContent) {
+    if (isPlaying && !usingFallbackTimer && activeContent && Array.isArray(activeContent.verses)) {
       usingFallbackTimer = true;
       updatePlayerUI('Çevrimdışı Takip');
       const verse = activeContent.verses[playIndex];
@@ -451,9 +572,9 @@
     repeatBtn.classList.toggle('active', targetRepeat !== 1);
     speedBtn.textContent = `${SPEEDS[speedIdx]}x`;
 
-    const hasAudio = activeContent && activeContent.verses.some((v) => !!v.audio);
+    const hasAudio = activeContent && Array.isArray(activeContent.verses) && activeContent.verses.some((v) => !!v.audio);
 
-    if (isPlaying && activeContent) {
+    if (isPlaying && activeContent && Array.isArray(activeContent.verses)) {
       icon.innerHTML = `<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>`;
       const repInfo = targetRepeat === 0
         ? ' • Döngü'
@@ -474,7 +595,7 @@
       content,
       verse,
       theme: state.theme === 'sepia' ? 'sepia' : 'night',
-      showTr: true
+      showTr: !!verse.tr
     };
     syncShareModalBtns();
     document.getElementById('shareCardModal').classList.add('open');
@@ -494,7 +615,7 @@
   }
 
   function wrapCanvasText(ctx, text, maxWidth) {
-    const words = text.split(/\s+/);
+    const words = String(text || '').split(/\s+/);
     const lines = [];
     let current = '';
     for (const word of words) {
@@ -575,7 +696,8 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = palette.accent;
     ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
-    const titleLabel = content.verses.length > 1 ? `${content.title}  •  ${verse.no}. Ayet` : content.title;
+    const vCount = content.verses ? content.verses.length : content.verseCount || 1;
+    const titleLabel = vCount > 1 ? `${content.title}  •  ${verse.no}. Ayet` : content.title;
     ctx.fillText(titleLabel, W / 2, 138);
 
     ctx.strokeStyle = palette.accentSoft;
@@ -585,7 +707,8 @@
     ctx.lineTo(W / 2 + 120, 182);
     ctx.stroke();
 
-    const totalChars = verse.ar.length + verse.meal.length + (showTr ? verse.tr.length : 0);
+    const effectiveTr = showTr && !!verse.tr;
+    const totalChars = (verse.ar || '').length + (verse.meal || '').length + (effectiveTr ? verse.tr.length : 0);
     let arFont = 64, trFont = 30, mealFont = 34;
     if (totalChars > 240) { arFont = 52; trFont = 26; mealFont = 29; }
     if (totalChars > 480) { arFont = 42; trFont = 22; mealFont = 25; }
@@ -601,7 +724,7 @@
     ctx.direction = 'ltr';
     let trLines = [];
     const trLineH = Math.round(trFont * 1.48);
-    if (showTr) {
+    if (effectiveTr) {
       ctx.font = `500 ${trFont}px "Plus Jakarta Sans", sans-serif`;
       trLines = wrapCanvasText(ctx, verse.tr, maxTextW);
     }
@@ -610,8 +733,8 @@
     const mealLines = wrapCanvasText(ctx, `“${verse.meal}”`, maxTextW);
     const mealLineH = Math.round(mealFont * 1.52);
 
-    const gap1 = showTr ? 36 : 44;
-    const gap2 = showTr ? 30 : 0;
+    const gap1 = effectiveTr ? 36 : 44;
+    const gap2 = effectiveTr ? 30 : 0;
     const blockH = (arLines.length * arLineH) + gap1 + (trLines.length * trLineH) + gap2 + (mealLines.length * mealLineH);
 
     const contentTop = 220;
@@ -629,7 +752,7 @@
     ctx.direction = 'ltr';
     y += gap1;
 
-    if (showTr && trLines.length) {
+    if (effectiveTr && trLines.length) {
       ctx.fillStyle = palette.tr;
       ctx.font = `500 ${trFont}px "Plus Jakarta Sans", sans-serif`;
       trLines.forEach((line) => {
@@ -704,6 +827,26 @@ ${verse.meal}
   function bindEvents() {
     document.getElementById('readerBackBtn').addEventListener('click', closeReader);
 
+    document.getElementById('readerJumpSelect').addEventListener('change', (e) => {
+      const vNo = parseInt(e.target.value, 10);
+      if (vNo) scrollToVerseNo(vNo);
+    });
+
+    document.getElementById('readerJumpBookmarkBtn').addEventListener('click', () => {
+      const state = H.core.state.get();
+      if (state.bookmark && activeContent && state.bookmark.contentId === activeContent.id) {
+        scrollToVerseNo(state.bookmark.verseNo);
+      }
+    });
+
+    document.getElementById('readerRemoveCacheBtn').addEventListener('click', async () => {
+      if (!activeContent || activeContent.isBuiltIn) return;
+      const title = activeContent.title;
+      await H.core.hybrid.removeCachedSurah(activeContent.id);
+      H.core.utils.showToast(`${title} çevrimdışı önbellekten kaldırıldı`);
+      closeReader();
+    });
+
     document.getElementById('contextToggleBtn').addEventListener('click', () => {
       const panel = document.getElementById('contextPanel');
       const typo = document.getElementById('typoPanel');
@@ -748,7 +891,7 @@ ${verse.meal}
     });
 
     document.getElementById('ezberRevealAllBtn').addEventListener('click', () => {
-      if (!activeContent) return;
+      if (!activeContent || !Array.isArray(activeContent.verses)) return;
       const allOpen = ezberRevealedSet.size >= activeContent.verses.length;
       if (allOpen) ezberRevealedSet.clear();
       else activeContent.verses.forEach((v) => ezberRevealedSet.add(v.no));

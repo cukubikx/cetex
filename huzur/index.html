@@ -238,11 +238,21 @@
         <section class="tab-view" id="view-library">
           <div class="search-box">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" class="search-input" id="librarySearch" placeholder="Sure, dua, durum veya meal ara..." />
+            <input type="text" class="search-input" id="librarySearch" placeholder="Sure adı, no (ör. 36), dua veya meal ara..." />
           </div>
 
           <div class="pill-row" id="categoryPills"></div>
-          <div class="pill-row" id="moodPills" style="margin-bottom: 14px;"></div>
+          <div class="pill-row" id="moodPills" style="margin-bottom: 10px;"></div>
+          <div class="library-meta-bar">
+            <span class="library-count-text" id="libraryMetaCount">126 içerik</span>
+            <select class="sort-select" id="librarySortSelect" aria-label="Sıralama">
+              <option value="recommended">Sırala: Önerilen</option>
+              <option value="mushaf">Sure Sırası (1–114)</option>
+              <option value="most_read">En Çok Okunan</option>
+              <option value="shortest">Kısadan Uzuna</option>
+            </select>
+          </div>
+          <div id="popularPackBanner"></div>
           <div id="libraryList"></div>
         </section>
 
@@ -350,6 +360,16 @@
           <div class="section-label">Okuma Geçmişi</div>
           <div id="statsLogList"></div>
 
+          <!-- Hybrid Offline Cache Info -->
+          <div class="section-label">Çevrimdışı Sure Önbelleği</div>
+          <div class="card cache-manage-card">
+            <div>
+              <div class="log-title" id="statsCacheTitle">25 Dahili + 0 İndirilen</div>
+              <div class="log-sub" id="statsCacheSub">İndirdiğin sureler internetsiz açılır.</div>
+            </div>
+            <button class="mini-btn" id="clearSurahCacheBtn">Önbelleği Temizle</button>
+          </div>
+
           <button class="danger-btn" id="resetAllBtn">Tüm Verileri Sıfırla</button>
         </section>
 
@@ -415,9 +435,21 @@
           <button class="mini-btn" id="ezberRevealAllBtn">Tümünü Aç</button>
         </div>
 
+        <div class="reader-jump-bar" id="readerJumpBar">
+          <div class="reader-jump-left">
+            <span>Ayete Git:</span>
+            <select class="jump-select" id="readerJumpSelect" aria-label="Ayete Atla"></select>
+          </div>
+          <button class="mini-btn" id="readerJumpBookmarkBtn" style="display: none;">Kayıtlı Ayet</button>
+        </div>
+
         <div class="reader-panel" id="contextPanel">
           <h4>Ne Zaman Okunur & Kısa Anlamı</h4>
           <div id="contextPanelText"></div>
+          <div class="reader-cache-row" id="readerCacheRow">
+            <span id="readerCacheMeta">Çevrimdışı hazır</span>
+            <button class="mini-btn" id="readerRemoveCacheBtn" style="display: none;">Önbellekten Sil</button>
+          </div>
         </div>
 
         <div class="reader-panel" id="typoPanel">
@@ -675,8 +707,10 @@
   <!-- Modular JavaScript Files (Ordered, Zero-Bundler, Works on file:// & HTTPS) -->
   <script defer src="js/app-namespace.js"></script>
   <script defer src="js/data/contents.js"></script>
+  <script defer src="js/data/surah-catalog.js"></script>
   <script defer src="js/data/cities.js"></script>
   <script defer src="js/core/state.js"></script>
+  <script defer src="js/core/hybrid-loader.js"></script>
   <script defer src="js/core/utils.js"></script>
   <script defer src="js/core/prayer-engine.js"></script>
   <script defer src="js/features/home.js"></script>

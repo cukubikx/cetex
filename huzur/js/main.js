@@ -17,7 +17,7 @@
       sub.textContent = `${state.prayer.cityName} • Diyanet Uyumlu Vakitler & Kıble`;
       title.textContent = 'Vakitler & Kıble';
     } else if (tab === 'library') {
-      sub.textContent = `${H.data.CONTENTS_DB.length} Sure & Dua • Çevrimdışı Metin`;
+      sub.textContent = `114 Sure & 12 Dua • ${H.core.hybrid.getBuiltInCount() + H.core.hybrid.getCachedCount()} Çevrimdışı Hazır`;
       title.textContent = 'Kütüphane';
     } else if (tab === 'counter') {
       sub.textContent = 'Dokunsal Zikir & Tesbihat Zinciri';
@@ -77,7 +77,8 @@
     });
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
+    await H.core.hybrid.init();
     H.core.utils.applyTheme();
     H.core.utils.updateWakeLockUI();
     if (H.core.state.get().prefs.keepScreenAwake) {

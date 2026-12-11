@@ -121,7 +121,7 @@
     entries.forEach(([key, noteObj]) => {
       const [contentId, verseNoStr] = key.split(':');
       const verseNo = parseInt(verseNoStr, 10) || 1;
-      const item = H.data.CONTENTS_DB.find((c) => c.id === contentId);
+      const item = H.core.hybrid.getItemMeta(contentId);
       if (!item) return;
 
       const card = document.createElement('div');
@@ -138,6 +138,21 @@
     });
   }
 
+
+  function renderCacheCard() {
+    const titleEl = document.getElementById('statsCacheTitle');
+    const subEl = document.getElementById('statsCacheSub');
+    const btn = document.getElementById('clearSurahCacheBtn');
+    if (!titleEl || !subEl || !btn) return;
+    const builtIn = H.core.hybrid.getBuiltInCount();
+    const cached = H.core.hybrid.getCachedCount();
+    titleEl.textContent = `${builtIn} Dahili + ${cached} İndirilen Sure`;
+    subEl.textContent = cached > 0
+      ? 'İndirilen sureler internet olmadan açılır. Temizlemek notlarını silmez.'
+      : 'Henüz ek sure indirilmedi. Kütüphaneden dilediğini indirebilirsin.';
+    btn.style.display = cached > 0 ? 'inline-flex' : 'none';
+  }
+
   function renderStats() {
     const state = H.core.state.get();
     const totalReads = Object.values(state.readCounts).reduce((sum, r) => sum + (r.count || 0), 0);
@@ -152,6 +167,7 @@
 
     renderHeatmap();
     renderStatsNotes();
+    renderCacheCard();
 
     const listEl = document.getElementById('statsLogList');
     listEl.innerHTML = '';
@@ -166,7 +182,7 @@
     }
 
     entries.forEach(([id, info]) => {
-      const item = H.data.CONTENTS_DB.find((c) => c.id === id);
+      const item = H.core.hybrid.getItemMeta(id);
       if (!item) return;
       const row = document.createElement('div');
       row.className = 'log-item';
@@ -182,6 +198,17 @@
   }
 
   function bindEvents() {
+    const clearCacheBtn = document.getElementById('clearSurahCacheBtn');
+    if (clearCacheBtn) {
+      clearCacheBtn.addEventListener('click', async () => {
+        await H.core.hybrid.clearAllCache();
+        renderCacheCard();
+        H.features.library.render();
+        if (H.ui.updateHeader) H.ui.updateHeader();
+        H.core.utils.showToast('İndirilen sure önbelleği temizlendi');
+      });
+    }
+
     const resetModal = document.getElementById('resetConfirmModal');
     document.getElementById('resetAllBtn').addEventListener('click', () => resetModal.classList.add('open'));
     document.getElementById('cancelResetModal').addEventListener('click', () => resetModal.classList.remove('open'));

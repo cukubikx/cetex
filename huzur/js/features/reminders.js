@@ -172,7 +172,8 @@
         opt.textContent = o.label;
         targetSel.appendChild(opt);
       });
-      H.data.CONTENTS_DB.forEach((c) => {
+      const remChoices = H.core.hybrid.getAllItems().filter((c) => c.isBuiltIn || c.popular);
+      remChoices.forEach((c) => {
         const opt = document.createElement('option');
         opt.value = `read:${c.id}`;
         opt.textContent = `Oku: ${c.title}`;
@@ -187,7 +188,7 @@
     if (target === 'tab:prayer') return 'Dokununca: Namaz Vakitleri açılır';
     if (target.startsWith('read:')) {
       const id = target.slice(5);
-      const item = H.data.CONTENTS_DB.find((c) => c.id === id);
+      const item = H.core.hybrid.getItemMeta(id);
       return item ? `Dokununca: ${item.title}` : 'Günlük okuma';
     }
     return 'Günlük hatırlatma';

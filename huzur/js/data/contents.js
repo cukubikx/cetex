@@ -272,7 +272,7 @@ const CONTENTS_DB = [
   {
     id: 'rabbena',
     title: 'Rabbena Duaları',
-    category: 'Dualar',
+    category: 'Namaz Duaları',
     tags: ['Bağışlanma', 'Şükür'],
     context: "Namazların son oturuşunda ve günlük dualarda okunan; dünya-ahiret iyiliği ve bağışlanma dileyen kapsamlı Kur'an dualarıdır.",
     verses: [
@@ -322,6 +322,101 @@ const CONTENTS_DB = [
     verses: [
       { no: 1, audio: null, ar: "اللَّهُمَّ صَلِّ عَلَىٰ سَيِّدِنَا مُحَمَّدٍ وَعَلَىٰ آلِ سَيِّدِنَا مُحَمَّدٍ", tr: "Allâhümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed", meal: "Allah'ım! Efendimiz Muhammed'e ve O'nun ailesine salat ve selam eyle." },
       { no: 2, audio: null, ar: "صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ", tr: "Sallallâhü aleyhi ve sellem", meal: "Allah'ın salat ve selamı O'nun üzerine olsun." }
+    ]
+  }
+,
+  {
+    id: 'subhaneke',
+    title: 'Sübhaneke Duası',
+    category: 'Namaz Duaları',
+    tags: ['Şükür', 'Sabah & Akşam'],
+    context: "Her namazın ilk rekatında iftitah tekbirinden sonra ve ikindi/yatsının sünnetinin 3. rekatında okunan övgü ve tesbih duasıdır. ('Ve celle senâük' kısmı yalnız cenaze namazında okunur.)",
+    verses: [
+      {
+        no: 1,
+        audio: null,
+        ar: "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ (وَجَلَّ ثَنَاؤُكَ) وَلَا إِلَٰهَ غَيْرُكَ",
+        tr: "Sübhânekellâhümme ve bi-hamdik, ve tebârakesmük, ve teâlâ ceddük, (ve celle senâük) ve lâ ilâhe ğayruk.",
+        meal: "Allah'ım! Seni eksik sıfatlardan tenzih eder ve sana hamd ederim. Senin adın mübarektir, şanın yücedir. Senden başka hiçbir ilâh yoktur."
+      }
+    ]
+  },
+  {
+    id: 'ettehiyyatu',
+    title: 'Ettehiyyatü (Tahiyyat)',
+    category: 'Namaz Duaları',
+    tags: ['Şükür', 'Sabah & Akşam'],
+    context: "Namazların ilk ve son oturuşlarında (ka'de) okunan; hamd, selam ve şehadet içeren temel namaz duasıdır.",
+    verses: [
+      {
+        no: 1,
+        audio: null,
+        ar: "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+        tr: "Ettehiyyâtü lillâhi ves-salavâtü vet-tayyibât. Es-selâmü aleyke eyyühen-nebiyyü ve rahmetullâhi ve berekâtüh. Es-selâmü aleynâ ve alâ ibâdillâhis-sâlihîn. Eşhedü en lâ ilâhe illallâh ve eşhedü enne Muhammeden abdühû ve rasûlüh.",
+        meal: "Her türlü dil, beden ve mal ile yapılan ibadetler Allah'a mahsustur. Ey Peygamber! Allah'ın selamı, rahmeti ve bereketi senin üzerine olsun. Selam bize ve Allah'ın salih kullarının üzerine olsun. Şahitlik ederim ki Allah'tan başka ilâh yoktur ve yine şahitlik ederim ki Muhammed O'nun kulu ve elçisidir."
+      }
+    ]
+  },
+  {
+    id: 'salli-barik',
+    title: 'Allahümme Salli & Barik',
+    category: 'Namaz Duaları',
+    tags: ['Şükür', 'Sabah & Akşam'],
+    context: "Namazların son oturuşunda Ettehiyyatü'den sonra okunan salavat ve bereket dualarıdır.",
+    verses: [
+      {
+        no: 1,
+        audio: null,
+        ar: "اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+        tr: "Allâhümme salli alâ Muhammedin ve alâ âli Muhammed, kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.",
+        meal: "Allah'ım! İbrahim'e ve İbrahim'in ailesine rahmet ettiğin gibi Muhammed'e ve Muhammed'in ailesine de rahmet eyle. Şüphesiz sen övülmeye layık ve şanı yüce olansın."
+      },
+      {
+        no: 2,
+        audio: null,
+        ar: "اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+        tr: "Allâhümme bârik alâ Muhammedin ve alâ âli Muhammed, kemâ bârekte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.",
+        meal: "Allah'ım! İbrahim'e ve İbrahim'in ailesine bereket verdiğin gibi Muhammed'e ve Muhammed'in ailesine de bereket ver. Şüphesiz sen övülmeye layık ve şanı yüce olansın."
+      }
+    ]
+  },
+  {
+    id: 'kunut',
+    title: 'Kunut Duaları (1 & 2)',
+    category: 'Namaz Duaları',
+    tags: ['Bağışlanma', 'Korunma', 'Uyku Öncesi'],
+    context: "Vitir namazının 3. rekatında tekbir aldıktan sonra okunan yardım, bağışlanma ve teslimiyet dualarıdır.",
+    verses: [
+      {
+        no: 1,
+        audio: null,
+        ar: "اللَّهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنَسْتَهْدِيكَ وَنُؤْمِنُ بِكَ وَنَتُوبُ إِلَيْكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِي عَلَيْكَ الْخَيْرَ كُلَّهُ نَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ",
+        tr: "Allâhümme innâ nesteînüke ve nestağfirüke ve nestehdîk. Ve nü'minü bike ve netûbü ileyk. Ve netevekkelü aleyke ve nüsnî aleykel-hayra küllehû neşkürüke ve lâ nekfürük. Ve nahleu ve netrükü men yefcürük.",
+        meal: "Allah'ım! Senden yardım isteriz, günahlarımızı bağışlamanı ve bizi doğru yola iletmeni dileriz. Sana inanır, sana tövbe eder ve sana güveniriz. Bütün hayırlarla seni över, sana şükreder ve nimetlerini inkâr etmeyiz. Sana karşı gelenleri terk ederiz."
+      },
+      {
+        no: 2,
+        audio: null,
+        ar: "اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَىٰ وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشَىٰ عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ",
+        tr: "Allâhümme iyyâke na'büdü ve leke nüsallî ve nescüdü ve ileyke nes'â ve nahfid. Nercû rahmeteke ve nahşâ azâbeke inne azâbeke bil-küffâri mülhik.",
+        meal: "Allah'ım! Yalnız sana kulluk eder, yalnız senin için namaz kılar ve secde ederiz. Yalnız sana koşar ve sana yaklaşmaya çalışırız. Rahmetini umar, azabından korkarız. Şüphesiz senin azabın inkârcılara ulaşacaktır."
+      }
+    ]
+  },
+  {
+    id: 'ezan-duasi',
+    title: 'Ezan Duası',
+    category: 'Namaz Duaları',
+    tags: ['Şükür', 'Sabah & Akşam'],
+    context: "Ezan okunup bittikten sonra Peygamber Efendimiz'in (s.a.v.) şefaatine nail olmak niyetiyle okunan sünnet duadır.",
+    verses: [
+      {
+        no: 1,
+        audio: null,
+        ar: "اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ",
+        tr: "Allâhümme rabbe hâzihid-da'vetit-tâmmeti ves-salâtil-kâimeh, âti Muhammedenil-vesîlete vel-fadîleh, veb'ashü makâmen mahmûdenillezî va'adteh.",
+        meal: "Ey bu eksiksiz davetin ve kılınacak namazın Rabbi olan Allah'ım! Muhammed'e vesileyi ve fazileti ver; O'nu kendisine vaat ettiğin Makam-ı Mahmud'a ulaştır."
+      }
     ]
   }
 ];
