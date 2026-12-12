@@ -3094,6 +3094,15 @@ ${nodesHtml}
 // ==========================================
 // GÖREVLER & BÖLGE HAKİMİYETİ RENDER
 // ==========================================
+function toggleCityMap() {
+const wrap = document.getElementById("city-svg-map-wrap");
+const label = document.getElementById("toggle-city-map-label");
+if (!wrap) return;
+const isNowHidden = wrap.classList.toggle("hidden");
+if (label) label.textContent = isNowHidden ? "Haritayı Göster" : "Haritayı Gizle";
+if (!isNowHidden) renderCitySvgMap();
+try { SoundFX.playClick(); } catch (e) {}
+}
 function selectJobTier(tierId) {
 const tier = JOB_TIERS.find(t => t.id === tierId);
 if (!tier || gameState.level < tier.reqLvl) return;
@@ -3108,7 +3117,10 @@ const headerPowerEl = document.getElementById("jobs-header-power");
 if (headerPowerEl) headerPowerEl.textContent = opPower.toLocaleString();
 const conqBadgeEl = document.getElementById("jobs-conquered-badge");
 if (conqBadgeEl) conqBadgeEl.textContent = `${conqueredCount}/6 Bölge`;
+const mapWrap = document.getElementById("city-svg-map-wrap");
+if (mapWrap && !mapWrap.classList.contains("hidden")) {
 renderCitySvgMap();
+}
 const tierBtns = document.getElementById("job-tier-buttons");
 tierBtns.innerHTML = JOB_TIERS.map(t => {
 const locked = gameState.level < t.reqLvl;
@@ -3116,88 +3128,65 @@ const isActive = activeJobTier === t.id;
 const prog = getRegionProgress(t.id);
 let btnStyle = "";
 if (locked) {
-btnStyle = "bg-noir-950/60 text-zinc-600 border-noir-800 cursor-not-allowed";
+btnStyle = "bg-noir-950/60 text-zinc-600 border-white/[0.05] cursor-not-allowed";
 } else if (isActive) {
 btnStyle = prog.isConquered
-? "bg-gradient-to-r from-amber-600 to-gold-500 text-noir-950 border-gold-300 shadow-lg"
-: "bg-crimson-700 text-white border-crimson-500 shadow-lg";
+? "bg-amber-500/20 text-gold-400 border-gold-400/50"
+: "bg-crimson-700/25 text-white border-crimson-500/60";
 } else if (prog.isConquered) {
-btnStyle = "bg-amber-950/35 text-gold-400 border-gold-500/50 hover:bg-amber-950/60";
+btnStyle = "bg-noir-950/80 text-gold-400/90 border-gold-500/25 hover:bg-noir-800";
 } else {
-btnStyle = "bg-noir-950 text-zinc-300 border-noir-700 hover:bg-noir-800";
+btnStyle = "bg-noir-950/80 text-zinc-300 border-white/[0.08] hover:bg-noir-800 hover:text-white";
 }
 return `
-<button onclick="selectJobTier(${t.id})" ${locked ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl text-left border transition-all flex flex-col justify-between gap-1 ${btnStyle}">
-<div class="flex items-center justify-between gap-1 w-full">
-<span class="text-[11px] font-extrabold truncate">${locked ? `<i class="fa-solid fa-lock mr-1"></i>` : prog.isConquered ? `<i class="fa-solid fa-crown mr-1"></i>` : ""}${t.name}</span>
-${locked ? `<span class="text-[9px] font-bold">Sv.${t.reqLvl}</span>` : `<span class="text-[9px] font-mono font-bold">${prog.completed}/${prog.total}</span>`}
+<button onclick="selectJobTier(${t.id})" ${locked ? 'disabled' : ''} class="flex-shrink-0 px-2.5 py-1.5 rounded-lg text-left border transition-colors flex flex-col gap-1 ${btnStyle}">
+<div class="flex items-center justify-between gap-1.5 w-full">
+<span class="text-[11px] font-bold truncate">${locked ? `<i class="fa-solid fa-lock mr-1 text-[9px]"></i>` : prog.isConquered ? `<i class="fa-solid fa-crown mr-1 text-[9px]"></i>` : ""}${t.name}</span>
+${locked ? `<span class="text-[9px] font-semibold">Sv.${t.reqLvl}</span>` : `<span class="text-[9px] font-mono opacity-80">${prog.completed}/${prog.total}</span>`}
 </div>
-<div class="w-full bg-black/40 h-1 rounded-full overflow-hidden">
-<div class="${prog.isConquered ? "bg-gold-300" : "bg-emerald-400"} h-full" style="width: ${Math.round((prog.completed / prog.total) * 100)}%"></div>
+<div class="w-full bg-black/30 h-0.5 rounded-full overflow-hidden">
+<div class="${prog.isConquered ? "bg-gold-400" : "bg-emerald-400"} h-full" style="width: ${Math.round((prog.completed / prog.total) * 100)}%"></div>
 </div>
 </button>
 `;
 }).join("");
-// Seçili Bölge Hakimiyet & Boss Kartı
+// Seçili Bölge Hakimiyet & Boss Şeridi (Kompakt Tek Şerit)
 const currentTierObj = JOB_TIERS.find(t => t.id === activeJobTier) || JOB_TIERS[0];
 const regProg = getRegionProgress(currentTierObj.id);
 const conqPanel = document.getElementById("region-conquest-panel");
 if (regProg.isConquered) {
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-2xl p-4 border-2 border-gold-500/60 bg-gradient-to-r from-amber-950/30 via-noir-900 to-noir-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-<div class="flex items-center gap-3">
-<div class="w-11 h-11 rounded-xl bg-gold-500/20 border border-gold-400 flex items-center justify-center text-gold-400 text-xl flex-shrink-0">
-<i class="fa-solid fa-crown"></i>
+<div class="glass-panel rounded-xl px-3.5 py-2 border border-gold-500/35 bg-amber-500/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="flex items-center gap-2 min-w-0">
+<i class="fa-solid fa-crown text-gold-400 text-sm flex-shrink-0"></i>
+<span class="text-[10px] font-extrabold uppercase bg-gold-500 text-noir-950 px-1.5 py-0.5 rounded">Ele Geçirildi</span>
+<span class="text-zinc-200 truncate"><strong>${currentTierObj.name}</strong> • Bonus: <strong class="text-gold-400">${currentTierObj.bonusText}</strong></span>
 </div>
-<div>
-<div class="flex items-center gap-2">
-<span class="text-[10px] font-black uppercase tracking-wider bg-gold-500 text-noir-950 px-2 py-0.5 rounded">Bölge Ele Geçirildi</span>
-<h3 class="font-mafia text-base font-bold text-white">${currentTierObj.name}</h3>
-</div>
-<p class="text-xs text-amber-200 mt-1">
-<i class="fa-solid fa-star text-gold-400 mr-1"></i>Kalıcı Hakimiyet Bonusu Aktif: <strong>${currentTierObj.bonusText}</strong>
-</p>
-</div>
-</div>
-<span class="text-xs font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-700/50 px-3 py-1.5 rounded-xl self-start sm:self-auto">
-<i class="fa-solid fa-check mr-1"></i>Patron İndirildi (${currentTierObj.bossName})
-</span>
+<span class="text-[11px] font-semibold text-emerald-400 whitespace-nowrap"><i class="fa-solid fa-check mr-1"></i>${currentTierObj.bossName}</span>
 </div>
 `;
 } else if (regProg.readyForBoss) {
 const canChallenge = gameState.stamina >= 2;
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-2xl p-4 border-2 border-crimson-500 bg-gradient-to-r from-crimson-950/50 via-noir-900 to-noir-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
-<div class="flex items-start gap-3">
-<div class="w-12 h-12 rounded-xl bg-crimson-600/25 border border-crimson-500 flex items-center justify-center text-crimson-400 text-2xl flex-shrink-0 animate-pulse-fast">
-<i class="fa-solid fa-skull"></i>
+<div class="glass-panel rounded-xl px-3.5 py-2 border border-crimson-500/60 bg-crimson-900/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="flex items-center gap-2 min-w-0">
+<i class="fa-solid fa-skull text-crimson-400 text-sm flex-shrink-0 animate-pulse-fast"></i>
+<span class="text-[10px] font-extrabold uppercase bg-crimson-600 text-white px-1.5 py-0.5 rounded">Patron Hazır</span>
+<span class="text-zinc-200 truncate"><strong>${currentTierObj.bossName}</strong> (Güç: <strong class="text-crimson-400">${currentTierObj.bossPower.toLocaleString()}</strong>) • Ödül: <strong class="text-gold-400">${currentTierObj.bonusText}</strong></span>
 </div>
-<div>
-<span class="text-[10px] font-black uppercase tracking-wider bg-crimson-600 text-white px-2 py-0.5 rounded">Bölge Patronu Ortaya Çıktı!</span>
-<h3 class="font-mafia text-lg font-black text-white mt-1">${currentTierObj.bossName}</h3>
-<p class="text-xs text-zinc-300 mt-0.5">
-Patron Gücü: <strong class="text-crimson-400">${currentTierObj.bossPower.toLocaleString()}</strong> (Senin Gücün: <strong class="text-emerald-400">${opPower.toLocaleString()}</strong>) •
-Kalıcı Ödül: <strong class="text-gold-400">${currentTierObj.bonusText}</strong>
-</p>
-</div>
-</div>
-<button onclick="fightRegionBoss(${currentTierObj.id})" ${!canChallenge ? "disabled" : ""} class="px-5 py-3 rounded-xl bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 disabled:opacity-40 text-white font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 whitespace-nowrap">
-<i class="fa-solid fa-fire"></i> Bölge Patronuna Saldır (2 Day.)
+<button onclick="fightRegionBoss(${currentTierObj.id})" ${!canChallenge ? "disabled" : ""} class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 disabled:opacity-40 text-white font-bold text-[11px] transition-colors flex items-center gap-1.5 whitespace-nowrap">
+<i class="fa-solid fa-fire"></i> Patrona Saldır (2 Day.)
 </button>
 </div>
 `;
 } else {
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-2xl p-3.5 border border-noir-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-<div class="flex items-center gap-2.5">
-<i class="fa-solid fa-flag text-zinc-500 text-base"></i>
-<span class="text-zinc-300">
-<strong>${currentTierObj.name} Hakimiyeti:</strong> Bölge patronu <strong>${currentTierObj.bossName}</strong> ile yüzleşmek için 8 görevin tamamını <strong>Gümüş Kademe</strong> yap (<strong class="text-gold-400">${regProg.completed}/${regProg.total}</strong>).
-</span>
+<div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+<div class="flex items-center gap-2 min-w-0">
+<i class="fa-solid fa-flag text-zinc-500 flex-shrink-0"></i>
+<span class="text-zinc-300 truncate"><strong>${currentTierObj.name}</strong> • Patron <strong>${currentTierObj.bossName}</strong> için Gümüş Kademe: <strong class="text-gold-400">${regProg.completed}/${regProg.total}</strong></span>
 </div>
-<span class="text-[11px] text-amber-400 font-semibold whitespace-nowrap">
-Bonus: ${currentTierObj.bonusText}
-</span>
+<span class="text-amber-400/90 font-semibold whitespace-nowrap">Bonus: ${currentTierObj.bonusText}</span>
 </div>
 `;
 }
@@ -3210,9 +3199,9 @@ const mMeta = MASTERY_LEVELS[mTierIdx];
 const reqEnergy = Math.max(1, Math.round(job.energy * (mObj.tier === 0 ? 1 : mObj.tier === 1 ? 1.25 : 1.5)));
 const canDo = gameState.energy >= reqEnergy;
 const chanceInfo = calculateJobSuccessChance(job, mObj.tier);
-let chanceColor = "text-emerald-400 border-emerald-700/60 bg-emerald-950/60";
-if (chanceInfo.pct < 45) chanceColor = "text-crimson-400 border-crimson-700/60 bg-crimson-950/60";
-else if (chanceInfo.pct < 75) chanceColor = "text-amber-400 border-amber-700/60 bg-amber-950/60";
+let chanceColor = "text-emerald-400 border-emerald-500/25 bg-emerald-500/10";
+if (chanceInfo.pct < 45) chanceColor = "text-crimson-400 border-crimson-500/30 bg-crimson-500/10";
+else if (chanceInfo.pct < 75) chanceColor = "text-amber-400 border-amber-500/25 bg-amber-500/10";
 const pb = getPassiveBonuses();
 const scaledMin = Math.floor(job.cashMin * mMeta.mult * pb.heistCashMult);
 const scaledMax = Math.floor(job.cashMax * mMeta.mult * pb.heistCashMult);
@@ -3223,59 +3212,53 @@ if (job.dropItem) {
 const dropObj = ITEMS_DATA.find(i => i.id === job.dropItem);
 const totalDropPct = Math.round((job.dropChance + pb.dropChanceAdd) * 100);
 if (dropObj) {
-lootBadge = `<span class="text-[11px] bg-purple-950/80 text-purple-300 border border-purple-700/50 px-2 py-0.5 rounded font-semibold"><i class="fa-solid fa-gift mr-1"></i>Ganimet: ${dropObj.name} (%${totalDropPct})</span>`;
+lootBadge = `<span class="text-[10px] bg-purple-500/10 text-purple-300 border border-purple-400/25 px-1.5 py-0.5 rounded font-semibold truncate max-w-[160px]" title="Ganimet: ${dropObj.name} (%${totalDropPct})"><i class="fa-solid fa-gift mr-1"></i>${dropObj.name} (%${totalDropPct})</span>`;
 }
 }
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3.5 hover:border-noir-600 transition-all">
-<div>
-<div class="flex flex-wrap items-start justify-between gap-2 mb-1.5">
-<div>
-<div class="flex flex-wrap items-center gap-2">
-<span class="text-[10px] font-extrabold uppercase tracking-wider ${mMeta.color}">${mMeta.name}</span>
-<span class="text-[10px] font-bold px-2 py-0.5 rounded border ${chanceColor}" title="Base Şans: %${chanceInfo.basePct} | Ustalık: +%${chanceInfo.masteryBonusPct} | Aranma Cezası: -%${chanceInfo.wantedPenalty}">
-<i class="fa-solid fa-dice mr-1"></i>Şans: %${chanceInfo.pct}
+<div class="glass-panel rounded-xl p-3 flex flex-col justify-between gap-2 transition-colors">
+<div class="space-y-1.5">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-1.5">
+<h3 class="font-bold text-sm text-white leading-tight truncate">${job.name}</h3>
+<span class="text-[9px] font-extrabold uppercase tracking-wider ${mMeta.color}">${mMeta.name}</span>
+<span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${chanceColor}" title="Base Şans: %${chanceInfo.basePct} | Ustalık: +%${chanceInfo.masteryBonusPct} | Aranma Cezası: -%${chanceInfo.wantedPenalty}">
+%${chanceInfo.pct}
 </span>
-<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-950/70 text-purple-300 border border-purple-700/50">
-${chanceInfo.masteryXp} UP (+%${chanceInfo.masteryBonusPct})
+<span class="text-[10px] font-semibold text-purple-300/90" title="Ustalık Puanı">${chanceInfo.masteryXp} UP</span>
+</div>
+<p class="text-[11px] text-zinc-400 truncate mt-0.5" title="${job.desc}">${job.desc}</p>
+</div>
+<span class="bg-amber-500/10 border border-amber-400/25 text-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0">
+-${reqEnergy} En.
 </span>
 </div>
-<h3 class="font-bold text-base text-white mt-0.5">${job.name}</h3>
+<div class="space-y-1">
+<div class="flex items-center justify-between text-[10px] text-zinc-400">
+<span>Önerilen Güç: <strong class="${chanceInfo.opPower >= chanceInfo.effectiveReq ? 'text-emerald-400' : 'text-amber-400'}">${chanceInfo.effectiveReq.toLocaleString()}</strong></span>
+<span class="font-mono">${mObj.tier >= 3 ? "MAKS" : `${mObj.count}/${job.masterySteps}`}</span>
 </div>
-<span class="bg-amber-500/15 border border-amber-500/40 text-amber-400 text-xs font-extrabold px-2.5 py-1 rounded-lg whitespace-nowrap">
--${reqEnergy} Enerji
-</span>
-</div>
-<p class="text-xs text-zinc-400 leading-relaxed mb-2.5">${job.desc}</p>
-<div class="flex items-center justify-between text-[10px] text-zinc-400 mb-1">
-<span>Önerilen Operasyon Gücü: <strong class="text-zinc-200">${chanceInfo.effectiveReq.toLocaleString()}</strong></span>
-<span>Senin Gücün: <strong class="${chanceInfo.opPower >= chanceInfo.effectiveReq ? 'text-emerald-400' : 'text-amber-400'}">${chanceInfo.opPower.toLocaleString()}</strong></span>
-</div>
-<div class="mb-2.5">
-<div class="flex justify-between text-[10px] text-zinc-400 mb-1">
-<span>Kademe İlerlemesi</span>
-<span class="font-mono">${mObj.tier >= 3 ? "MAKSİMUM" : `${mObj.count} / ${job.masterySteps}`}</span>
-</div>
-<div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
+<div class="w-full bg-noir-950 h-1 rounded-full overflow-hidden">
 <div class="${mMeta.bar} h-full transition-all duration-300" style="width: ${progressPct}%"></div>
 </div>
 </div>
-<div class="flex flex-wrap items-center gap-2 text-xs">
-<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-2.5 py-1 rounded-md font-bold">
-<i class="fa-solid fa-dollar-sign"></i> ${scaledMin.toLocaleString()} - ${scaledMax.toLocaleString()}
+<div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold">
+$${scaledMin.toLocaleString()}-${scaledMax.toLocaleString()}
 </span>
-<span class="bg-sky-950/80 text-sky-400 border border-sky-800/60 px-2.5 py-1 rounded-md font-bold">
+<span class="bg-sky-500/10 text-sky-400 border border-sky-500/20 px-1.5 py-0.5 rounded font-bold">
 +${scaledXp} XP
 </span>
 ${lootBadge}
 </div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-<i class="fa-solid fa-play"></i> İşi Yap (%${chanceInfo.pct} Şans)
+<div class="grid grid-cols-2 gap-1.5 pt-0.5">
+<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
+<i class="fa-solid fa-play text-[10px]"></i> İşi Yap (%${chanceInfo.pct})
 </button>
-<button onclick="doJobBulk('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl ${mObj.tier >= 3 ? 'bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-white' : 'bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 text-noir-950'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5" title="${mObj.tier >= 3 ? 'Mevcut enerjin bitene kadar bu işi otomatik tekrarlar' : 'Mevcut ustalık kademesi tamamlanana veya enerjin bitene kadar otomatik tekrarlar'}">
-<i class="fa-solid ${mObj.tier >= 3 ? 'fa-bolt' : 'fa-forward-fast'}"></i> ${mObj.tier >= 3 ? 'Enerjin Bitene Kadar Yap' : 'Kademe Tamamlanana Kadar Yap'}
+<button onclick="doJobBulk('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg ${mObj.tier >= 3 ? 'bg-purple-700 hover:bg-purple-600 text-white' : 'bg-amber-500/90 hover:bg-amber-400 text-noir-950'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-[11px] transition-colors flex items-center justify-center gap-1" title="${mObj.tier >= 3 ? 'Mevcut enerjin bitene kadar bu işi otomatik tekrarlar' : 'Mevcut ustalık kademesi tamamlanana veya enerjin bitene kadar otomatik tekrarlar'}">
+<i class="fa-solid ${mObj.tier >= 3 ? 'fa-bolt' : 'fa-forward-fast'} text-[10px]"></i> ${mObj.tier >= 3 ? 'Seri Yap' : 'Kademe Bitir'}
 </button>
 </div>
 </div>
@@ -4075,78 +4058,83 @@ function renderClub() {
   if (!currentTier) {
     const canBuy = gameState.cash >= nextTier.buyCost;
     ownershipCard = `
-      <div class="glass-panel rounded-2xl p-5 border border-gold-500/40 flex flex-col justify-between gap-4">
-        <div class="space-y-2">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Mekan Mülkiyeti</span>
-          <h3 class="font-mafia text-lg font-bold text-white">Club Noir'ı Satın Al</h3>
-          <p class="text-xs text-zinc-300 leading-relaxed">${nextTier.desc}</p>
-          <div class="text-xs text-amber-400 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-xl">
-            <i class="fa-solid fa-circle-info mr-1"></i>Mekanı satın almadan da tesis ürünlerini satışa koyabilirsin ancak <strong>her 20 sn'de 2 adet</strong> ve <strong>%25 düşük</strong> fiyata satılır!
+      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Mekan Mülkiyeti</span>
+            <span class="text-[10px] font-semibold text-zinc-400">Satış: 2/20sn • -%25 fiyat</span>
           </div>
+          <h3 class="font-mafia text-sm font-bold text-white">Club Noir'ı Satın Al</h3>
+          <p class="text-[11px] text-zinc-400 leading-snug">${nextTier.desc}</p>
         </div>
-        <button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-          <i class="fa-solid fa-key"></i> Mekanı Satın Al (${formatMoney(nextTier.buyCost)})
-        </button>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between bg-noir-950/90 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
+            <span><span class="text-zinc-400">Tesis Stoğu:</span> <strong class="text-amber-400">${totalFacStock.toLocaleString()}</strong></span>
+            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-bold text-[11px] transition-colors">
+              <i class="fa-solid fa-truck-ramp-box mr-1"></i> Aktar (${totalClubStock}/${storageCap})
+            </button>
+          </div>
+          <button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-colors flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-key"></i> Mekanı Satın Al (${formatMoney(nextTier.buyCost)})
+          </button>
+        </div>
       </div>
     `;
   } else {
     const canUpgrade = nextTier && gameState.cash >= nextTier.buyCost;
     ownershipCard = `
-      <div class="glass-panel rounded-2xl p-5 border border-gold-500/50 bg-amber-950/10 flex flex-col justify-between gap-4">
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-gold-400">Senin Mekanın • Seviye ${currentTier.level}/4</span>
-            <span class="text-xs font-bold text-emerald-400 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/50">Satış Hızı: ${salesPerTick} adet / 20sn</span>
+      <div class="glass-panel rounded-xl p-3.5 border border-gold-500/25 flex flex-col justify-between gap-2.5">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Sv.${currentTier.level}/4 • ${currentTier.name}</span>
+            <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/25">${salesPerTick} ad/20sn</span>
           </div>
-          <h3 class="font-mafia text-lg font-bold text-white">${currentTier.name}</h3>
-          <p class="text-xs text-zinc-300 leading-relaxed">${currentTier.desc}</p>
-          <div class="grid grid-cols-2 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-xs">
-            <div>
-              <span class="text-zinc-400 block text-[10px]">İçki İndirimi / Fiyat Bonusu</span>
-              <span class="font-extrabold text-emerald-400">%${Math.round(currentTier.drinkDiscount * 100)} / x${currentTier.priceBonus.toFixed(2)}</span>
-            </div>
-            <div>
-              <span class="text-zinc-400 block text-[10px]">VIP Depo Kapasitesi</span>
-              <span class="font-extrabold text-purple-300">${totalClubStock} / ${storageCap} Birim</span>
-            </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-noir-950/90 p-2 rounded-lg border border-white/[0.06] text-[11px]">
+            <div><span class="text-zinc-500 block text-[9px]">İndirim</span><strong class="text-emerald-400">%${Math.round(currentTier.drinkDiscount * 100)}</strong></div>
+            <div><span class="text-zinc-500 block text-[9px]">Satış Çarpanı</span><strong class="text-gold-400">x${currentTier.priceBonus.toFixed(2)}</strong></div>
+            <div><span class="text-zinc-500 block text-[9px]">VIP Depo</span><strong class="text-purple-300">${totalClubStock}/${storageCap}</strong></div>
           </div>
         </div>
-        ${nextTier ? `
-          <button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-crown"></i> Yükselt: ${nextTier.name} (${formatMoney(nextTier.buyCost)})
-          </button>
-        ` : `
-          <div class="w-full py-2.5 px-4 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-300 font-extrabold text-xs text-center">
-            <i class="fa-solid fa-crown mr-1"></i> Maksimum Kulüp Prestijine Ulaşıldı
+        <div class="space-y-2">
+          <div class="flex items-center justify-between bg-noir-950/90 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
+            <span><span class="text-zinc-400">Tesis Stoğu:</span> <strong class="text-amber-400">${totalFacStock.toLocaleString()}</strong></span>
+            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-bold text-[11px] transition-colors">
+              <i class="fa-solid fa-truck-ramp-box mr-1"></i> Depoya Aktar
+            </button>
           </div>
-        `}
+          ${nextTier ? `
+            <button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-colors flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-crown"></i> Yükselt: ${nextTier.name} (${formatMoney(nextTier.buyCost)})
+            </button>
+          ` : `
+            <div class="w-full py-1.5 px-3 rounded-lg bg-gold-500/10 border border-gold-400/30 text-gold-300 font-bold text-[11px] text-center">
+              <i class="fa-solid fa-crown mr-1"></i> Maksimum Kulüp Seviyesi
+            </div>
+          `}
+        </div>
       </div>
     `;
   }
 
-  // Kulüp Deposundaki Ürünler (Satışa koyulmaya veya içilmeye hazır)
+  // Kulüp Deposundaki Ürünler
   let stockRowsHtml = "";
   if (saleSummary.breakdown.length > 0) {
     stockRowsHtml = saleSummary.breakdown.map(b => `
-      <div class="flex items-center justify-between gap-2 bg-noir-950/90 px-3 py-2 rounded-xl border border-noir-800 text-xs">
+      <div class="flex items-center justify-between gap-1.5 bg-noir-950/90 px-2 py-1.5 rounded-lg border border-white/[0.06] text-[11px]">
         <div class="min-w-0">
           <span class="font-bold text-white block truncate">${b.units}x ${b.fac.unitName}</span>
-          <span class="text-[10px] text-zinc-400">Kulüp Satışı: <strong class="text-emerald-400">${formatMoney(b.retailPrice)}/ad</strong> • Toptan: ${formatMoney(b.unitPrice)}</span>
+          <span class="text-[9px] text-zinc-400">${formatMoney(b.retailPrice)}/ad</span>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button onclick="putOnClubSale('${b.fac.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-[11px] transition-all">
-            Satışa Koy
-          </button>
-          <button onclick="sellClubGoods('${b.fac.id}')" class="px-2 py-1.5 rounded-lg bg-noir-800 hover:bg-noir-700 text-zinc-300 font-bold text-[10px]" title="Anında toptan sat">
-            Toptan
-          </button>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button onclick="putOnClubSale('${b.fac.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-bold text-[10px]">Sat</button>
+          <button onclick="sellClubGoods('${b.fac.id}')" class="px-1.5 py-1 rounded bg-noir-800 hover:bg-noir-700 text-zinc-300 font-semibold text-[10px]" title="Anında toptan sat">Top.</button>
         </div>
       </div>
     `).join("");
   } else {
     stockRowsHtml = `
-      <div class="bg-noir-950/70 border border-noir-800 rounded-xl p-3 text-center text-xs text-zinc-400">
-        Depoda bekleyen ürün yok. <button onclick="switchTab('properties'); switchPropertySubTab('facilities');" class="text-emerald-400 underline font-bold">Mülkler → Tesisler</button> sekmesinden üretip buraya aktarabilirsin.
+      <div class="text-center text-[10px] text-zinc-500 py-3 px-1">
+        Depo boş. <button onclick="switchTab('properties'); switchPropertySubTab('facilities');" class="text-emerald-400 underline font-semibold">Tesisler</button>den aktar.
       </div>
     `;
   }
@@ -4158,61 +4146,46 @@ function renderClub() {
 
   const onSaleHtml = activeSaleEntries.length > 0
     ? activeSaleEntries.map(e => `
-        <div class="flex items-center justify-between bg-emerald-950/25 px-3 py-1.5 rounded-lg border border-emerald-800/40 text-xs">
-          <div>
-            <span class="font-bold text-emerald-300">${e.qty}x ${e.fac.unitName}</span>
-            <span class="text-[10px] text-zinc-400 ml-1.5">(${formatMoney(getClubRetailUnitPrice(e.fac, true))}/ad)</span>
-          </div>
-          <button onclick="removeFromClubSale('${e.fac.id}')" class="text-[10px] text-zinc-400 hover:text-white underline">Depoya Çek</button>
+        <div class="flex items-center justify-between gap-1 bg-emerald-500/[0.07] px-2 py-1.5 rounded-lg border border-emerald-500/20 text-[11px]">
+          <span class="font-semibold text-emerald-300 truncate">${e.qty}x ${e.fac.unitName}</span>
+          <button onclick="removeFromClubSale('${e.fac.id}')" class="text-[10px] text-zinc-400 hover:text-white underline flex-shrink-0">Çek</button>
         </div>
       `).join("")
-    : `<div class="text-[11px] text-zinc-500 text-center py-2">Şu an barda satışta ürün yok. Depodan "Satışa Koy" diyerek müşterilere satmaya başla!</div>`;
+    : `<div class="text-[10px] text-zinc-500 text-center py-3">Rafta ürün yok.</div>`;
 
   const marketCard = `
-    <div class="glass-panel rounded-2xl p-5 border border-purple-500/40 flex flex-col justify-between gap-3.5">
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400">Kendi Kulübünde Perakende Satış (+%25 Kâr)</span>
-          <span class="text-xs font-bold px-2 py-0.5 rounded bg-noir-950 border border-purple-700/50 ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'} flex items-center gap-1.5">
-            <span>Talep: x${saleSummary.demandMult.toFixed(2)} ${gameState.clubMarketTrend === 'up' ? '<span class="text-emerald-400">▲</span>' : '<span class="text-crimson-400">▼</span>'}</span>
-            <span class="text-[10px] text-zinc-400 font-mono">(<span id="club-market-timer">${formatTime(gameState.timers.market || 240)}</span>)</span>
-          </span>
-        </div>
-
-        <!-- Depo Aktarımı -->
-        <div class="flex items-center justify-between bg-noir-950/90 border border-amber-700/40 px-3 py-2 rounded-xl text-xs">
-          <div>
-            <span class="text-zinc-400 block text-[10px]">Tesislerde Üretilen (Sınırsız)</span>
-            <strong class="text-amber-400">${totalFacStock.toLocaleString()} Ürün Bekliyor</strong>
+    <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">VIP Depo & Satış Rafı</span>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span class="px-1.5 py-0.5 rounded bg-noir-950 border border-white/[0.08] ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'} font-bold">
+              Talep x${saleSummary.demandMult.toFixed(2)} ${gameState.clubMarketTrend === 'up' ? '▲' : '▼'} (<span id="club-market-timer" class="font-mono">${formatTime(gameState.timers.market || 240)}</span>)
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-noir-950 border border-white/[0.08] text-zinc-300 font-mono">
+              Tur: <strong id="club-sales-timer" class="text-white">${formatTime(gameState.timers.clubSales || 20)}</strong>
+            </span>
           </div>
-          <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-all">
-            <i class="fa-solid fa-truck-ramp-box mr-1"></i> Depoya Aktar (${totalClubStock}/${storageCap})
-          </button>
         </div>
 
-        <!-- Depodaki Ürünler -->
-        <div class="space-y-1.5 max-h-[125px] overflow-y-auto pr-1">
-          ${stockRowsHtml}
-        </div>
-
-        <!-- Zamanla Satış Rafı -->
-        <div class="bg-noir-950/90 border border-emerald-700/40 rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="font-extrabold text-emerald-400"><i class="fa-solid fa-store mr-1"></i>Barda Satışta (${totalOnSale} Adet)</span>
-            <span class="text-zinc-400 font-mono">Sonraki Satış: <strong id="club-sales-timer" class="text-white">${formatTime(gameState.timers.clubSales || 20)}</strong> (${salesPerTick}/tur)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="bg-noir-950/75 border border-white/[0.06] rounded-lg p-2 space-y-1">
+            <div class="text-[10px] font-bold text-zinc-400">Depo (${totalClubStock}/${storageCap})</div>
+            <div class="space-y-1 max-h-[86px] overflow-y-auto pr-0.5">${stockRowsHtml}</div>
           </div>
-          <div class="space-y-1 max-h-[90px] overflow-y-auto pr-1">
-            ${onSaleHtml}
+          <div class="bg-noir-950/75 border border-emerald-500/20 rounded-lg p-2 space-y-1">
+            <div class="text-[10px] font-bold text-emerald-400"><i class="fa-solid fa-store mr-1"></i>Satışta (${totalOnSale} Adet)</div>
+            <div class="space-y-1 max-h-[86px] overflow-y-auto pr-0.5">${onSaleHtml}</div>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button onclick="putOnClubSale('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 hover:from-purple-500 hover:to-fuchsia-400 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-tags"></i> Tümünü Satışa Koy (${saleSummary.totalUnits})
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="putOnClubSale('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="py-2 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-tags"></i> Tümünü Koy (${saleSummary.totalUnits})
         </button>
-        <button onclick="collectClubSalesVault()" ${salesVault <= 0 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-cash-register"></i> Hasılatı Topla (<span id="club-sales-vault-val">${formatMoney(salesVault)}</span>)
+        <button onclick="collectClubSalesVault()" ${salesVault <= 0 ? 'disabled' : ''} class="py-2 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-[11px] transition-colors flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cash-register"></i> Topla (<span id="club-sales-vault-val">${formatMoney(salesVault)}</span>)
         </button>
       </div>
     </div>
@@ -4220,7 +4193,7 @@ function renderClub() {
 
   mgmtPanel.innerHTML = ownershipCard + marketCard;
 
-  // Bar Menüsü (12 Ürün — Kendi stoğunda varsa ÜCRETSİZ iç!)
+  // Bar Menüsü (12 Ürün — 3-4 sütunlu kompakt kartlar)
   const container = document.getElementById("drinks-container");
   container.innerHTML = DRINKS_DATA.map(drink => {
     const ownStock = drink.facilityId ? ((gameState.clubStock && gameState.clubStock[drink.facilityId]) || 0) : 0;
@@ -4228,30 +4201,30 @@ function renderClub() {
     const overIntox = (gameState.intoxication + drink.intox) > 100;
     const canBuy = (ownStock > 0 || gameState.cash >= price) && !overIntox;
     return `
-      <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 ${ownStock > 0 ? 'border-emerald-500/50 bg-emerald-950/10' : 'hover:border-purple-600/60'} transition-all">
-        <div class="space-y-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-xl bg-purple-950/70 border border-purple-700/50 flex items-center justify-center text-lg text-purple-300">
+      <div class="glass-panel rounded-xl p-3 flex flex-col justify-between gap-2 ${ownStock > 0 ? 'border-emerald-500/40 bg-emerald-500/[0.04]' : ''} transition-colors" title="${drink.desc}">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-sm text-purple-300 flex-shrink-0">
                 <i class="fa-solid ${drink.icon}"></i>
               </div>
-              <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-400 block">${drink.tag}</span>
-                <h3 class="font-bold text-sm sm:text-base text-white">${drink.name}</h3>
+              <div class="min-w-0">
+                <span class="text-[9px] font-bold uppercase tracking-wider text-purple-400 block truncate">${drink.tag}</span>
+                <h3 class="font-bold text-xs text-white truncate">${drink.name}</h3>
               </div>
             </div>
-            ${ownStock > 0 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 whitespace-nowrap">Stok: ${ownStock}</span>` : ''}
+            ${ownStock > 0 ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap flex-shrink-0">Stok:${ownStock}</span>` : ''}
           </div>
-          <p class="text-xs text-zinc-400 leading-relaxed">${drink.desc}</p>
-          <div class="flex flex-wrap gap-1.5 text-[11px] pt-1">
-            <span class="bg-amber-950/80 text-amber-400 border border-amber-800/60 px-2 py-0.5 rounded font-bold">+${drink.energy} Enerji</span>
-            ${drink.stamina > 0 ? `<span class="bg-crimson-950/80 text-crimson-400 border border-crimson-800/60 px-2 py-0.5 rounded font-bold">+${drink.stamina} Dayanıklılık</span>` : ''}
-            ${drink.health > 0 ? `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded font-bold">+${drink.health} Can</span>` : ''}
-            <span class="bg-purple-950/80 text-purple-300 border border-purple-800/60 px-2 py-0.5 rounded font-semibold">+%${drink.intox} Tolerans</span>
+          <p class="text-[10px] text-zinc-400 truncate">${drink.desc}</p>
+          <div class="flex flex-wrap gap-1 text-[10px]">
+            <span class="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold">+${drink.energy} En</span>
+            ${drink.stamina > 0 ? `<span class="bg-crimson-500/10 text-crimson-400 border border-crimson-500/25 px-1.5 py-0.5 rounded font-bold">+${drink.stamina} Day</span>` : ''}
+            ${drink.health > 0 ? `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold">+${drink.health} HP</span>` : ''}
+            <span class="bg-purple-500/10 text-purple-300 border border-purple-400/20 px-1.5 py-0.5 rounded font-semibold">+%${drink.intox}</span>
           </div>
         </div>
-        <button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl ${ownStock > 0 ? 'bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-noir-950' : 'bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
-          <i class="fa-solid fa-wine-glass"></i> ${overIntox ? `Tolerans Sınırı (%${gameState.intoxication + drink.intox})` : ownStock > 0 ? `Kendi Stoğundan İç (Ücretsiz)` : `Sipariş Ver (${formatMoney(price)})`}
+        <button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg ${ownStock > 0 ? 'bg-emerald-600 hover:bg-emerald-500 text-noir-950' : 'bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white'} disabled:opacity-40 disabled:cursor-not-allowed font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-wine-glass text-[10px]"></i> ${overIntox ? `Limit (%${gameState.intoxication + drink.intox})` : ownStock > 0 ? `Stoktan İç (Ücretsiz)` : `İç (${formatMoney(price)})`}
         </button>
       </div>
     `;
