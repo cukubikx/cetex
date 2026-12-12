@@ -137,8 +137,10 @@ function generateNpcBaseTarget() {
   const baselineAtk = Math.max(readyAtk, (10 + barracksLvl * 10) * (3.5 + barracksLvl * 1.4));
   const estDef = Math.max(25, Math.floor((baselineAtk * 0.78 + targetCmd * 18) * variance));
 
-  const dirtyBase = Math.floor((35 * Math.pow(2.1, targetCmd - 1) + baselineAtk * 0.55) * (0.7 + Math.random() * 0.7));
-  const vaultBase = Math.floor(dirtyBase * (0.25 + Math.random() * 0.45));
+  // Asker eğitim maliyetine paralel dengeli ganimet havuzu (2★-3★ zaferlerde kârlı)
+  const armyEconomyFloor = Math.floor(baselineAtk * (1.8 + barracksLvl * 0.35));
+  const dirtyBase = Math.floor((45 * Math.pow(2.1, targetCmd - 1) + armyEconomyFloor) * (0.78 + Math.random() * 0.58));
+  const vaultBase = Math.floor(dirtyBase * (0.30 + Math.random() * 0.42));
   const name = NPC_BASE_NAMES[Math.floor(Math.random() * NPC_BASE_NAMES.length)];
 
   return {
@@ -149,7 +151,8 @@ function generateNpcBaseTarget() {
     base_level: targetCmd,
     base_defense: estDef,
     lootable_dirty: dirtyBase,
-    lootable_vault: vaultBase
+    lootable_vault: vaultBase,
+    scoutedAt: Date.now()
   };
 }
 
@@ -250,7 +253,8 @@ async function searchNextRaidTarget(chargeFee = true) {
           base_level: row.base_level || 1,
           base_defense: Number(row.base_defense || 35),
           lootable_dirty: Number(row.lootable_dirty || 0),
-          lootable_vault: Number(row.lootable_vault || 0)
+          lootable_vault: Number(row.lootable_vault || 0),
+          scoutedAt: Date.now()
         };
         raidSeenIds.push(row.user_id);
         if (raidSeenIds.length > 12) raidSeenIds.shift();
@@ -317,11 +321,11 @@ function renderRaidTargetView() {
           </div>
         </div>
         <div class="flex items-center gap-1 flex-shrink-0">
-          <button onclick="adjustRaidTroopSelection('${tr.id}', -5)" ${chosen <= 0 ? "disabled" : ""} class="px-1.5 py-1 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-[10px] font-bold text-zinc-300">-5</button>
-          <button onclick="adjustRaidTroopSelection('${tr.id}', -1)" ${chosen <= 0 ? "disabled" : ""} class="w-6 h-6 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-xs font-black text-zinc-200">-</button>
+          <button onclick="adjustRaidTroopSelection('${tr.id}', -5)" ${chosen <= 0 ? "disabled" : ""} class="px-2 py-1.5 min-h-[32px] rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-[11px] font-bold text-zinc-300">-5</button>
+          <button onclick="adjustRaidTroopSelection('${tr.id}', -1)" ${chosen <= 0 ? "disabled" : ""} class="w-8 h-8 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-xs font-black text-zinc-200">-</button>
           <span class="font-mono text-xs font-black text-white w-12 text-center">${chosen}/${owned}</span>
-          <button onclick="adjustRaidTroopSelection('${tr.id}', 1)" ${chosen >= owned ? "disabled" : ""} class="w-6 h-6 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-xs font-black text-zinc-200">+</button>
-          <button onclick="adjustRaidTroopSelection('${tr.id}', 5)" ${chosen >= owned ? "disabled" : ""} class="px-1.5 py-1 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-[10px] font-bold text-zinc-300">+5</button>
+          <button onclick="adjustRaidTroopSelection('${tr.id}', 1)" ${chosen >= owned ? "disabled" : ""} class="w-8 h-8 rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-xs font-black text-zinc-200">+</button>
+          <button onclick="adjustRaidTroopSelection('${tr.id}', 5)" ${chosen >= owned ? "disabled" : ""} class="px-2 py-1.5 min-h-[32px] rounded bg-noir-950 hover:bg-noir-800 border border-noir-700 disabled:opacity-35 text-[11px] font-bold text-zinc-300">+5</button>
         </div>
       </div>
     `;
@@ -440,6 +444,30 @@ async function executeBaseRaid() {
 
   isRaidBusy = true;
   const wasRevenge = Boolean(revengeRaidTarget);
+
+  // 30 dakikadan eski gerçek oyuncu hedefinde saldırı öncesi kalkan tazeliği kontrolü
+  if (t.isRealPlayer && t.user_id && t.scoutedAt && (Date.now() - t.scoutedAt > 30 * 60 * 1000) && supabaseClient && currentAuthUser) {
+    try {
+      const { data, error } = await supabaseClient.rpc("get_raid_target_by_id", { p_target_id: t.user_id });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const fresh = data[0];
+        if (fresh.is_shielded) {
+          if (wasRevenge) revengeRaidTarget = null;
+          else gameState.activeRaidTarget = null;
+          isRaidBusy = false;
+          saveGame();
+          closeRaidModal();
+          showBanner("Hedef Kalkan Aldı!", `<strong>${escapeHtml(t.username)}</strong> bu süre içinde kalkan korumasına geçti. Dayanıklılık ve asker harcanmadı, yeni hedef arayabilirsin.`, "info");
+          return;
+        }
+        t.base_defense = Number(fresh.base_defense || t.base_defense);
+        t.lootable_dirty = Number(fresh.lootable_dirty || 0);
+        t.lootable_vault = Number(fresh.lootable_vault || 0);
+        t.scoutedAt = Date.now();
+      }
+    } catch (err) {}
+  }
+
   gameState.stamina -= 1;
 
   // Saldırı yapan oyuncunun kendi kalkanı düşer

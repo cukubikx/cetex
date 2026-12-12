@@ -336,12 +336,6 @@ const RIVAL_FAMILIES_DATA = [
   { id: "fam_8", rank: 8, name: "Montenegro Küresel Sendikası", leader: "El Emperador Rafael Montenegro", turf: "Uluslararası Hava Üssü & Açık Deniz Sarayı", desc: "Kıtalararası kaçakçılık ağlarını ve yeraltı bankacılığını tek elde toplayan zirvedeki dev hanedan.", reqMafia: 85, defense: 88000, winsToSubjugate: 10, avgIncome: 48000, baseSharePct: 22, stepSharePct: 6, maxSharePct: 80, staminaCost: 3, winXp: 4500, icon: "fa-crown", accent: "text-gold-400" }
 ];
 
-const RIVAL_NAMES = [
-  "Kızıl Ejder Çetesi", "Solano Ailesi", "Demir Yumruklar", "Gece Kurtları",
-  "Gölge Sendikası", "Vito'nun Fedaileri", "Karaborsa Karteli", "Kuzey Yakası Çetesi",
-  "Büyük Patron Falcone", "Çelik Dişler", "Rıhtım Korsanları", "Altın Tabanca Ekibi"
-];
-
 // RASTGELE YERALTI OLAYLARI & İKİLEMLER (NOIR EVENTS)
 const NOIR_EVENTS_DATA = [
   {

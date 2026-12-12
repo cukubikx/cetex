@@ -52,7 +52,7 @@ tailwind.config = {
 <div id="wanted-screen-glow" aria-hidden="true"></div>
 
 <!-- ÜST DURUM ÇUBUĞU (HUD) -->
-<header class="sticky top-0 z-40 bg-noir-900/95 border-b border-gold-500/25 backdrop-blur-md shadow-2xl">
+<header class="lg:sticky lg:top-0 z-40 bg-noir-900/95 border-b border-gold-500/25 backdrop-blur-md shadow-2xl">
 <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
 <!-- Üst Satır -->
 <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-noir-800">
@@ -157,7 +157,7 @@ tailwind.config = {
 <div class="flex justify-between items-center text-xs mb-1">
   <span class="font-semibold text-amber-400 flex items-center gap-1">
     <i class="fa-solid fa-bolt"></i> Enerji
-    <button onclick="watchRewardedAd('energy')" id="hud-ad-energy-btn" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
+    <button onclick="watchRewardedAd('energy')" id="hud-ad-energy-btn" class="hidden px-2 py-1 min-h-[28px] rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
       <i class="fa-solid fa-clapperboard"></i>+%50
     </button>
   </span>
@@ -172,7 +172,7 @@ tailwind.config = {
 <div class="flex justify-between items-center text-xs mb-1">
   <span class="font-semibold text-crimson-500 flex items-center gap-1">
     <i class="fa-solid fa-fire-flame-curved"></i> Dayanıklılık
-    <button onclick="watchRewardedAd('stamina')" id="hud-ad-stamina-btn" class="hidden px-1.5 py-0.5 rounded bg-crimson-600/25 hover:bg-crimson-600/40 border border-crimson-500/50 text-crimson-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
+    <button onclick="watchRewardedAd('stamina')" id="hud-ad-stamina-btn" class="hidden px-2 py-1 min-h-[28px] rounded bg-crimson-600/25 hover:bg-crimson-600/40 border border-crimson-500/50 text-crimson-300 text-[10px] font-extrabold transition-all flex items-center gap-1">
       <i class="fa-solid fa-clapperboard"></i>+%50
     </button>
   </span>
@@ -221,7 +221,7 @@ tailwind.config = {
 <span class="text-[10px] font-extrabold uppercase tracking-widest text-zinc-400">Operasyon Menüsü</span>
 <i class="fa-solid fa-compass text-crimson-500 text-xs"></i>
 </div>
-<div class="flex lg:flex-col overflow-x-auto lg:overflow-visible no-scrollbar gap-1.5">
+<div class="nav-scroll-fade flex lg:flex-col overflow-x-auto lg:overflow-visible no-scrollbar gap-1.5 pr-4 lg:pr-0">
 <button onclick="switchTab('jobs')" id="nav-jobs" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
 <i class="fa-solid fa-briefcase w-4 text-center"></i> <span>Görevler & Bölgeler</span>
 </button>
@@ -642,20 +642,6 @@ Zorluk seviyesi giderek artan <strong>8 büyük mafya ailesine</strong> meydan o
 </div>
 <div id="families-container" class="flex flex-col gap-3.5"></div>
 </div>
-<div class="space-y-4 pt-2 border-t border-noir-800/80">
-<div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-<div>
-<h2 class="font-mafia text-lg font-bold text-white flex items-center gap-2">
-<i class="fa-solid fa-crosshairs text-crimson-500"></i> Sokak Çatışmaları (Hızlı Baskınlar)
-</h2>
-<p class="text-xs text-zinc-400">Bağımsız sokak çetelerine saldır, kasalarındaki nakit parayı anında yağmala ve saygınlık kazan. (Her saldırı <strong>1 Dayanıklılık</strong> harcar, 25 Can altı saldırı yapılamaz.)</p>
-</div>
-<button onclick="refreshRivals()" class="px-4 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-xs font-bold text-white flex items-center gap-2 self-start md:self-auto">
-<i class="fa-solid fa-rotate"></i> Yeni Rakipler Ara
-</button>
-</div>
-<div id="rivals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-</div>
 </section>
 
 <!-- 4. SEKME: DÜKKAN / CEPHANELİK (assets/armory-banner.jpg) -->
@@ -703,7 +689,7 @@ Zorluk seviyesi giderek artan <strong>8 büyük mafya ailesine</strong> meydan o
 <div>
 <h2 class="font-mafia text-xl font-bold text-white">Kişisel Garaj, Malikaneler & Statü Sembolleri</h2>
 <p class="text-xs text-zinc-300 mt-1 leading-relaxed">
-Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Malikaneler, özel jetler ve klasik koleksiyon araçları satın alarak <strong>İtibar Puanı</strong> kazan, <strong>Maksimum Enerji/Dayanıklılık</strong> kapasiteni kalıcı büyüt ve zayıf rakipleri savaşmadan haraca bağla!
+Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Malikaneler, özel jetler ve klasik koleksiyon araçları satın alarak <strong>İtibar Puanı</strong> kazan; <strong>Maksimum Enerji/Dayanıklılık</strong> kapasiteni büyüt, <strong>Rakip Aile Haraç & Yağmasını +%36'ya</strong> ve <strong>Kara Para Aklama Hızını +%24'e</strong> kadar artır!
 </p>
 </div>
 </div>
@@ -802,9 +788,14 @@ Gerçek bir Mafya Babası gücüyle olduğu kadar servetiyle de korku salar! Mal
 <p class="text-xs text-zinc-200 drop-shadow">Şansına güveniyorsan Blackjack'te krupiyeyi alt et ya da Barbut masasında 5x zar at!</p>
 </div>
 </div>
-<span class="relative z-10 text-[11px] font-extrabold uppercase tracking-wider bg-noir-950/90 text-amber-300 border border-gold-500/40 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+<div class="relative z-10 flex flex-wrap items-center gap-2 self-start sm:self-auto">
+<span class="text-[11px] font-extrabold bg-noir-950/90 text-gold-400 border border-gold-500/40 px-3 py-1.5 rounded-xl">
+Masa Limiti: <strong id="casino-max-bet-label">$500</strong>
+</span>
+<span class="text-[11px] font-extrabold uppercase tracking-wider bg-noir-950/90 text-amber-300 border border-gold-500/40 px-3 py-1.5 rounded-xl">
 VIP Özel Salon
 </span>
+</div>
 </div>
 
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
@@ -944,13 +935,7 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 <div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Temiz Para (Güvende)</span><div id="bank-page-balance" class="text-base font-extrabold text-gold-400 mt-0.5">$0</div></div>
 </div>
 <div class="space-y-1.5">
-<span id="bank-deposit-label" class="hidden"></span>
 <div id="bank-launder-bridge" class="space-y-2"></div>
-<div class="flex gap-1.5">
-<input type="number" id="input-deposit" min="1" placeholder="Miktar..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
-<button onclick="depositMoney()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-bold text-xs">Yatır</button>
-<button onclick="depositAll()" class="px-2.5 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 text-gold-400 font-bold text-xs">Tümü</button>
-</div>
 </div>
 <div class="space-y-1.5 pt-2 border-t border-noir-800">
 <label class="text-xs font-semibold text-zinc-300">Para Çek (Komisyonsuz)</label>

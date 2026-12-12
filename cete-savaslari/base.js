@@ -35,11 +35,40 @@ gameState.shieldUntil = (parsed && parsed.shieldUntil) || gameState.shieldUntil 
   } else if (typeof gameState.hqUpgrade === "undefined") {
     gameState.hqUpgrade = null;
   }
+  if (gameState.hqUpgrade && typeof gameState.hqUpgrade === "object") {
+    const up = gameState.hqUpgrade;
+    const totalSec = Math.max(1, Number(up.totalSec) || 60);
+    const startedAt = Number(up.startedAt);
+    let endsAt = Number(up.endsAt);
+    if (!Number.isFinite(endsAt)) {
+      endsAt = Number.isFinite(startedAt) ? startedAt + totalSec * 1000 : Date.now();
+    }
+    up.totalSec = totalSec;
+    up.startedAt = Number.isFinite(startedAt) ? startedAt : Math.max(0, endsAt - totalSec * 1000);
+    up.endsAt = endsAt;
+  }
 
-  if (parsed && parsed.activeLaunder && parsed.activeLaunder.grossAmount > 0) {
+  if (parsed && parsed.activeLaunder && Number(parsed.activeLaunder.grossAmount) > 0) {
     gameState.activeLaunder = parsed.activeLaunder;
   } else if (typeof gameState.activeLaunder === "undefined") {
     gameState.activeLaunder = null;
+  }
+  if (gameState.activeLaunder && typeof gameState.activeLaunder === "object") {
+    const ln = gameState.activeLaunder;
+    const gross = Math.max(0, Math.floor(Number(ln.grossAmount) || 0));
+    const net = Math.max(1, Math.floor(Number(ln.netAmount) || gross));
+    const totalSec = Math.max(1, Number(ln.totalSec) || 30);
+    const startedAt = Number(ln.startedAt);
+    let endsAt = Number(ln.endsAt);
+    if (!Number.isFinite(endsAt)) {
+      endsAt = Number.isFinite(startedAt) ? startedAt + totalSec * 1000 : Date.now();
+    }
+    ln.grossAmount = gross;
+    ln.netAmount = net;
+    ln.feeAmount = Math.max(0, Math.floor(Number(ln.feeAmount) || (gross - net)));
+    ln.totalSec = totalSec;
+    ln.startedAt = Number.isFinite(startedAt) ? startedAt : Math.max(0, endsAt - totalSec * 1000);
+    ln.endsAt = endsAt;
   }
 
   // Baskın ordusu, eğitim kuyruğu ve kalıcı sefer hedefi (eski kayıt uyumlu)
@@ -62,14 +91,19 @@ gameState.shieldUntil = (parsed && parsed.shieldUntil) || gameState.shieldUntil 
     q && typeof q.troopId === "string" &&
     (typeof RAID_TROOPS_DATA === "undefined" || RAID_TROOPS_DATA.some(t => t.id === q.troopId))
   );
-  if (gameState.armyQueue.length > 0 && !gameState.armyQueue[0].endsAt) {
+  if (gameState.armyQueue.length > 0) {
     const first = gameState.armyQueue[0];
     const tDef = typeof RAID_TROOPS_DATA !== "undefined" ? RAID_TROOPS_DATA.find(t => t.id === first.troopId) : null;
-    const sec = Math.max(1, Math.floor(first.unitSec || (tDef ? tDef.trainSec : 20)));
-    const now = Date.now();
+    const sec = Math.max(1, Math.floor(Number(first.unitSec) || (tDef ? tDef.trainSec : 20)));
+    const parsedEnd = Number(first.endsAt);
     first.unitSec = sec;
-    first.startedAt = now;
-    first.endsAt = now + sec * 1000;
+    if (!Number.isFinite(parsedEnd) || parsedEnd <= 0) {
+      const now = Date.now();
+      first.startedAt = now;
+      first.endsAt = now + sec * 1000;
+    } else {
+      first.endsAt = parsedEnd;
+    }
   }
 
   if (parsed && parsed.activeRaidTarget && typeof parsed.activeRaidTarget === "object") {
@@ -460,7 +494,7 @@ function completeHqUpgrade(silent = false) {
   gameState.hqUpgrade = null;
 
   if (!silent) {
-    SoundFX.playLevelUp();
+    try { SoundFX.playLevelUp(); } catch (e) {}
     const extraNote = up.bldId === "b_command"
       ? ` Artık diğer binaları <strong>Sv.${up.targetLvl}</strong> yapabilir ve <strong>${getMaxFacilitySlots()} tesis</strong> kurabilirsin!`
       : "";
@@ -483,17 +517,19 @@ function getLaunderStats() {
   const lvl = Math.max(1, (gameState.hqBuildings && gameState.hqBuildings.b_laundry) || 1);
   const pb = getPassiveBonuses();
   const cb = getCouncilBonuses();
+  const lux = typeof getLuxuryStats === "function" ? getLuxuryStats() : { launderSpeedBonus: 0 };
+  const respectSpeedBonus = lux.launderSpeedBonus || 0;
 
   // Tek seferde aklanabilecek tutar (Sv.1: $200 → Sv.10: ~$528K)
   const maxBatch = Math.floor(200 * Math.pow(2.4, lvl - 1));
   // Tam kapasite aklama süresi: Sv.1: 3dk, her seviye +3dk (ama kapasite 2.4x büyüdüğü için hız katlanır!)
   const fullBatchSec = 180 + (lvl - 1) * 180;
-  const speedMult = 1 + (cb.launderSpeedBonus || 0);
+  const speedMult = 1 + (cb.launderSpeedBonus || 0) + respectSpeedBonus;
   // Komisyon: Pasif ağaç + Bölge 5 + Aklama Merkezi seviyesi (her seviye -%0.5, min %1)
   const feeRate = Math.max(0.01, Number((pb.bankFeeRate - (lvl - 1) * 0.005).toFixed(4)));
   const ratePerMin = Math.floor((maxBatch / (fullBatchSec / 60)) * speedMult);
 
-  return { lvl, maxBatch, fullBatchSec, speedMult, feeRate, ratePerMin };
+  return { lvl, maxBatch, fullBatchSec, speedMult, respectSpeedBonus, feeRate, ratePerMin };
 }
 
 function calcLaunderQuote(amount) {
@@ -607,22 +643,25 @@ function cancelLaundering() {
 function completeLaundering(silent = false) {
   if (!gameState.activeLaunder) return null;
   const ln = gameState.activeLaunder;
+  const netAmt = Math.max(0, Math.floor(Number(ln.netAmount) || 0));
   gameState.activeLaunder = null;
-  gameState.bank = (gameState.bank || 0) + ln.netAmount;
+  gameState.bank = (gameState.bank || 0) + netAmt;
 
   if (!silent) {
-    SoundFX.playCash();
-    spawnFloatingText("hud-bank", `+${formatMoney(ln.netAmount)}`, "text-gold-400");
-    addLog(`Kara para aklandı! +${formatMoney(ln.netAmount)} güvenli Temiz Kasaya geçti.`, "gold");
-    showBanner(
-      "Para Aklandı — %100 Güvende!",
-      `<strong class="text-gold-400">+${formatMoney(ln.netAmount)}</strong> İsviçre Temiz Kasana aktarıldı. Artık hiçbir baskında yağmalanamaz!`,
-      "success"
-    );
+    try { SoundFX.playCash(); } catch (e) {}
+    try { spawnFloatingText("hud-bank", `+${formatMoney(netAmt)}`, "text-gold-400"); } catch (e) {}
+    try {
+      addLog(`Kara para aklandı! +${formatMoney(netAmt)} güvenli Temiz Kasaya geçti.`, "gold");
+      showBanner(
+        "Para Aklandı — %100 Güvende!",
+        `<strong class="text-gold-400">+${formatMoney(netAmt)}</strong> İsviçre Temiz Kasana aktarıldı. Artık hiçbir baskında yağmalanamaz!`,
+        "success"
+      );
+    } catch (e) {}
     saveGame();
     updateUI();
   }
-  return ln;
+  return { ...ln, netAmount: netAmt };
 }
 
 // İsviçre Bankası anında yatırma yerine Aklama Merkezine yönlendirir
@@ -637,14 +676,54 @@ function depositAll() {
 // ==========================================
 // 1 SANİYELİK ZAMANLAYICI & ÇEVRİMDIŞI MOTORU
 // ==========================================
+function isBaseTimerExpired(obj, now) {
+  if (!obj || typeof obj !== "object") return false;
+  const endTs = Number(obj.endsAt);
+  return !Number.isFinite(endTs) || now >= endTs;
+}
+
+function finalizeExpiredBaseSilent() {
+  const now = Date.now();
+  let changed = false;
+  if (isBaseTimerExpired(gameState.hqUpgrade, now)) {
+    const res = completeHqUpgrade(true);
+    if (res) {
+      try { addLog(`Üs inşaatı tamamlandı: ${res.bld ? res.bld.name : "Bina"} artık Seviye ${res.targetLvl}!`, "gold"); } catch (e) {}
+      changed = true;
+    }
+  }
+  if (isBaseTimerExpired(gameState.activeLaunder, now)) {
+    const ln = completeLaundering(true);
+    if (ln) {
+      try { addLog(`Kara para aklandı! +${formatMoney(ln.netAmount)} güvenli Temiz Kasaya geçti.`, "gold"); } catch (e) {}
+      changed = true;
+    }
+  }
+  if (Array.isArray(gameState.armyQueue) && gameState.armyQueue.length > 0) {
+    const armyRes = processArmyQueueUntil(now, true);
+    if (armyRes.totalCompleted > 0) {
+      try { addLog(`Kışla eğitimi tamamlandı: +${armyRes.totalCompleted} birlik göreve hazır!`, "gold"); } catch (e) {}
+      changed = true;
+    }
+  }
+  if (changed) {
+    const hudBank = document.getElementById("hud-bank");
+    if (hudBank) hudBank.textContent = formatMoney(gameState.bank);
+    const bankBal = document.getElementById("bank-page-balance");
+    if (bankBal) bankBal.textContent = formatMoney(gameState.bank);
+    saveGame();
+  }
+  return changed;
+}
+
 function tickBaseSystems() {
   const now = Date.now();
   let completedSomething = false;
-  if (gameState.hqUpgrade && now >= gameState.hqUpgrade.endsAt) {
+  if (isBaseTimerExpired(gameState.hqUpgrade, now)) {
     completeHqUpgrade(false);
     completedSomething = true;
   }
-  if (gameState.activeLaunder && now >= gameState.activeLaunder.endsAt) {
+  if (isBaseTimerExpired(gameState.activeLaunder, now)) {
     completeLaundering(false);
     completedSomething = true;
   }
@@ -656,15 +735,16 @@ function tickBaseSystems() {
 }
 
 function processBaseOffline() {
+  ensureBaseState();
   const now = Date.now();
   const rows = [];
-  if (gameState.hqUpgrade && now >= gameState.hqUpgrade.endsAt) {
+  if (isBaseTimerExpired(gameState.hqUpgrade, now)) {
     const res = completeHqUpgrade(true);
     if (res) {
       rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-hammer text-amber-400 mr-1.5"></i>Üs İnşaatı Bitti (${res.bld ? res.bld.name : res.bldId})</span><strong class="text-gold-400">Sv.${res.targetLvl}</strong></div>`);
     }
   }
-  if (gameState.activeLaunder && now >= gameState.activeLaunder.endsAt) {
+  if (isBaseTimerExpired(gameState.activeLaunder, now)) {
     const ln = completeLaundering(true);
     if (ln) {
       rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-money-bill-transfer text-gold-400 mr-1.5"></i>Kara Para Aklandı</span><strong class="text-gold-400">+${formatMoney(ln.netAmount)} Temiz</strong></div>`);
@@ -682,11 +762,19 @@ function processBaseOffline() {
 function updateBaseTimersUI() {
   const now = Date.now();
 
+  // Kalkan sayacı (inşaat durumundan bağımsız her saniye güncellenir)
+  const shieldEl = document.getElementById("hq-shield-timer");
+  if (shieldEl && typeof getShieldRemainingSec === "function") {
+    const sRem = getShieldRemainingSec();
+    shieldEl.textContent = sRem > 0 ? formatDuration(sRem) : "Kalkan Yok";
+  }
+
   // İnşaat sayacı
   let minSecForNav = null;
   if (gameState.hqUpgrade) {
-    const remSec = Math.max(0, Math.ceil((gameState.hqUpgrade.endsAt - now) / 1000));
-    const tot = Math.max(1, gameState.hqUpgrade.totalSec || 1);
+    const endTs = Number(gameState.hqUpgrade.endsAt);
+    const remSec = Number.isFinite(endTs) ? Math.max(0, Math.ceil((endTs - now) / 1000)) : 0;
+    const tot = Math.max(1, Number(gameState.hqUpgrade.totalSec) || 1);
     const pct = Math.min(100, Math.round(((tot - remSec) / tot) * 100));
     minSecForNav = remSec;
 
@@ -694,17 +782,13 @@ function updateBaseTimersUI() {
     const bEl = document.getElementById("hq-build-bar");
     if (tEl) tEl.textContent = formatDuration(remSec);
     if (bEl) bEl.style.width = `${pct}%`;
-const shieldEl = document.getElementById("hq-shield-timer");
-  if (shieldEl && typeof getShieldRemainingSec === "function") {
-    const sRem = getShieldRemainingSec();
-    shieldEl.textContent = sRem > 0 ? formatDuration(sRem) : "Kalkan Yok";
-  }
   }
 
   // Aklama sayacı
   if (gameState.activeLaunder) {
-    const remSec = Math.max(0, Math.ceil((gameState.activeLaunder.endsAt - now) / 1000));
-    const tot = Math.max(1, gameState.activeLaunder.totalSec || 1);
+    const endTs = Number(gameState.activeLaunder.endsAt);
+    const remSec = Number.isFinite(endTs) ? Math.max(0, Math.ceil((endTs - now) / 1000)) : 0;
+    const tot = Math.max(1, Number(gameState.activeLaunder.totalSec) || 1);
     const pct = Math.min(100, Math.round(((tot - remSec) / tot) * 100));
     if (minSecForNav === null || remSec < minSecForNav) minSecForNav = remSec;
 
@@ -751,13 +835,17 @@ const shieldEl = document.getElementById("hq-shield-timer");
 // BANKA SEKMESİNE KARA PARA AKLAMA KÖPRÜSÜ
 // ==========================================
 function renderBankLaunderBridge() {
+  ensureBaseState();
+  finalizeExpiredBaseSilent();
   const bridge = document.getElementById("bank-launder-bridge");
   if (!bridge) return;
   const st = getLaunderStats();
   const feePct = (st.feeRate * 100).toFixed(1).replace(".0", "");
+  const feeLabel = document.getElementById("bank-fee-label");
+  if (feeLabel) feeLabel.textContent = `%${feePct}`;
 
   if (gameState.activeLaunder) {
-    const remSec = Math.max(0, Math.ceil((gameState.activeLaunder.endsAt - Date.now()) / 1000));
+    const remSec = Math.max(0, Math.ceil((Number(gameState.activeLaunder.endsAt) - Date.now()) / 1000));
     bridge.innerHTML = `
       <div class="bg-amber-950/35 border border-gold-500/50 rounded-xl p-3 space-y-2 text-xs">
         <div class="flex items-center justify-between">
@@ -793,6 +881,7 @@ function renderBankLaunderBridge() {
 // ==========================================
 function renderHeadquarters() {
   ensureBaseState();
+  finalizeExpiredBaseSilent();
   const headerPanel = document.getElementById("hq-header-panel");
   const mainContent = document.getElementById("hq-main-content");
   if (!headerPanel || !mainContent) return;
@@ -974,6 +1063,7 @@ function renderHeadquarters() {
           <div class="flex flex-wrap gap-2 text-xs">
             <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Sefer Limiti: <strong class="text-gold-400">${formatMoney(lStats.maxBatch)}</strong></span>
             <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Komisyon: <strong class="text-crimson-400">%${feePctStr}</strong></span>
+            ${lStats.respectSpeedBonus > 0 ? `<span class="bg-purple-950/70 border border-purple-700/50 px-2.5 py-1 rounded-lg text-purple-300">İtibar Hızı: <strong>+%${Math.round(lStats.respectSpeedBonus * 100)}</strong></span>` : ""}
             <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Kirli Paran: <strong class="text-emerald-400">${formatMoney(gameState.cash)}</strong></span>
           </div>
         </div>
