@@ -46,8 +46,13 @@ plannedHeistCooldowns: {},
 contracts: [],
 contractsCompleted: 0,
 barbutStreak: 0,
-hqBuilt: false,
-hqBuildings: { b_command: 1, b_heist_room: 0, b_armory: 0, b_logistics: 0 },
+hqBuilt: true,
+hqBuildings: { b_command: 1, b_laundry: 1, b_barracks: 1, b_vault: 0, b_defense_wall: 0, b_heist_room: 0, b_armory: 0, b_logistics: 0 },
+hqUpgrade: null,
+activeLaunder: null,
+raidArmy: {},
+armyQueue: [],
+activeRaidTarget: null,
 heistCrew: {},
 heistVaultCash: 0,
 heistVaultXp: 0,
@@ -126,6 +131,7 @@ m.xp = (m.tier || 0) * stepVal + (m.count || 0);
 }
 }
 gameState.hqBuildings = { ...DEFAULT_STATE.hqBuildings, ...(parsed.hqBuildings || {}) };
+if (typeof ensureBaseState === "function") ensureBaseState(parsed);
 gameState.heistCrew = parsed.heistCrew || {};
 gameState.propertyUpgrades = parsed.propertyUpgrades || {};
 gameState.clubStock = parsed.clubStock || {};
@@ -233,7 +239,8 @@ warLootBonus: isCouncilActive("capo_luca") ? 0.15 : 0,
 bribeDiscount: isCouncilActive("capo_tom") ? 0.30 : 0,
 autoWantedDecay: isCouncilActive("capo_tom"),
 propIncomeBonus: isCouncilActive("capo_salvatore") ? 0.18 : 0,
-autoBankFraction: isCouncilActive("capo_salvatore") ? 0.25 : 0,
+autoBankFraction: 0,
+launderSpeedBonus: isCouncilActive("capo_salvatore") ? 0.25 : 0,
 jobChanceAdd: isCouncilActive("capo_elena") ? 6 : 0,
 jobCashBonus: isCouncilActive("capo_elena") ? 0.15 : 0,
 damageReduction: isCouncilActive("capo_marco") ? 0.35 : 0
@@ -515,11 +522,12 @@ equippedDetails[item.id] = usedTotal;
 }
 });
 const armoryLvl = gameState.hqBuilt ? ((gameState.hqBuildings && gameState.hqBuildings.b_armory) || 0) : 0;
+const wallLvl = gameState.hqBuilt ? ((gameState.hqBuildings && gameState.hqBuildings.b_defense_wall) || 0) : 0;
 const hqBonus = armoryLvl * 10;
 const cb = getCouncilBonuses();
 const pb = getPassiveBonuses();
 const rawAttack = gameState.baseAttack + equipAtk + hqBonus + cb.extraAtk;
-const rawDefense = gameState.baseDefense + equipDef + hqBonus + cb.extraDef;
+const rawDefense = gameState.baseDefense + equipDef + hqBonus + (wallLvl * 8) + cb.extraDef;
 return {
 totalAttack: Math.floor(rawAttack * pb.atkMult),
 totalDefense: Math.floor(rawDefense * pb.defMult),
@@ -2612,6 +2620,8 @@ if (clubTimerEl) {
 clubTimerEl.textContent = gameState.intoxication > 0 ? `(-%5 için ${formatTime(gameState.timers.intox)})` : "(Ayık)";
 }
 if (tickActiveWork()) changed = true;
+if (typeof tickBaseSystems === "function" && tickBaseSystems()) changed = true;
+if (typeof updateBaseTimersUI === "function") updateBaseTimersUI();
 updateWorkTickDisplay();
 if (changed) {
   saveGame();
@@ -4681,6 +4691,7 @@ btnConn.innerHTML = `Bağlantı Satın Al (${formatMoney(connCost)})`;
 }
 document.getElementById("bribe-cost").textContent = heat > 0 ? formatMoney(bribeCost) : "$0";
 document.getElementById("btn-bribe-police").disabled = heat <= 0 || gameState.cash < bribeCost;
+if (typeof renderBankLaunderBridge === "function") renderBankLaunderBridge();
 }
 // ==========================================
 // 8. MODAL VE SIFIRLAMA İŞLEMLERİ
@@ -4931,9 +4942,10 @@ if (fullMins > 0 && gameState.hqBuilt && heistStats.totalCrew > 0) {
 const gainedE = gameState.energy - oldE;
 const gainedS = gameState.stamina - oldS;
 const gainedH = gameState.health - oldH;
+const offlineBaseRows = typeof processBaseOffline === "function" ? processBaseOffline() : [];
 
 // 👇 BURAYA "|| offlineClubSalesCash > 0" EKLENDİ
-if (gainedE > 0 || gainedS > 0 || gainedH > 0 || offlineVaultCash > 0 || offlineBankCash > 0 || offlineStockAdded > 0 || offlineHeistCash > 0 || offlineWorkDone || offlineClubSalesCash > 0) {
+if (gainedE > 0 || gainedS > 0 || gainedH > 0 || offlineVaultCash > 0 || offlineBankCash > 0 || offlineStockAdded > 0 || offlineHeistCash > 0 || offlineBaseRows.length > 0 || offlineWorkDone || offlineClubSalesCash > 0) {
   const hrs = Math.floor(elapsed / 3600);
   const mins = Math.floor((elapsed % 3600) / 60);
   const durText = hrs > 0 ? `${hrs} saat ${mins} dakika` : `${mins} dakika`;
@@ -4949,6 +4961,7 @@ if (gainedE > 0 || gainedS > 0 || gainedH > 0 || offlineVaultCash > 0 || offline
   if (offlineHeistCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-mask text-amber-400 mr-1.5"></i>Karargah Soygun Kasası</span><strong class="text-gold-400">+${formatMoney(offlineHeistCash)} & +${offlineHeistXp} XP</strong></div>`);
   // 👇 BURAYA KULÜP SATIŞ SATIRI EKLENDİ
   if (offlineClubSalesCash > 0) rows.push(`<div class="flex justify-between"><span><i class="fa-solid fa-champagne-glasses text-purple-400 mr-1.5"></i>Gece Kulübü Satış Hasılatı</span><strong class="text-emerald-400">+${formatMoney(offlineClubSalesCash)}</strong></div>`);
+rows.push(...offlineBaseRows);
 
   document.getElementById("offline-summary-list").innerHTML = rows.join("");
   document.getElementById("modal-offline").classList.remove("hidden");
@@ -6360,6 +6373,9 @@ chosenSave.name = getDisplayUsername(user);
 }
 
 hydrateGameState(chosenSave, showOfflineModal);
+if (typeof checkIncomingRaids === "function") {
+  await checkIncomingRaids();
+}
 localStorage.setItem(localKey, JSON.stringify(gameState));
 await pushSaveToCloud();
 updateAuthHUD();
@@ -6393,14 +6409,24 @@ updateAuthHUD();
 try {
 const stats = calculateTotalStats();
 const lux = getLuxuryStats();
+const baseDef = typeof getBaseDefenseStats === "function"
+  ? getBaseDefenseStats()
+  : { baseDefense: 35, lootableDirty: 0, lootableVault: 0 };
 const payload = {
-user_id: currentAuthUser.id,
-username: (gameState.name || getDisplayUsername(currentAuthUser)).trim().slice(0, 24),
-level: gameState.level,
-power: stats.totalAttack + stats.totalDefense,
-respect: lux.totalRespect,
-save_data: gameState,
-updated_at: new Date().toISOString()
+  user_id: currentAuthUser.id,
+  username: (gameState.name || getDisplayUsername(currentAuthUser)).trim().slice(0, 24),
+  level: gameState.level,
+  power: stats.totalAttack + stats.totalDefense,
+  respect: lux.totalRespect,
+  base_level: (gameState.hqBuildings && gameState.hqBuildings.b_command) || 1,
+  base_defense: baseDef.baseDefense,
+  lootable_dirty: baseDef.lootableDirty,
+  lootable_vault: baseDef.lootableVault,
+  shield_until: gameState.shieldUntil && gameState.shieldUntil > Date.now()
+    ? new Date(gameState.shieldUntil).toISOString()
+    : null,
+  save_data: gameState,
+  updated_at: new Date().toISOString()
 };
 const { error } = await supabaseClient
 .from("player_saves")

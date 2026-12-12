@@ -15,7 +15,10 @@ const AD_LIMITS = {
   wanted: 3,
   intox: 3,
   work: 5,
-  heist_cd: 4
+  heist_cd: 4,
+  hq_build: 4,
+  launder: 4,
+  army_train: 4
 };
 
 let adMobReady = false;
@@ -97,6 +100,18 @@ function validateAdEligibility(rewardType, payload = {}) {
     if (!hid || cd <= 0) return "Bu büyük vurgun zaten hazır!";
     const st = ensureAdState();
     if (st.heistAdUsed[hid]) return "Bu bekleme süresini zaten reklamla kısalttın.";
+  }
+if (rewardType === "hq_build") {
+    if (!gameState.hqUpgrade) return "Şu an devam eden bir üs inşaatı yok.";
+    if (gameState.hqUpgrade.adBoosted) return "Bu inşaatın süresini zaten reklamla kısalttın.";
+  }
+  if (rewardType === "launder") {
+    if (!gameState.activeLaunder) return "Şu an aktif bir kara para aklama işlemi yok.";
+    if (gameState.activeLaunder.adBoosted) return "Bu aklama işlemini zaten reklamla hızlandırdın.";
+  }
+  if (rewardType === "army_train") {
+    if (!Array.isArray(gameState.armyQueue) || gameState.armyQueue.length === 0) return "Şu an kışlada aktif bir asker eğitimi bulunmuyor.";
+    if (!gameState.armyQueue.some(q => !q.adBoosted)) return "Mevcut eğitim kuyruğunu zaten reklamla hızlandırdın.";
   }
   return null;
 }
@@ -274,6 +289,48 @@ function grantAdBonus(rewardType, payload = {}) {
     SoundFX.playCash();
     addLog(`Ödüllü reklam ile Büyük Vurgun bekleme süresi %50 kısaltıldı (-${formatTime(reduced)}).`, "gold");
     showBanner("Ekip Hızlandı!", `Büyük vurgun bekleme süresi <strong>%50 kısaltıldı</strong> (Kalan: <strong>${formatTime(gameState.plannedHeistCooldowns[hid])}</strong>).`, "success");
+} else if (rewardType === "hq_build") {
+    const up = gameState.hqUpgrade;
+    const remMs = Math.max(1000, up.endsAt - Date.now());
+    const cutMs = Math.floor(remMs / 2);
+    up.endsAt = Date.now() + Math.max(1000, remMs - cutMs);
+    up.adBoosted = true;
+    const cutTxt = typeof formatDuration === "function" ? formatDuration(Math.floor(cutMs / 1000)) : formatTime(Math.floor(cutMs / 1000));
+    SoundFX.playCash();
+    addLog(`Ödüllü reklam ile üs inşaat süresi %50 kısaltıldı (-${cutTxt}).`, "gold");
+    showBanner("İnşaat Hızlandırıldı!", `Kalan inşaat süren <strong>%50 kısaltıldı</strong> (-${cutTxt})!`, "success");
+  } else if (rewardType === "launder") {
+    const ln = gameState.activeLaunder;
+    const remMs = Math.max(1000, ln.endsAt - Date.now());
+    const cutMs = Math.floor(remMs / 2);
+    ln.endsAt = Date.now() + Math.max(1000, remMs - cutMs);
+    ln.adBoosted = true;
+    const cutTxt = typeof formatDuration === "function" ? formatDuration(Math.floor(cutMs / 1000)) : formatTime(Math.floor(cutMs / 1000));
+    SoundFX.playCash();
+    addLog(`Ödüllü reklam ile kara para aklama süresi %50 kısaltıldı (-${cutTxt}).`, "gold");
+    showBanner("Aklama Hızlandırıldı!", `Kara para aklama süren <strong>%50 kısaltıldı</strong> (-${cutTxt})!`, "success");
+  } else if (rewardType === "army_train") {
+    const now = Date.now();
+    let totalCutSec = 0;
+    gameState.armyQueue.forEach((item, idx) => {
+      if (item.adBoosted) return;
+      if (idx === 0 && item.endsAt) {
+        const remMs = Math.max(1000, item.endsAt - now);
+        const cutMs = Math.floor(remMs / 2);
+        item.endsAt = now + Math.max(1000, remMs - cutMs);
+        totalCutSec += Math.floor(cutMs / 1000);
+      } else {
+        const origSec = Math.max(1, Math.floor(item.unitSec || 20));
+        const cutSec = Math.floor(origSec / 2);
+        item.unitSec = Math.max(1, origSec - cutSec);
+        totalCutSec += cutSec;
+      }
+      item.adBoosted = true;
+    });
+    const cutTxt = typeof formatDuration === "function" ? formatDuration(Math.max(1, totalCutSec)) : formatTime(Math.max(1, totalCutSec));
+    SoundFX.playCash();
+    addLog(`Ödüllü reklam ile kışla eğitim kuyruğu %50 hızlandırıldı (-${cutTxt}).`, "gold");
+    showBanner("Kışla Hızlandırıldı!", `Asker eğitim kuyruğun <strong>%50 kısaltıldı</strong> (-${cutTxt})!`, "success");
   }
 
   saveGame();

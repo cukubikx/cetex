@@ -117,7 +117,7 @@ tailwind.config = {
 <i class="fa-solid fa-money-bill-wave text-emerald-400 group-hover:scale-110 transition-transform"></i>
 <div>
 <div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
-<span>Nakit</span>
+<span>Kirli Para</span>
 <i class="fa-solid fa-building-columns text-[8px] text-emerald-400/70"></i>
 </div>
 <div id="hud-cash" class="font-bold text-emerald-400">$15</div>
@@ -127,7 +127,7 @@ tailwind.config = {
 <i class="fa-solid fa-vault text-gold-400 group-hover:scale-110 transition-transform"></i>
 <div>
 <div class="text-[10px] text-zinc-400 leading-none flex items-center gap-1">
-<span>Banka</span>
+<span>Temiz Para</span>
 <i class="fa-solid fa-arrow-up-right-from-square text-[8px] text-gold-400/70"></i>
 </div>
 <div id="hud-bank" class="font-bold text-gold-400">$0</div>
@@ -243,8 +243,9 @@ tailwind.config = {
 <span id="nav-income-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 lg:ml-auto"></span>
 </button>
 <button onclick="switchTab('hq')" id="nav-hq" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
-<i class="fa-solid fa-chess-rook text-amber-400 w-4 text-center"></i> <span>Üs / Karargah</span>
-<span id="nav-heist-dot" class="hidden w-2 h-2 rounded-full bg-amber-400 lg:ml-auto"></span>
+  <i class="fa-solid fa-chess-rook text-amber-400 w-4 text-center"></i> <span>Üs / Karargah</span>
+  <span id="nav-hq-timer" class="hidden text-[10px] font-mono font-black bg-amber-500 text-noir-950 px-1.5 py-0.2 rounded-full lg:ml-auto">00:00</span>
+  <span id="nav-heist-dot" class="hidden w-2 h-2 rounded-full bg-amber-400 lg:ml-auto"></span>
 </button>
 <button onclick="switchTab('club')" id="nav-club" class="nav-btn flex-shrink-0 lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 text-left transition-all bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700/60 relative">
 <i class="fa-solid fa-martini-glass-citrus text-purple-400 w-4 text-center"></i> <span>Gece Kulübü</span>
@@ -939,11 +940,12 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
 </div>
 </div>
 <div class="grid grid-cols-2 gap-2.5">
-<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Üzerindeki Nakit</span><div id="bank-page-cash" class="text-base font-extrabold text-emerald-400 mt-0.5">$15</div></div>
-<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Banka Bakiyesi</span><div id="bank-page-balance" class="text-base font-extrabold text-gold-400 mt-0.5">$0</div></div>
+<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Kirli Para (Riskli)</span><div id="bank-page-cash" class="text-base font-extrabold text-emerald-400 mt-0.5">$15</div></div>
+<div class="bg-noir-950 p-3 rounded-xl border border-noir-800"><span class="text-[11px] text-zinc-400">Temiz Para (Güvende)</span><div id="bank-page-balance" class="text-base font-extrabold text-gold-400 mt-0.5">$0</div></div>
 </div>
 <div class="space-y-1.5">
-<label id="bank-deposit-label" class="text-xs font-semibold text-zinc-300">Para Yatır (%10 Komisyon)</label>
+<span id="bank-deposit-label" class="hidden"></span>
+<div id="bank-launder-bridge" class="space-y-2"></div>
 <div class="flex gap-1.5">
 <input type="number" id="input-deposit" min="1" placeholder="Miktar..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
 <button onclick="depositMoney()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-noir-950 font-bold text-xs">Yatır</button>
@@ -1277,8 +1279,49 @@ Enerjin bittiğinde, alkol toleransın dolduğunda veya polis peşindeyken kısa
   </div>
 </div>
 
+<!-- SEFER / ÜS BASKINI MODALI -->
+<div id="modal-raid" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="glass-panel rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 border-2 border-crimson-600/70 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-noir-800 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-crimson-600/20 border border-crimson-500/60 flex items-center justify-center text-crimson-400 text-lg">
+          <i class="fa-solid fa-crosshairs"></i>
+        </span>
+        <div>
+          <h3 class="font-mafia text-lg font-black text-white">Sefer — Rakip Üs Baskını</h3>
+          <p class="text-[11px] text-zinc-400">Rastgele oyuncu üssü ara, savunmasını kır ve kirli parasını yağmala!</p>
+        </div>
+      </div>
+      <button onclick="closeRaidModal()" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="raid-modal-body"></div>
+  </div>
+</div>
+
+<!-- SAVUNMA & SEFER GÜNLÜĞÜ MODALI -->
+<div id="modal-raid-log" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="glass-panel rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-sky-600/50 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-noir-800 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/50 flex items-center justify-center text-sky-400 text-lg">
+          <i class="fa-solid fa-shield-halved"></i>
+        </span>
+        <div>
+          <h3 class="font-mafia text-lg font-bold text-white">Baskın & Savunma Günlüğü</h3>
+          <p class="text-[11px] text-zinc-400">Yaptığın seferler ve sana saldıran rakipler (İntikam alabilirsin).</p>
+        </div>
+      </div>
+      <button onclick="closeModal('modal-raid-log')" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="raid-log-list" class="space-y-2 max-h-[360px] overflow-y-auto pr-1"></div>
+    <button onclick="closeModal('modal-raid-log')" class="w-full py-2.5 rounded-xl bg-noir-850 hover:bg-noir-800 text-zinc-200 font-bold text-xs">Kapat</button>
+  </div>
+</div>
+
 <script src="data.js"></script>
 <script src="game.js"></script>
+<script src="base.js"></script>
+<script src="raid.js"></script>
 <script src="ads.js"></script>
 </body>
 </html>
