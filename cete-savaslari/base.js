@@ -666,6 +666,7 @@ function completeLaundering(silent = false) {
 
 // İsviçre Bankası anında yatırma yerine Aklama Merkezine yönlendirir
 function depositMoney() {
+  activeHqSubTab = "launder";
   switchTab("hq");
   showBanner("Kara Para Aklama Gerekli!", "Parayı güvenli Temiz Kasaya almak için <strong>Üs / Karargah → Kara Para Aklama Merkezi</strong> üzerinden zamanla aklamalısın.", "info");
 }
@@ -847,29 +848,29 @@ function renderBankLaunderBridge() {
   if (gameState.activeLaunder) {
     const remSec = Math.max(0, Math.ceil((Number(gameState.activeLaunder.endsAt) - Date.now()) / 1000));
     bridge.innerHTML = `
-      <div class="bg-amber-950/35 border border-gold-500/50 rounded-xl p-3 space-y-2 text-xs">
+      <div class="bg-noir-950 border border-white/[0.08] border-l-[3px] !border-l-emerald-500 rounded-lg p-2.5 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-extrabold text-gold-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Aklama Sürüyor</span>
-          <span id="bank-launder-timer" class="font-mono font-black text-white">${formatDuration(remSec)}</span>
+          <span class="font-bold text-emerald-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Aklama Sürüyor</span>
+          <span id="bank-launder-timer" class="font-mono font-bold text-white">${formatDuration(remSec)}</span>
         </div>
         <p class="text-[11px] text-zinc-300"><strong>${formatMoney(gameState.activeLaunder.netAmount)}</strong> Temiz Para hesabına geçmek üzere.</p>
-        <button onclick="switchTab('hq')" class="w-full py-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-noir-950 font-extrabold text-xs">
+        <button onclick="activeHqSubTab='launder'; switchTab('hq')" class="ui-btn-primary ui-btn-gold w-full">
           Üs / Aklama Merkezine Git →
         </button>
       </div>
     `;
   } else {
     bridge.innerHTML = `
-      <div class="bg-noir-950/90 border border-amber-700/40 rounded-xl p-3 space-y-2 text-xs">
+      <div class="bg-noir-950 border border-white/[0.08] rounded-lg p-2.5 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-amber-300"><i class="fa-solid fa-money-bill-transfer mr-1"></i>Para Yatırma = Aklama</span>
-          <span class="text-[10px] font-bold text-zinc-400">Komisyon: %${feePct}</span>
+          <span class="font-bold text-zinc-200"><i class="fa-solid fa-money-bill-transfer text-gold-400 mr-1"></i>Kara Para Aklama</span>
+          <span class="ui-pill !text-[10px]">Komisyon: %${feePct}</span>
         </div>
-        <p class="text-[11px] text-zinc-400 leading-relaxed">
-          Kirli paranı doğrudan bankaya yatıramazsın! <strong>Üs → Kara Para Aklama Merkezi</strong> (Sv.${st.lvl}) üzerinden zamanla aklayarak <strong>%100 yağmalanamaz</strong> hale getir.
+        <p class="text-[11px] text-zinc-400 leading-snug">
+          Kirli paranı <strong>Üs → Aklama Merkezi</strong> (Sv.${st.lvl}) üzerinden zamanla aklayarak %100 yağmalanamaz hale getir.
         </p>
-        <button onclick="switchTab('hq')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow">
-          <i class="fa-solid fa-chess-rook mr-1"></i> Kara Para Aklamaya Git (Limit: ${formatMoney(st.maxBatch)})
+        <button onclick="activeHqSubTab='launder'; switchTab('hq')" class="ui-btn-primary ui-btn-gold w-full">
+          <i class="fa-solid fa-chess-rook"></i> Aklama Merkezine Git (Limit: ${formatMoney(st.maxBatch)})
         </button>
       </div>
     `;
@@ -879,6 +880,15 @@ function renderBankLaunderBridge() {
 // ==========================================
 // ÜS / KARARGAH ARAYÜZ RENDER (OVERRIDE)
 // ==========================================
+let activeHqSubTab = "launder";
+
+function switchHqSubTab(sub) {
+  if (sub !== "launder" && sub !== "buildings" && sub !== "crew") return;
+  activeHqSubTab = sub;
+  if (typeof SoundFX !== "undefined" && SoundFX.playClick) SoundFX.playClick();
+  renderHeadquarters();
+}
+
 function renderHeadquarters() {
   ensureBaseState();
   finalizeExpiredBaseSilent();
@@ -895,220 +905,119 @@ function renderHeadquarters() {
   const hasVaultLoot = vaultCash > 0 || vaultXp > 0;
   const defStats = getBaseDefenseStats();
   const lStats = getLaunderStats();
+  const shieldSec = typeof getShieldRemainingSec === "function" ? getShieldRemainingSec() : 0;
 
-  // 1) ÜST BANNER: KOMUTA SEVİYESİ, ÜS SAVUNMASI & YAĞMA RİSKİ
+  // 1) İNCE ÜST ÖZET ŞERİDİ: KOMUTA SV, SAVUNMA, RİSK, TEMİZ PARA + SEFER & KALKAN & GANİMET
   headerPanel.innerHTML = `
-    <img src="assets/hq-bunker.jpg" alt="Yeraltı Karargahı" class="noir-banner-bg" onerror="this.style.display='none'" />
-    <div class="noir-banner-overlay"></div>
-    <div class="relative z-10 space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="w-12 h-12 rounded-xl bg-amber-500/20 border border-gold-400/60 flex items-center justify-center text-gold-400 text-2xl shadow-lg flex-shrink-0">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2 mr-1">
+          <span class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-gold-400 text-sm flex-shrink-0">
             <i class="fa-solid fa-chess-rook"></i>
           </span>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-mafia text-xl font-black text-white drop-shadow">Yeraltı Üssü • Komuta Sv.${cmdLvl}</h2>
-              <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gold-500 text-noir-950">Bina Sınırı: Sv.${cmdLvl}</span>
-            </div>
-            <p class="text-xs text-zinc-200 mt-0.5 drop-shadow">
-              Tesis Limiti: <strong class="text-emerald-400">${builtFacs}/${maxSlots}</strong> •
-              Soygun Ekibi: <strong class="text-amber-400">${heistStats.totalCrew} Kişi</strong> •
-              Aklama Hızı: <strong class="text-sky-400">${formatMoney(lStats.ratePerMin)}/dk</strong>
-            </p>
+          <div class="leading-tight">
+            <h2 class="font-mafia text-sm font-bold text-white whitespace-nowrap">Yeraltı Üssü</h2>
+            <span class="text-[10px] font-bold text-gold-400">Komuta Sv.${cmdLvl}</span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-          <button onclick="openRaidExpedition()" class="px-4 py-3 rounded-xl bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 text-white font-extrabold text-xs sm:text-sm shadow-lg border border-crimson-400/50 transition-all flex items-center gap-2 whitespace-nowrap">
-            <i class="fa-solid fa-crosshairs"></i> Sefer Başlat (Üs Baskını)
-          </button>
-          <button onclick="openRaidLogModal()" class="px-3.5 py-3 rounded-xl bg-noir-950/90 hover:bg-noir-800 border border-noir-700 text-zinc-200 font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap" title="Saldırı & Savunma Geçmişi">
-            <i class="fa-solid fa-shield-halved text-sky-400"></i>
-            <span id="hq-shield-timer" class="font-mono">${typeof getShieldRemainingSec === "function" && getShieldRemainingSec() > 0 ? formatDuration(getShieldRemainingSec()) : "Kalkan Yok"}</span>
-          </button>
-          <button onclick="collectHeistLoot()" ${!hasVaultLoot ? "disabled" : ""} class="px-4 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow-lg transition-all flex items-center gap-1.5 whitespace-nowrap">
-            <i class="fa-solid fa-sack-dollar"></i> Ganimet (${formatMoney(vaultCash)})
-          </button>
-        </div>
+        <span class="ui-pill" title="Kışla Garnizonu: +${(defStats.armyDefense || 0).toLocaleString()} Savunma">
+          <i class="fa-solid fa-shield-halved text-sky-400 text-[10px]"></i>
+          <span class="text-zinc-400">Savunma</span>
+          <strong class="text-white">${defStats.baseDefense.toLocaleString()}</strong>
+        </span>
+        <span class="ui-pill" title="Kirli %${defStats.dirtyLootPct} + Haraç %40 • Mahzen Koruması: ${formatMoney(defStats.protectedFloor)}">
+          <i class="fa-solid fa-triangle-exclamation text-crimson-400 text-[10px]"></i>
+          <span class="text-zinc-400">Risk</span>
+          <strong class="text-crimson-300">${formatMoney(defStats.totalLootRisk)}</strong>
+        </span>
+        <span class="ui-pill" title="%100 Yağmalanamaz Temiz Kasa">
+          <i class="fa-solid fa-lock text-gold-400 text-[10px]"></i>
+          <span class="text-zinc-400">Temiz</span>
+          <strong class="text-gold-400">${formatMoney(gameState.bank)}</strong>
+        </span>
       </div>
-
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-        <div class="bg-noir-950/90 border border-sky-700/40 rounded-xl p-2.5">
-          <span class="text-[10px] text-zinc-400 block">Üs Savunma Gücü</span>
-          <strong class="text-sky-400 text-sm"><i class="fa-solid fa-shield-halved mr-1"></i>${defStats.baseDefense.toLocaleString()}</strong>
-          <span class="block text-[9px] text-zinc-500">Kışla Garnizonu: +${(defStats.armyDefense || 0).toLocaleString()}</span>
-        </div>
-        <div class="bg-noir-950/90 border border-crimson-700/50 rounded-xl p-2.5">
-          <span class="text-[10px] text-zinc-400 block">Yağmalanabilir Risk</span>
-          <strong class="text-crimson-400 text-sm"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${formatMoney(defStats.totalLootRisk)}</strong>
-          <span class="block text-[9px] text-zinc-500">Kirli %${defStats.dirtyLootPct} + Haraç %40</span>
-        </div>
-        <div class="bg-noir-950/90 border border-amber-700/40 rounded-xl p-2.5">
-          <span class="text-[10px] text-zinc-400 block">Mahzen Koruması</span>
-          <strong class="text-amber-400 text-sm">${formatMoney(defStats.protectedFloor)}</strong>
-          <span class="block text-[9px] text-zinc-500">Çalınamayan Kirli Taban</span>
-        </div>
-        <div class="bg-noir-950/90 border border-gold-500/40 rounded-xl p-2.5">
-          <span class="text-[10px] text-zinc-400 block">Güvenli Temiz Para</span>
-          <strong class="text-gold-400 text-sm"><i class="fa-solid fa-lock mr-1"></i>${formatMoney(gameState.bank)}</strong>
-          <span class="block text-[9px] text-zinc-500">%100 Yağmalanamaz</span>
-        </div>
+      <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+        <button onclick="openRaidExpedition()" class="ui-btn-primary whitespace-nowrap">
+          <i class="fa-solid fa-crosshairs"></i> Sefer Başlat
+        </button>
+        <button onclick="openRaidLogModal()" class="ui-btn-secondary whitespace-nowrap" title="Kalkan Durumu & Saldırı/Savunma Geçmişi">
+          <i class="fa-solid fa-shield-halved text-sky-400"></i>
+          <span id="hq-shield-timer" class="font-mono">${shieldSec > 0 ? formatDuration(shieldSec) : "Kalkan Yok"}</span>
+        </button>
+        <button onclick="collectHeistLoot()" ${!hasVaultLoot ? "disabled" : ""} class="${hasVaultLoot ? "ui-btn-primary ui-btn-gold" : "ui-btn-secondary"} whitespace-nowrap" title="Soygun Ekibi Ganimetini Topla">
+          <i class="fa-solid fa-sack-dollar"></i> Ganimet (${formatMoney(vaultCash)})
+        </button>
       </div>
     </div>
   `;
 
-  // 2) AKTİF İNŞAAT PANELİ (VARSAYILAN)
-  let activeBuildHtml = "";
+  // 2) CANLI DURUM ŞERİTLERİ (TÜM ALT SEKMELERDE ÜSTTE GÖRÜNÜR)
+  const liveStrips = [];
+
   if (gameState.hqUpgrade) {
     const up = gameState.hqUpgrade;
     const bld = HQ_BUILDINGS_DATA.find(b => b.id === up.bldId);
     const remSec = Math.max(0, Math.ceil((up.endsAt - Date.now()) / 1000));
     const pct = Math.min(100, Math.round(((up.totalSec - remSec) / Math.max(1, up.totalSec)) * 100));
     const buildAdRem = typeof getAdRemaining === "function" ? getAdRemaining("hq_build") : 0;
-    activeBuildHtml = `
-      <div class="glass-panel rounded-2xl p-4 sm:p-5 border-2 border-amber-500/70 bg-amber-950/15 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-gold-400 flex items-center justify-center text-gold-400 text-xl animate-pulse-fast">
-              <i class="fa-solid fa-hammer"></i>
-            </div>
-            <div>
-              <span class="text-[10px] font-black uppercase tracking-wider bg-gold-500 text-noir-950 px-2 py-0.5 rounded">İnşaat Sürüyor</span>
-              <h3 class="font-mafia text-base sm:text-lg font-bold text-white mt-0.5">${bld ? bld.name : up.bldId} → Seviye ${up.targetLvl}</h3>
-            </div>
+    liveStrips.push(`
+      <div class="ui-card border-l-[3px] !border-l-amber-500 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-hammer text-amber-400 text-xs flex-shrink-0"></i>
+            <span class="text-xs font-bold text-white truncate">İnşaat: ${bld ? bld.name : up.bldId} → Sv.${up.targetLvl}</span>
+            <span id="hq-build-timer" class="font-mono text-xs font-bold text-gold-400 bg-noir-950 border border-white/[0.08] px-2 py-0.5 rounded">${formatDuration(remSec)}</span>
           </div>
-          <div class="text-left sm:text-right">
-            <span class="text-[10px] text-zinc-400 uppercase block">Kalan Süre</span>
-            <span id="hq-build-timer" class="font-mono text-xl font-black text-gold-400">${formatDuration(remSec)}</span>
-          </div>
-        </div>
-        <div class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-noir-800">
-          <div id="hq-build-bar" class="bg-gradient-to-r from-amber-500 to-gold-400 h-full transition-all duration-300" style="width: ${pct}%"></div>
-        </div>
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          ${!up.adBoosted ? `
-            <button onclick="watchRewardedAd('hq_build')" ${buildAdRem <= 0 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs flex items-center gap-1.5">
-              <i class="fa-solid fa-clapperboard"></i> Reklam İzle: Süreyi %50 Kısalt (${buildAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.hq_build : 4})
+          <div class="flex items-center gap-1.5">
+            ${!up.adBoosted ? `
+              <button onclick="watchRewardedAd('hq_build')" ${buildAdRem <= 0 ? "disabled" : ""} class="ui-btn-primary ui-btn-gold !py-1 !px-2.5 !text-[11px]">
+                <i class="fa-solid fa-clapperboard"></i> -%50 (${buildAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.hq_build : 4})
+              </button>
+            ` : `<span class="ui-pill text-emerald-400"><i class="fa-solid fa-bolt"></i>Hızlandırıldı</span>`}
+            <button onclick="cancelHqUpgrade()" class="ui-btn-secondary !py-1 !px-2.5 !text-[11px] text-crimson-300" title="İptal Et (%50 İade)">
+              İptal
             </button>
-          ` : `<span class="text-[11px] font-bold text-emerald-400 px-3 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-700/50"><i class="fa-solid fa-bolt mr-1"></i>Hızlandırıldı</span>`}
-          <button onclick="cancelHqUpgrade()" class="px-3.5 py-2 rounded-xl bg-crimson-900/80 hover:bg-crimson-800 text-white font-bold text-xs">
-            İptal Et (%50 İade)
-          </button>
+          </div>
+        </div>
+        <div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
+          <div id="hq-build-bar" class="bg-amber-500 h-full transition-all duration-300" style="width: ${pct}%"></div>
         </div>
       </div>
-    `;
+    `);
   }
 
-  // 3) KARA PARA AKLAMA MERKEZİ PANELİ
-  const feePctStr = (lStats.feeRate * 100).toFixed(1).replace(".0", "");
-  let launderPanelHtml = "";
   if (gameState.activeLaunder) {
     const ln = gameState.activeLaunder;
     const remSec = Math.max(0, Math.ceil((ln.endsAt - Date.now()) / 1000));
     const pct = Math.min(100, Math.round(((ln.totalSec - remSec) / Math.max(1, ln.totalSec)) * 100));
     const lAdRem = typeof getAdRemaining === "function" ? getAdRemaining("launder") : 0;
-    launderPanelHtml = `
-      <div class="glass-panel rounded-2xl p-5 border-2 border-emerald-500/60 bg-emerald-950/15 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400 text-xl">
-              <i class="fa-solid fa-money-bill-transfer"></i>
-            </div>
-            <div>
-              <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-noir-950 px-2 py-0.5 rounded">Aklama İşlemi Aktif (Sv.${lStats.lvl})</span>
-              <h3 class="font-mafia text-base sm:text-lg font-bold text-white mt-0.5">
-                ${formatMoney(ln.grossAmount)} Kirli → <span class="text-gold-400">${formatMoney(ln.netAmount)} Temiz Para</span>
-              </h3>
-            </div>
+    liveStrips.push(`
+      <div class="ui-card border-l-[3px] !border-l-emerald-500 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-money-bill-transfer text-emerald-400 text-xs flex-shrink-0"></i>
+            <span class="text-xs font-bold text-white truncate">Aklama: ${formatMoney(ln.grossAmount)} → <span class="text-gold-400">${formatMoney(ln.netAmount)} Temiz</span></span>
+            <span id="hq-launder-timer" class="font-mono text-xs font-bold text-emerald-400 bg-noir-950 border border-white/[0.08] px-2 py-0.5 rounded">${formatDuration(remSec)}</span>
           </div>
-          <div class="text-left sm:text-right">
-            <span class="text-[10px] text-zinc-400 uppercase block">Kalan Süre</span>
-            <span id="hq-launder-timer" class="font-mono text-xl font-black text-emerald-400">${formatDuration(remSec)}</span>
-          </div>
-        </div>
-        <div class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-noir-800">
-          <div id="hq-launder-bar" class="bg-gradient-to-r from-emerald-500 to-gold-400 h-full transition-all duration-300" style="width: ${pct}%"></div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="text-zinc-400">Komisyon kesintisi: <strong class="text-crimson-400">-${formatMoney(ln.feeAmount)}</strong> • Tamamlanınca otomatik Temiz Kasaya geçer.</span>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
             ${!ln.adBoosted ? `
-              <button onclick="watchRewardedAd('launder')" ${lAdRem <= 0 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs flex items-center gap-1.5">
-                <i class="fa-solid fa-clapperboard"></i> Süreyi %50 Kısalt (${lAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.launder : 4})
+              <button onclick="watchRewardedAd('launder')" ${lAdRem <= 0 ? "disabled" : ""} class="ui-btn-primary ui-btn-gold !py-1 !px-2.5 !text-[11px]">
+                <i class="fa-solid fa-clapperboard"></i> -%50 (${lAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.launder : 4})
               </button>
-            ` : `<span class="text-[11px] font-bold text-emerald-400 px-3 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-700/50"><i class="fa-solid fa-bolt mr-1"></i>Hızlandırıldı</span>`}
-            <button onclick="cancelLaundering()" class="px-3.5 py-2 rounded-xl bg-noir-850 hover:bg-noir-800 border border-noir-700 text-zinc-300 font-bold text-xs">
-              İptal Et
+            ` : `<span class="ui-pill text-emerald-400"><i class="fa-solid fa-bolt"></i>Hızlandırıldı</span>`}
+            <button onclick="cancelLaundering()" class="ui-btn-secondary !py-1 !px-2.5 !text-[11px]">
+              İptal
             </button>
           </div>
         </div>
-      </div>
-    `;
-  } else {
-    const canLaunderAny = (gameState.cash || 0) >= 10;
-    const defaultVal = Math.min(gameState.cash || 0, lStats.maxBatch);
-    const defaultQuote = calcLaunderQuote(defaultVal);
-    launderPanelHtml = `
-      <div class="glass-panel rounded-2xl p-5 border border-emerald-600/45 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-noir-800 pb-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/50 flex items-center justify-center text-emerald-400 text-xl">
-              <i class="fa-solid fa-money-bill-transfer"></i>
-            </div>
-            <div>
-              <h3 class="font-mafia text-lg font-bold text-white">Kara Para Aklama Merkezi (Sv.${lStats.lvl})</h3>
-              <p class="text-xs text-zinc-400">Kirli paranı zamanla akla, baskınlarda yağmalanamaz <strong>Temiz Paraya</strong> çevir.</p>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs">
-            <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Sefer Limiti: <strong class="text-gold-400">${formatMoney(lStats.maxBatch)}</strong></span>
-            <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Komisyon: <strong class="text-crimson-400">%${feePctStr}</strong></span>
-            ${lStats.respectSpeedBonus > 0 ? `<span class="bg-purple-950/70 border border-purple-700/50 px-2.5 py-1 rounded-lg text-purple-300">İtibar Hızı: <strong>+%${Math.round(lStats.respectSpeedBonus * 100)}</strong></span>` : ""}
-            <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Kirli Paran: <strong class="text-emerald-400">${formatMoney(gameState.cash)}</strong></span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-          <div class="lg:col-span-5 flex gap-1.5">
-            <input type="number" id="launder-amount-input" min="10" max="${lStats.maxBatch}" value="${defaultVal >= 10 ? defaultVal : ""}" oninput="updateLaunderPreview()" placeholder="Aklanacak Kirli Para..." class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-          </div>
-          <div class="lg:col-span-4 flex flex-wrap gap-1.5">
-            <button onclick="setLaunderPct(0.25)" class="flex-1 py-2.5 px-2 rounded-xl bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">%25</button>
-            <button onclick="setLaunderPct(0.50)" class="flex-1 py-2.5 px-2 rounded-xl bg-noir-900 hover:bg-noir-800 border border-noir-700 text-xs font-bold text-zinc-200">%50</button>
-            <button onclick="setLaunderPct(1.00)" class="flex-1 py-2.5 px-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-700/60 text-xs font-extrabold text-emerald-300">Maks</button>
-          </div>
-          <div class="lg:col-span-3">
-            <button onclick="startLaunderingFromInput()" ${!canLaunderAny ? "disabled" : ""} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-play"></i> Aklamayı Başlat
-            </button>
-          </div>
-        </div>
-
-        <div id="launder-quote-preview" class="bg-noir-950/90 border border-noir-800 rounded-xl px-3.5 py-2.5 text-xs">
-          ${defaultVal >= 10 ? `
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span>Komisyon (%${feePctStr}): <strong class="text-crimson-400">-${formatMoney(defaultQuote.fee)}</strong></span>
-              <span>Temiz Kasaya: <strong class="text-gold-400">+${formatMoney(defaultQuote.net)}</strong></span>
-              <span>Süre: <strong class="text-sky-400">${formatDuration(defaultQuote.durationSec)}</strong></span>
-            </div>
-          ` : `<span class="text-zinc-500">Aklamak için en az <strong>$10</strong> Kirli Paraya ihtiyacın var.</span>`}
+        <div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
+          <div id="hq-launder-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: ${pct}%"></div>
         </div>
       </div>
-    `;
+    `);
   }
 
-  // 3.5) YERALTI KIŞLASI & BASKIN ORDUSU PANELİ
-  const barracksLvl = getBarracksLevel();
-  const barracksCap = getBarracksCapacity();
-  const armyStats = getRaidArmyStats(gameState.raidArmy);
   const queueStats = getArmyQueueStats();
-  const usedSpace = armyStats.totalSpace + queueStats.queuedSpace;
-  const freeSpace = Math.max(0, barracksCap - usedSpace);
-  const readyPct = Math.min(100, Math.round((armyStats.totalSpace / Math.max(1, barracksCap)) * 100));
-  const queuedPct = Math.min(100 - readyPct, Math.round((queueStats.queuedSpace / Math.max(1, barracksCap)) * 100));
-  const totalSpendableForArmy = getTotalSpendableMoney();
-
-  let armyQueueHtml = "";
   if (Array.isArray(gameState.armyQueue) && gameState.armyQueue.length > 0) {
     const head = gameState.armyQueue[0];
     const headTroop = getRaidTroopById(head.troopId);
@@ -1117,276 +1026,382 @@ function renderHeadquarters() {
     const headPct = Math.min(100, Math.round(((headTot - remSec) / headTot) * 100));
     const hasUnboosted = gameState.armyQueue.some(q => !q.adBoosted);
     const armyAdRem = typeof getAdRemaining === "function" ? getAdRemaining("army_train") : 0;
-
-    const queueChips = gameState.armyQueue.slice(0, 12).map((item, idx) => {
+    const queueChips = gameState.armyQueue.slice(0, 10).map((item, idx) => {
       const t = getRaidTroopById(item.troopId);
       return `
-        <button onclick="cancelArmyQueueItem(${idx})" title="İptal Et (%50 İade)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-noir-950 border ${idx === 0 ? "border-crimson-500/70 text-crimson-300" : "border-noir-700 text-zinc-300"} hover:border-crimson-400 text-[10px] font-bold">
-          <i class="fa-solid ${t ? t.icon : "fa-user"}"></i>
+        <button onclick="cancelArmyQueueItem(${idx})" title="İptal Et (%50 İade)" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-noir-950 border ${idx === 0 ? "border-crimson-500/60 text-crimson-300" : "border-white/[0.08] text-zinc-300"} hover:border-crimson-400 text-[10px] font-semibold">
+          <i class="fa-solid ${t ? t.icon : "fa-user"} text-[9px]"></i>
           <span>${t ? t.name : item.troopId}</span>
-          <i class="fa-solid fa-xmark text-zinc-500 ml-0.5"></i>
+          <i class="fa-solid fa-xmark text-zinc-500"></i>
         </button>
       `;
     }).join("");
-    const extraCount = gameState.armyQueue.length > 12 ? `<span class="text-[10px] text-zinc-400 font-bold px-1.5">+${gameState.armyQueue.length - 12} daha</span>` : "";
+    const extraCount = gameState.armyQueue.length > 10 ? `<span class="text-[10px] text-zinc-400 px-1">+${gameState.armyQueue.length - 10}</span>` : "";
 
-    armyQueueHtml = `
-      <div class="bg-crimson-950/20 border border-crimson-600/50 rounded-xl p-3.5 space-y-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-lg bg-crimson-600/20 border border-crimson-500/60 flex items-center justify-center text-crimson-400">
-              <i class="fa-solid ${headTroop ? headTroop.icon : "fa-person-military-rifle"}"></i>
-            </div>
-            <div>
-              <span class="text-[10px] font-black uppercase tracking-wider text-crimson-300 block">Eğitim Sürüyor (${gameState.armyQueue.length} Birlik Sırada)</span>
-              <strong class="text-xs sm:text-sm text-white">${headTroop ? headTroop.name : head.troopId}</strong>
-            </div>
+    liveStrips.push(`
+      <div class="ui-card border-l-[3px] !border-l-crimson-500 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <i class="fa-solid ${headTroop ? headTroop.icon : "fa-person-military-rifle"} text-crimson-400 text-xs flex-shrink-0"></i>
+            <span class="text-xs font-bold text-white truncate">Eğitim (${gameState.armyQueue.length}): ${headTroop ? headTroop.name : head.troopId}</span>
+            <span id="hq-army-timer" class="font-mono text-xs font-bold text-crimson-300 bg-noir-950 border border-white/[0.08] px-2 py-0.5 rounded">${formatDuration(remSec)}</span>
+            <span class="text-[10px] text-zinc-400">Toplam: <strong id="hq-army-total-timer" class="font-mono text-zinc-200">${formatDuration(queueStats.totalRemainingSec)}</strong></span>
           </div>
-          <div class="flex items-center gap-3 text-right">
-            <div>
-              <span class="text-[9px] text-zinc-400 uppercase block">Aktif Birim</span>
-              <span id="hq-army-timer" class="font-mono text-sm font-black text-crimson-400">${formatDuration(remSec)}</span>
-            </div>
-            <div class="border-l border-noir-800 pl-3">
-              <span class="text-[9px] text-zinc-400 uppercase block">Toplam Kuyruk</span>
-              <span id="hq-army-total-timer" class="font-mono text-sm font-bold text-amber-300">${formatDuration(queueStats.totalRemainingSec)}</span>
-            </div>
-          </div>
-        </div>
-        <div class="w-full bg-noir-950 h-2 rounded-full overflow-hidden border border-noir-800">
-          <div id="hq-army-bar" class="bg-gradient-to-r from-crimson-600 to-amber-400 h-full transition-all duration-300" style="width: ${headPct}%"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">${queueChips}${extraCount}</div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span class="text-[10px] text-zinc-400">Birime tıklayarak iptal edebilirsin (%50 Kirli Para iade).</span>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
             ${hasUnboosted ? `
-              <button onclick="watchRewardedAd('army_train')" ${armyAdRem <= 0 ? "disabled" : ""} class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 text-noir-950 font-extrabold text-[11px] flex items-center gap-1.5">
-                <i class="fa-solid fa-clapperboard"></i> Eğitimi %50 Hızlandır (${armyAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.army_train : 4})
+              <button onclick="watchRewardedAd('army_train')" ${armyAdRem <= 0 ? "disabled" : ""} class="ui-btn-primary ui-btn-gold !py-1 !px-2.5 !text-[11px]">
+                <i class="fa-solid fa-clapperboard"></i> -%50 (${armyAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.army_train : 4})
               </button>
-            ` : `<span class="text-[11px] font-bold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-700/50"><i class="fa-solid fa-bolt mr-1"></i>Kuyruk Hızlandırıldı</span>`}
-            <button onclick="cancelAllArmyQueue()" class="px-3 py-1.5 rounded-lg bg-noir-850 hover:bg-noir-800 border border-crimson-700/50 text-crimson-300 font-bold text-[11px]">
-              Tümünü İptal (%50 İade)
+            ` : `<span class="ui-pill text-emerald-400"><i class="fa-solid fa-bolt"></i>Hızlandırıldı</span>`}
+            <button onclick="cancelAllArmyQueue()" class="ui-btn-secondary !py-1 !px-2.5 !text-[11px] text-crimson-300" title="Tümünü İptal (%50 İade)">
+              Tümünü İptal
             </button>
           </div>
+        </div>
+        <div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
+          <div id="hq-army-bar" class="bg-crimson-500 h-full transition-all duration-300" style="width: ${headPct}%"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">${queueChips}${extraCount}</div>
+      </div>
+    `);
+  }
+
+  // 3) ÜS İÇİ 3 KOMPAKT ALT SEKME ŞERİDİ
+  const tabBtnClass = (key) => activeHqSubTab === key
+    ? "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1.5"
+    : "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1.5";
+
+  const subTabsHtml = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1 bg-noir-950 p-1 rounded-xl border border-white/[0.08] w-fit">
+        <button onclick="switchHqSubTab('launder')" class="${tabBtnClass("launder")}">
+          <i class="fa-solid fa-money-bill-transfer text-emerald-400 text-[11px]"></i> Aklama & Durum
+        </button>
+        <button onclick="switchHqSubTab('buildings')" class="${tabBtnClass("buildings")}">
+          <i class="fa-solid fa-building-shield text-gold-400 text-[11px]"></i> Üs Binaları
+          <span class="text-[10px] font-mono text-zinc-400">Sv.${cmdLvl}</span>
+        </button>
+        <button onclick="switchHqSubTab('crew')" class="${tabBtnClass("crew")}">
+          <i class="fa-solid fa-mask text-zinc-300 text-[11px]"></i> Soygun Ekibi
+          <span class="text-[10px] font-mono text-zinc-400">${heistStats.totalCrew}</span>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+        <span class="ui-pill">Tesis: <strong class="text-white">${builtFacs}/${maxSlots}</strong></span>
+        <span class="ui-pill">Mahzen: <strong class="text-amber-300">${formatMoney(defStats.protectedFloor)}</strong></span>
+        <span class="ui-pill">Aklama: <strong class="text-sky-400">${formatMoney(lStats.ratePerMin)}/dk</strong></span>
+      </div>
+    </div>
+  `;
+
+  // 4) SEÇİLİ ALT SEKME İÇERİĞİ
+  let tabBodyHtml = "";
+
+  if (activeHqSubTab === "launder") {
+    const feePctStr = (lStats.feeRate * 100).toFixed(1).replace(".0", "");
+    let launderSectionHtml = "";
+    if (gameState.activeLaunder) {
+      const ln = gameState.activeLaunder;
+      launderSectionHtml = `
+        <div class="ui-card flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-emerald-400 text-sm flex-shrink-0">
+              <i class="fa-solid fa-money-bill-transfer"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold text-white">Kara Para Aklama Merkezi (Sv.${lStats.lvl})</h3>
+              <p class="text-[11px] text-zinc-400">Aktif işlem yukarıdaki canlı şeritten takip ediliyor. Komisyon: <strong class="text-crimson-300">-${formatMoney(ln.feeAmount)}</strong></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="ui-pill">Limit: <strong class="text-gold-400">${formatMoney(lStats.maxBatch)}</strong></span>
+            <span class="ui-pill">Komisyon: <strong class="text-crimson-300">%${feePctStr}</strong></span>
+            ${lStats.respectSpeedBonus > 0 ? `<span class="ui-pill text-purple-300">İtibar: <strong>+%${Math.round(lStats.respectSpeedBonus * 100)}</strong></span>` : ""}
+          </div>
+        </div>
+      `;
+    } else {
+      const canLaunderAny = (gameState.cash || 0) >= 10;
+      const defaultVal = Math.min(gameState.cash || 0, lStats.maxBatch);
+      const defaultQuote = calcLaunderQuote(defaultVal);
+      launderSectionHtml = `
+        <div class="ui-card space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-emerald-400 text-sm flex-shrink-0">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+              </span>
+              <div>
+                <h3 class="text-xs font-bold text-white">Kara Para Aklama Merkezi (Sv.${lStats.lvl})</h3>
+                <p class="text-[11px] text-zinc-400">Kirli paranı zamanla yağmalanamaz Temiz Paraya çevir.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="ui-pill">Limit: <strong class="text-gold-400">${formatMoney(lStats.maxBatch)}</strong></span>
+              <span class="ui-pill">Komisyon: <strong class="text-crimson-300">%${feePctStr}</strong></span>
+              ${lStats.respectSpeedBonus > 0 ? `<span class="ui-pill text-purple-300">İtibar: <strong>+%${Math.round(lStats.respectSpeedBonus * 100)}</strong></span>` : ""}
+              <span class="ui-pill">Kirli: <strong class="text-emerald-400">${formatMoney(gameState.cash)}</strong></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+            <div class="lg:col-span-5">
+              <input type="number" id="launder-amount-input" min="10" max="${lStats.maxBatch}" value="${defaultVal >= 10 ? defaultVal : ""}" oninput="updateLaunderPreview()" placeholder="Aklanacak Kirli Para..." class="w-full bg-noir-950 border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="lg:col-span-4 flex gap-1.5">
+              <button onclick="setLaunderPct(0.25)" class="ui-btn-secondary flex-1 !py-2">%25</button>
+              <button onclick="setLaunderPct(0.50)" class="ui-btn-secondary flex-1 !py-2">%50</button>
+              <button onclick="setLaunderPct(1.00)" class="ui-btn-secondary flex-1 !py-2 text-emerald-300">Maks</button>
+            </div>
+            <div class="lg:col-span-3">
+              <button onclick="startLaunderingFromInput()" ${!canLaunderAny ? "disabled" : ""} class="ui-btn-primary ui-btn-gold w-full !py-2">
+                <i class="fa-solid fa-play"></i> Aklamayı Başlat
+              </button>
+            </div>
+          </div>
+
+          <div id="launder-quote-preview" class="bg-noir-950 border border-white/[0.06] rounded-lg px-3 py-2 text-[11px]">
+            ${defaultVal >= 10 ? `
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-zinc-400">Komisyon (%${feePctStr}): <strong class="text-crimson-300">-${formatMoney(defaultQuote.fee)}</strong></span>
+                <span class="text-zinc-400">Temiz Kasaya: <strong class="text-gold-400">+${formatMoney(defaultQuote.net)}</strong></span>
+                <span class="text-zinc-400">Süre: <strong class="text-sky-400">${formatDuration(defaultQuote.durationSec)}</strong></span>
+              </div>
+            ` : `<span class="text-zinc-500">Aklamak için en az <strong>$10</strong> Kirli Paraya ihtiyacın var.</span>`}
+          </div>
+        </div>
+      `;
+    }
+
+    // Yeraltı Kışlası & Baskın Ordusu (kompakt p-3)
+    const barracksLvl = getBarracksLevel();
+    const barracksCap = getBarracksCapacity();
+    const armyStats = getRaidArmyStats(gameState.raidArmy);
+    const usedSpace = armyStats.totalSpace + queueStats.queuedSpace;
+    const freeSpace = Math.max(0, barracksCap - usedSpace);
+    const readyPct = Math.min(100, Math.round((armyStats.totalSpace / Math.max(1, barracksCap)) * 100));
+    const queuedPct = Math.min(100 - readyPct, Math.round((queueStats.queuedSpace / Math.max(1, barracksCap)) * 100));
+    const totalSpendableForArmy = getTotalSpendableMoney();
+
+    const troopsCardsHtml = (typeof RAID_TROOPS_DATA !== "undefined" ? RAID_TROOPS_DATA : []).map(t => {
+      const locked = barracksLvl < t.reqBarracksLvl;
+      const owned = (gameState.raidArmy && gameState.raidArmy[t.id]) || 0;
+      const queued = (gameState.armyQueue || []).filter(q => q.troopId === t.id).length;
+      const maxFit = Math.floor(freeSpace / t.housingSpace);
+      const canTrain1 = !locked && maxFit >= 1 && totalSpendableForArmy >= t.cost;
+      const canTrain5 = !locked && maxFit >= 5 && totalSpendableForArmy >= t.cost * 5;
+      const maxTrainable = !locked ? Math.min(maxFit, Math.floor(totalSpendableForArmy / t.cost)) : 0;
+
+      return `
+        <div class="bg-noir-950 rounded-xl p-3 border border-white/[0.08] ${locked ? "opacity-65" : ""} flex flex-col justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-noir-850 border border-white/[0.08] ${locked ? "text-zinc-500" : "text-crimson-400"} flex items-center justify-center text-sm flex-shrink-0">
+                  <i class="fa-solid ${locked ? "fa-lock" : t.icon}"></i>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-semibold text-zinc-400 block truncate">Kademe ${t.tier} • ${t.role}</span>
+                  <h4 class="font-bold text-xs text-white truncate">${t.name}</h4>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <span class="ui-pill !text-[10px] text-white">Hazır: ${owned}</span>
+                ${queued > 0 ? `<span class="block text-[10px] text-amber-400 font-semibold mt-0.5">+${queued} sırada</span>` : ""}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1 text-[10px]">
+              <span class="ui-pill !text-[10px] text-crimson-300">Saldırı ${t.attack}</span>
+              <span class="ui-pill !text-[10px] text-sky-300">Savunma ${t.defense}</span>
+              <span class="ui-pill !text-[10px]">Alan ${t.housingSpace}</span>
+              <span class="ui-pill !text-[10px] text-gold-400">${formatMoney(t.cost)} • ${formatDuration(t.trainSec)}</span>
+            </div>
+          </div>
+          ${locked ? `
+            <div class="w-full py-1.5 px-2.5 rounded-lg bg-noir-850 border border-white/[0.06] text-zinc-500 font-semibold text-[11px] text-center">
+              <i class="fa-solid fa-lock mr-1"></i> Kışla Sv.${t.reqBarracksLvl} Gerekli
+            </div>
+          ` : `
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="trainRaidTroop('${t.id}', 1)" ${!canTrain1 ? "disabled" : ""} class="ui-btn-primary !py-1.5 !px-2 !text-[11px]">
+                +1 Eğit
+              </button>
+              <button onclick="trainRaidTroop('${t.id}', 5)" ${!canTrain5 ? "disabled" : ""} class="ui-btn-secondary !py-1.5 !px-2 !text-[11px]">
+                +5
+              </button>
+              <button onclick="trainRaidTroop('${t.id}', 'max')" ${maxTrainable <= 0 ? "disabled" : ""} class="ui-btn-secondary !py-1.5 !px-2 !text-[11px] text-gold-400">
+                Maks (${maxTrainable})
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+    }).join("");
+
+    const barracksSectionHtml = `
+      <div class="ui-card space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-crimson-400 text-sm flex-shrink-0">
+              <i class="fa-solid fa-person-military-rifle"></i>
+            </span>
+            <div>
+              <h3 class="text-xs font-bold text-white">Yeraltı Kışlası & Baskın Ordusu (Sv.${barracksLvl})</h3>
+              <p class="text-[11px] text-zinc-400">Hazır birlikler üssüne <strong class="text-sky-400">+${armyStats.totalDefense.toLocaleString()} Savunma</strong> verir.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="ui-pill">Kapasite: <strong class="text-gold-400">${usedSpace}/${barracksCap}</strong></span>
+            <span class="ui-pill">Saldırı: <strong class="text-crimson-300">${armyStats.totalAttack.toLocaleString()}</strong></span>
+            <span class="ui-pill">Hazır: <strong class="text-emerald-400">${armyStats.totalCount}</strong></span>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden flex">
+            <div class="bg-crimson-600 h-full transition-all duration-300" style="width: ${readyPct}%"></div>
+            <div class="bg-amber-500/70 h-full transition-all duration-300" style="width: ${queuedPct}%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-zinc-500">
+            <span>Hazır: <strong class="text-zinc-300">${armyStats.totalSpace}</strong> • Eğitimde: <strong class="text-amber-300">${queueStats.queuedSpace}</strong></span>
+            <span>Boş Alan: <strong class="text-emerald-400">${freeSpace}</strong></span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+          ${troopsCardsHtml}
+        </div>
+      </div>
+    `;
+
+    tabBodyHtml = launderSectionHtml + barracksSectionHtml;
+  } else if (activeHqSubTab === "buildings") {
+    const totalSpendable = getTotalSpendableMoney();
+    const busyBuilding = Boolean(gameState.hqUpgrade);
+
+    const buildingsHtml = HQ_BUILDINGS_DATA.map(bld => {
+      const lvl = (gameState.hqBuildings && gameState.hqBuildings[bld.id]) || 0;
+      const isMax = lvl >= bld.maxLvl;
+      const maxAllowed = getHqBuildingMaxAllowedLvl(bld);
+      const lockedByTownHall = !isMax && !bld.isTownHall && lvl >= maxAllowed;
+      const isThisBuilding = gameState.hqUpgrade && gameState.hqUpgrade.bldId === bld.id;
+      const cost = isMax ? 0 : getHqBuildingCost(bld, lvl);
+      const durSec = isMax ? 0 : getHqUpgradeDurationSec(bld, lvl);
+      const canUp = !isMax && !lockedByTownHall && !busyBuilding && totalSpendable >= cost;
+
+      let btnLabel = "";
+      if (isThisBuilding) {
+        btnLabel = `<i class="fa-solid fa-hammer"></i> Yükseltiliyor (Sv.${lvl + 1})...`;
+      } else if (isMax) {
+        btnLabel = `<i class="fa-solid fa-crown"></i> Maksimum Seviye`;
+      } else if (lockedByTownHall) {
+        btnLabel = `<i class="fa-solid fa-lock"></i> Komuta Sv.${lvl + 1} Gerekli`;
+      } else if (busyBuilding) {
+        btnLabel = `<i class="fa-solid fa-clock"></i> İnşaat Ekibi Meşgul`;
+      } else {
+        btnLabel = `<i class="fa-solid fa-arrow-up-from-bracket"></i> ${lvl === 0 ? "İnşa Et (Sv.1)" : `Yükselt (Sv.${lvl + 1})`} — ${formatMoney(cost)} • ${formatDuration(durSec)}`;
+      }
+
+      const accentClass = isThisBuilding
+        ? "border-l-[3px] !border-l-amber-500"
+        : bld.isTownHall
+          ? "border-l-[3px] !border-l-gold-500"
+          : lockedByTownHall
+            ? "opacity-75"
+            : "";
+
+      return `
+        <div class="ui-card ${accentClass} flex flex-col justify-between gap-2.5">
+          <div class="flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] ${bld.isTownHall ? "text-gold-400" : "text-zinc-300"} flex items-center justify-center text-sm flex-shrink-0">
+              <i class="fa-solid ${bld.icon}"></i>
+            </div>
+            <div class="flex-grow min-w-0">
+              <div class="flex items-center justify-between gap-1.5">
+                <h4 class="font-bold text-xs sm:text-sm text-white truncate">${bld.name}</h4>
+                <span class="ui-pill !text-[10px] ${bld.isTownHall ? "text-gold-400" : "text-zinc-300"} flex-shrink-0">Sv. ${lvl}/${bld.maxLvl}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">${bld.desc}</p>
+              <div class="mt-1.5 text-[11px] font-semibold text-emerald-400">
+                <i class="fa-solid fa-circle-info mr-1 text-[10px]"></i>${bld.effectText}
+              </div>
+            </div>
+          </div>
+          <button onclick="upgradeHqBuilding('${bld.id}')" ${!canUp ? "disabled" : ""} class="${bld.isTownHall ? "ui-btn-primary ui-btn-gold" : "ui-btn-secondary"} w-full !py-2">
+            ${btnLabel}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    tabBodyHtml = `
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-building-shield text-gold-400"></i> Üs Binaları (Belediye Sınırı: Sv.${cmdLvl})
+          </h3>
+          <span class="text-[11px] text-zinc-500">Önce Kirli, yetmezse Temiz Paradan ödenir</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${buildingsHtml}
+        </div>
+      </div>
+    `;
+  } else {
+    const mult = getHeistPayoutMultiplier();
+    const maxPerType = getMaxHeistCrewPerType();
+    const crewHtml = HEIST_CREW_DATA.map(member => {
+      const owned = (gameState.heistCrew && gameState.heistCrew[member.id]) || 0;
+      const locked = cmdLvl < member.reqCommandLvl;
+      const isFull = owned >= maxPerType;
+      const cost = Math.floor(member.hireCost * Math.pow(1.28, owned));
+      const canHire = !locked && !isFull && gameState.cash >= cost;
+      const scaledCash = Math.floor(member.basePayout * mult);
+      return `
+        <div class="ui-card ${locked ? "opacity-70" : owned > 0 ? "border-l-[3px] !border-l-emerald-500" : ""} flex flex-col justify-between gap-2.5">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${locked ? "text-zinc-500" : "text-gold-400"} flex-shrink-0">
+                  <i class="fa-solid ${locked ? "fa-lock" : member.icon}"></i>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block truncate">${member.role}</span>
+                  <h4 class="font-bold text-xs sm:text-sm text-white truncate">${member.name}</h4>
+                </div>
+              </div>
+              <span class="ui-pill !text-[10px] text-white flex-shrink-0">${owned}/${maxPerType}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-snug">${member.desc}</p>
+            <div class="flex flex-wrap gap-1">
+              <span class="ui-pill !text-[10px] text-emerald-400">+${formatMoney(scaledCash)}/dk</span>
+              <span class="ui-pill !text-[10px] text-sky-400">+${member.baseXp} XP/dk</span>
+              <span class="ui-pill !text-[10px] text-zinc-300">%${Math.round(member.lootChance * 100)} Eşya</span>
+            </div>
+          </div>
+          <button onclick="hireHeistMember('${member.id}')" ${!canHire ? "disabled" : ""} class="${canHire ? "ui-btn-primary" : "ui-btn-secondary"} w-full !py-2">
+            <i class="fa-solid fa-user-plus"></i> ${locked ? `Komuta Sv.${member.reqCommandLvl} Gerekli` : isFull ? `Kadro Dolu (${owned}/${maxPerType})` : `İşe Al (${formatMoney(cost)})`}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    tabBodyHtml = `
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-mask text-zinc-400"></i> Otomatik Soygun Ekibi (Her 60 sn Vurgun)
+          </h3>
+          <span class="text-[11px] text-zinc-500">Komuta Sv.${cmdLvl} ile rol başı maks. ${maxPerType} üye</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${crewHtml}
         </div>
       </div>
     `;
   }
 
-  const troopsCardsHtml = (typeof RAID_TROOPS_DATA !== "undefined" ? RAID_TROOPS_DATA : []).map(t => {
-    const locked = barracksLvl < t.reqBarracksLvl;
-    const owned = (gameState.raidArmy && gameState.raidArmy[t.id]) || 0;
-    const queued = (gameState.armyQueue || []).filter(q => q.troopId === t.id).length;
-    const maxFit = Math.floor(freeSpace / t.housingSpace);
-    const canTrain1 = !locked && maxFit >= 1 && totalSpendableForArmy >= t.cost;
-    const canTrain5 = !locked && maxFit >= 5 && totalSpendableForArmy >= t.cost * 5;
-    const maxTrainable = !locked ? Math.min(maxFit, Math.floor(totalSpendableForArmy / t.cost)) : 0;
-
-    return `
-      <div class="bg-noir-950/85 rounded-xl p-3.5 border ${locked ? "border-noir-800 opacity-70" : owned > 0 ? "border-crimson-700/45" : "border-noir-800"} flex flex-col justify-between gap-2.5">
-        <div class="space-y-1.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-noir-900 border ${locked ? "border-noir-800 text-zinc-600" : "border-crimson-500/50 text-crimson-400"} flex items-center justify-center text-base flex-shrink-0">
-                <i class="fa-solid ${locked ? "fa-lock" : t.icon}"></i>
-              </div>
-              <div>
-                <span class="text-[10px] font-black uppercase tracking-wider text-amber-400 block">Kademe ${t.tier} • ${t.role}</span>
-                <h4 class="font-bold text-sm text-white">${t.name}</h4>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-noir-900 border border-noir-700 text-white">Hazır: ${owned}</span>
-              ${queued > 0 ? `<span class="block text-[10px] text-amber-400 font-bold mt-0.5">+${queued} sırada</span>` : ""}
-            </div>
-          </div>
-          <p class="text-[11px] text-zinc-400 leading-relaxed">${t.desc}</p>
-          <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
-            <span class="bg-crimson-950/70 text-crimson-300 border border-crimson-800/50 px-1.5 py-0.5 rounded">Saldırı: ${t.attack}</span>
-            <span class="bg-sky-950/70 text-sky-300 border border-sky-800/50 px-1.5 py-0.5 rounded">Savunma: ${t.defense}</span>
-            <span class="bg-noir-900 text-zinc-300 border border-noir-700 px-1.5 py-0.5 rounded">Alan: ${t.housingSpace}</span>
-            <span class="bg-amber-950/60 text-gold-400 border border-amber-800/50 px-1.5 py-0.5 rounded">${formatMoney(t.cost)} • ${formatDuration(t.trainSec)}</span>
-          </div>
-        </div>
-        ${locked ? `
-          <div class="w-full py-2 px-3 rounded-lg bg-noir-900 border border-noir-800 text-zinc-500 font-bold text-[11px] text-center">
-            <i class="fa-solid fa-lock mr-1"></i> Yeraltı Kışlası Sv.${t.reqBarracksLvl} Gerekli
-          </div>
-        ` : `
-          <div class="grid grid-cols-3 gap-1.5">
-            <button onclick="trainRaidTroop('${t.id}', 1)" ${!canTrain1 ? "disabled" : ""} class="py-2 px-2 rounded-lg bg-crimson-700 hover:bg-crimson-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-[11px] transition-all">
-              +1 Eğit
-            </button>
-            <button onclick="trainRaidTroop('${t.id}', 5)" ${!canTrain5 ? "disabled" : ""} class="py-2 px-2 rounded-lg bg-noir-850 hover:bg-noir-800 border border-crimson-600/50 disabled:opacity-40 disabled:cursor-not-allowed text-crimson-300 font-extrabold text-[11px] transition-all">
-              +5 (${formatMoney(t.cost * 5)})
-            </button>
-            <button onclick="trainRaidTroop('${t.id}', 'max')" ${maxTrainable <= 0 ? "disabled" : ""} class="py-2 px-2 rounded-lg bg-noir-850 hover:bg-noir-800 border border-gold-500/40 disabled:opacity-40 disabled:cursor-not-allowed text-gold-400 font-extrabold text-[11px] transition-all">
-              Maks (${maxTrainable})
-            </button>
-          </div>
-        `}
-      </div>
-    `;
-  }).join("");
-
-  const barracksPanelHtml = `
-    <div class="glass-panel rounded-2xl p-5 border border-crimson-600/45 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-noir-800 pb-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-crimson-600/15 border border-crimson-500/50 flex items-center justify-center text-crimson-400 text-xl">
-            <i class="fa-solid fa-person-military-rifle"></i>
-          </div>
-          <div>
-            <h3 class="font-mafia text-lg font-bold text-white">Yeraltı Kışlası & Baskın Ordusu (Sv.${barracksLvl})</h3>
-            <p class="text-xs text-zinc-400">Sefer için asker eğit. Hazır bekleyen birlikler üssüne <strong class="text-sky-400">+${armyStats.totalDefense.toLocaleString()} Savunma</strong> kazandırır.</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Kapasite: <strong class="text-gold-400">${usedSpace} / ${barracksCap}</strong></span>
-          <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Ordu Saldırı: <strong class="text-crimson-400">${armyStats.totalAttack.toLocaleString()}</strong></span>
-          <span class="bg-noir-950 border border-noir-800 px-2.5 py-1 rounded-lg">Hazır Birlik: <strong class="text-emerald-400">${armyStats.totalCount}</strong></span>
-        </div>
-      </div>
-
-      <div class="space-y-1">
-        <div class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-noir-800 flex">
-          <div class="bg-gradient-to-r from-crimson-600 to-red-500 h-full transition-all duration-300" style="width: ${readyPct}%"></div>
-          <div class="bg-amber-500/70 h-full transition-all duration-300" style="width: ${queuedPct}%"></div>
-        </div>
-        <div class="flex justify-between text-[10px] text-zinc-400">
-          <span>Hazır: <strong class="text-white">${armyStats.totalSpace}</strong> alan • Eğitimde: <strong class="text-amber-300">${queueStats.queuedSpace}</strong> alan</span>
-          <span>Boş Alan: <strong class="text-emerald-400">${freeSpace}</strong></span>
-        </div>
-      </div>
-
-      ${armyQueueHtml}
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        ${troopsCardsHtml}
-      </div>
-    </div>
-  `;
-
-  // 4) ÜS BİNALARI GRİD'İ (BELEDİYE KİLİDİ + SÜRELİ YÜKSELTME)
-  const totalSpendable = getTotalSpendableMoney();
-  const busyBuilding = Boolean(gameState.hqUpgrade);
-
-  const buildingsHtml = HQ_BUILDINGS_DATA.map(bld => {
-    const lvl = (gameState.hqBuildings && gameState.hqBuildings[bld.id]) || 0;
-    const isMax = lvl >= bld.maxLvl;
-    const maxAllowed = getHqBuildingMaxAllowedLvl(bld);
-    const lockedByTownHall = !isMax && !bld.isTownHall && lvl >= maxAllowed;
-    const isThisBuilding = gameState.hqUpgrade && gameState.hqUpgrade.bldId === bld.id;
-    const cost = isMax ? 0 : getHqBuildingCost(bld, lvl);
-    const durSec = isMax ? 0 : getHqUpgradeDurationSec(bld, lvl);
-    const canUp = !isMax && !lockedByTownHall && !busyBuilding && totalSpendable >= cost;
-
-    let btnLabel = "";
-    if (isThisBuilding) {
-      btnLabel = `<i class="fa-solid fa-hammer fa-bounce"></i> Yükseltiliyor (Sv.${lvl + 1})...`;
-    } else if (isMax) {
-      btnLabel = `<i class="fa-solid fa-crown"></i> Maksimum Seviye`;
-    } else if (lockedByTownHall) {
-      btnLabel = `<i class="fa-solid fa-lock"></i> Komuta Merkezi Sv.${lvl + 1} Gerekli`;
-    } else if (busyBuilding) {
-      btnLabel = `<i class="fa-solid fa-clock"></i> İnşaat Ekibi Meşgul`;
-    } else {
-      btnLabel = `<i class="fa-solid fa-arrow-up-from-bracket"></i> ${lvl === 0 ? "İnşa Et (Sv.1)" : `Yükselt (Sv.${lvl + 1})`} — ${formatMoney(cost)} • ${formatDuration(durSec)}`;
-    }
-
-    return `
-      <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${bld.isTownHall ? "border-gold-400/60 bg-amber-950/15" : isThisBuilding ? "border-amber-400" : lockedByTownHall ? "border-noir-800 opacity-80" : lvl > 0 ? "border-amber-600/35" : "border-noir-800"}">
-        <div class="flex items-start gap-3">
-          <div class="w-11 h-11 rounded-xl bg-noir-950 border ${bld.isTownHall ? "border-gold-400 text-gold-400" : "border-noir-700 text-amber-400"} flex items-center justify-center text-lg flex-shrink-0">
-            <i class="fa-solid ${bld.icon}"></i>
-          </div>
-          <div class="flex-grow min-w-0">
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <h4 class="font-bold text-sm text-white">${bld.name}</h4>
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-noir-950 border ${bld.isTownHall ? "border-gold-400 text-gold-400" : "border-amber-500/40 text-amber-300"}">
-                Sv. ${lvl} / ${bld.maxLvl}
-              </span>
-            </div>
-            <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${bld.desc}</p>
-            <div class="mt-2 text-[11px] font-bold text-emerald-400">
-              <i class="fa-solid fa-circle-info mr-1"></i>${bld.effectText}
-            </div>
-          </div>
-        </div>
-        <button onclick="upgradeHqBuilding('${bld.id}')" ${!canUp ? "disabled" : ""} class="w-full py-2.5 px-3 rounded-xl ${bld.isTownHall ? "bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950" : "bg-noir-850 hover:bg-noir-800 border border-amber-500/50 text-amber-300"} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
-          ${btnLabel}
-        </button>
-      </div>
-    `;
-  }).join("");
-
-  // 5) OTOMATİK SOYGUN EKİBİ (MEVCUT SİSTEM KORUNDU)
-  const mult = getHeistPayoutMultiplier();
-  const maxPerType = getMaxHeistCrewPerType();
-  const crewHtml = HEIST_CREW_DATA.map(member => {
-    const owned = (gameState.heistCrew && gameState.heistCrew[member.id]) || 0;
-    const locked = cmdLvl < member.reqCommandLvl;
-    const isFull = owned >= maxPerType;
-    const cost = Math.floor(member.hireCost * Math.pow(1.28, owned));
-    const canHire = !locked && !isFull && gameState.cash >= cost;
-    const scaledCash = Math.floor(member.basePayout * mult);
-    return `
-      <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${locked ? "border-noir-800 opacity-70" : owned > 0 ? "border-emerald-700/40" : "border-noir-800"}">
-        <div class="space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${locked ? "text-zinc-600" : "text-gold-400"}">
-                <i class="fa-solid ${locked ? "fa-lock" : member.icon}"></i>
-              </div>
-              <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">${member.role}</span>
-                <h4 class="font-bold text-sm text-white">${member.name}</h4>
-              </div>
-            </div>
-            <span class="text-xs font-extrabold bg-noir-950 border border-noir-700 px-2 py-0.5 rounded text-white">
-              ${owned} / ${maxPerType}
-            </span>
-          </div>
-          <p class="text-xs text-zinc-400 leading-relaxed">${member.desc}</p>
-          <div class="flex flex-wrap gap-1.5 text-[11px]">
-            <span class="bg-emerald-950/70 text-emerald-400 border border-emerald-800/50 px-2 py-0.5 rounded font-bold">+${formatMoney(scaledCash)} / dk</span>
-            <span class="bg-sky-950/70 text-sky-400 border border-sky-800/50 px-2 py-0.5 rounded font-bold">+${member.baseXp} XP / dk</span>
-            <span class="bg-purple-950/70 text-purple-300 border border-purple-800/50 px-2 py-0.5 rounded font-bold">%${Math.round(member.lootChance * 100)} Eşya</span>
-          </div>
-        </div>
-        <button onclick="hireHeistMember('${member.id}')" ${!canHire ? "disabled" : ""} class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-user-plus"></i> ${locked ? `Komuta Merkezi Sv.${member.reqCommandLvl} Gerekli` : isFull ? `Kadro Dolu (${owned}/${maxPerType})` : `İşe Al (${formatMoney(cost)})`}
-        </button>
-      </div>
-    `;
-  }).join("");
-
   mainContent.innerHTML = `
-    ${activeBuildHtml}
-    ${launderPanelHtml}
-    ${barracksPanelHtml}
-    <div class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-mafia text-base font-bold text-amber-300 flex items-center gap-2">
-          <i class="fa-solid fa-building-shield"></i> Üs Binaları (Belediye Kuralı: Maks. Sv.${cmdLvl})
-        </h3>
-        <span class="text-[11px] text-zinc-400">İnşaatlar önce Kirli, yetmezse Temiz Paradan ödenir.</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${buildingsHtml}
-      </div>
-    </div>
-    <div class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-mafia text-base font-bold text-emerald-300 flex items-center gap-2">
-          <i class="fa-solid fa-mask"></i> Otomatik Soygun Ekibi (Her 60 sn Vurgun Yapar)
-        </h3>
-        <span class="text-[11px] text-zinc-400">Komuta Sv.${cmdLvl} ile rol başı maks. ${maxPerType} üye</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${crewHtml}
-      </div>
-    </div>
+    ${liveStrips.length > 0 ? `<div class="space-y-2">${liveStrips.join("")}</div>` : ""}
+    ${subTabsHtml}
+    ${tabBodyHtml}
   `;
 }

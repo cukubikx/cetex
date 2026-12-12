@@ -90,7 +90,8 @@ let activeTab = "jobs";
 let activeProfileSubTab = "overview";
 let activePropSubTab = "buildings";
 let activeJobTier = 1;
-let activeShopFilter = "all";
+let activeShopFilter = "weapon";
+let shopLoadoutExpanded = false;
 function getActiveStorageKey() {
 return currentAuthUser ? `cete_savaslari_save_v1_user_${currentAuthUser.id}` : "cete_savaslari_save_v1";
 }
@@ -1225,28 +1226,71 @@ const timeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes(
 gameState.logs.unshift({ time: timeStr, text, type });
 if (gameState.logs.length > 40) gameState.logs.pop();
 }
+let bannerHideTimer = null;
+let bannerFadeTimer = null;
+let bannerHoverBound = false;
+
+function scheduleBannerAutoHide(ms = 3000) {
+if (bannerHideTimer) clearTimeout(bannerHideTimer);
+if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+bannerHideTimer = setTimeout(() => {
+const banner = document.getElementById("action-banner");
+if (!banner || banner.classList.contains("hidden")) return;
+banner.classList.add("ui-toast-leaving");
+bannerFadeTimer = setTimeout(() => {
+banner.classList.add("hidden");
+banner.classList.remove("ui-toast-leaving");
+}, 280);
+}, ms);
+}
+
 function showBanner(title, desc, type = "info") {
 const banner = document.getElementById("action-banner");
 const iconEl = document.getElementById("banner-icon");
 const titleEl = document.getElementById("banner-title");
 const descEl = document.getElementById("banner-desc");
-banner.className = "rounded-xl p-3.5 border shadow-lg transition-all duration-300 flex items-start justify-between gap-3 ";
+if (!banner || !iconEl || !titleEl || !descEl) return;
+
+if (!bannerHoverBound) {
+banner.addEventListener("mouseenter", () => {
+if (bannerHideTimer) clearTimeout(bannerHideTimer);
+if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+banner.classList.remove("ui-toast-leaving");
+});
+banner.addEventListener("mouseleave", () => {
+if (!banner.classList.contains("hidden")) scheduleBannerAutoHide(1800);
+});
+bannerHoverBound = true;
+}
+
+if (bannerHideTimer) clearTimeout(bannerHideTimer);
+if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+
+let accentCls = "border-l-[3px] border-l-gold-500 text-zinc-100";
 if (type === "success") {
-banner.className += "bg-emerald-950/90 border-emerald-700/70 text-emerald-100";
+accentCls = "border-l-[3px] border-l-emerald-500 text-emerald-50";
 iconEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
 } else if (type === "danger") {
-banner.className += "bg-crimson-950/90 border-crimson-700/70 text-crimson-100";
-iconEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-crimson-400"></i>`;
+accentCls = "border-l-[3px] border-l-crimson-600 text-red-50";
+iconEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-crimson-500"></i>`;
 } else {
-banner.className += "bg-noir-850/95 border-gold-500/40 text-zinc-100";
 iconEl.innerHTML = `<i class="fa-solid fa-circle-info text-gold-400"></i>`;
 }
+
+banner.className = `ui-toast flex items-start justify-between gap-2.5 ${accentCls}`;
 titleEl.textContent = title;
 descEl.innerHTML = desc;
-banner.classList.remove("hidden");
+banner.classList.remove("hidden", "ui-toast-leaving");
+scheduleBannerAutoHide(3000);
 }
+
 function closeBanner() {
-document.getElementById("action-banner").classList.add("hidden");
+if (bannerHideTimer) clearTimeout(bannerHideTimer);
+if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+const banner = document.getElementById("action-banner");
+if (!banner) return;
+banner.classList.add("hidden");
+banner.classList.remove("ui-toast-leaving");
 }
 
 function spawnFloatingText(targetId, text, colorClass = "text-emerald-400") {
@@ -1409,84 +1453,40 @@ isJobAnimating = true;
 gameState.energy -= reqEnergy;
 if (!gameState.stats) gameState.stats = { totalCashEarned: 0, totalEnergySpent: 0, lootDrops: 0 };
 gameState.stats.totalEnergySpent = (gameState.stats.totalEnergySpent || 0) + reqEnergy;
-updateUI();
-const animCfg = getJobAnimConfig(job);
-const modal = document.getElementById("modal-job-anim");
-const card = document.getElementById("job-anim-card");
-const bar = document.getElementById("job-anim-bar");
-const barWrap = document.getElementById("job-anim-bar-wrap");
-const rewardsBox = document.getElementById("job-anim-rewards");
-const tagEl = document.getElementById("job-anim-tag");
-rewardsBox.classList.add("hidden");
-barWrap.classList.remove("hidden");
-tagEl.className = "text-gold-400";
-tagEl.innerHTML = `<i class="fa-solid fa-clapperboard mr-1"></i> Operasyon Sürüyor`;
-document.getElementById("job-anim-title").textContent = job.name;
-document.getElementById("job-anim-energy").textContent = `-${reqEnergy} Enerji`;
-document.getElementById("job-anim-status").textContent = animCfg.status;
-document.getElementById("job-anim-stage").innerHTML = animCfg.stageHtml;
-card.className = `glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 shadow-2xl relative overflow-hidden ${animCfg.cardClass}`;
-bar.classList.remove("animate-mission-bar");
-void bar.offsetWidth;
-bar.classList.add("animate-mission-bar");
-modal.classList.remove("hidden");
-// 1.5 SANİYE (1500 ms) ANİMASYON SÜRESİ
+// Enerji göstergesini anında güncelle, satır içi 350ms dolum çubuğunu başlat
+const effMaxE = getEffectiveMaxEnergy();
+const hudE = document.getElementById("hud-energy");
+const barE = document.getElementById("bar-energy");
+if (hudE) hudE.textContent = gameState.energy;
+if (barE) barE.style.width = `${Math.min(100, (gameState.energy / effMaxE) * 100)}%`;
+const rowFill = document.getElementById(`job-row-fill-${job.id}`);
+if (rowFill) {
+rowFill.classList.remove("job-inline-fill");
+void rowFill.offsetWidth;
+rowFill.classList.add("job-inline-fill");
+}
+// 350 ms akıcı satır içi dolum sonrası doğrudan sonuç + Toast bildirimi
 setTimeout(() => {
+isJobAnimating = false;
 const pb = getPassiveBonuses();
 const cb = getCouncilBonuses();
 const chanceInfo = calculateJobSuccessChance(job, mObj.tier);
 const isSuccess = (Math.random() * 100) < chanceInfo.pct;
-const rewardsListEl = document.getElementById("job-anim-rewards-list");
-// Her soygun aranma seviyesini artırır
 const heatGain = Math.max(4, Math.floor(4 + job.tier * 2));
 if (!isSuccess) {
 const rawHpLoss = Math.max(3, Math.floor(5 + job.tier * 2 + Math.random() * 6));
 const hpLoss = Math.min(Math.max(0, gameState.health - 1), Math.max(2, Math.floor(rawHpLoss * (1 - cb.damageReduction))));
 const failXp = Math.max(1, Math.floor(job.xp * 0.15));
 if (hpLoss > 0) gameState.health = Math.max(1, gameState.health - hpLoss);
-const prevLevel = gameState.level;
 gainXp(failXp);
-if (gameState.level > prevLevel) {
-document.getElementById("modal-levelup").classList.add("hidden");
-pendingLevelUpModal = true;
-}
 SoundFX.playFail();
 addWantedHeat(Math.floor(heatGain * 1.4));
-rewardsListEl.className = "bg-noir-950/95 border border-crimson-700/60 rounded-xl p-3.5 space-y-2 text-xs";
-rewardsListEl.innerHTML = `
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Başarı Şansın</span>
-<span class="font-extrabold text-crimson-400">%${chanceInfo.pct}</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Alınan Hasar</span>
-<span class="font-extrabold text-crimson-400">-${hpLoss} HP</span>
-</div>
-<div class="flex items-center justify-between py-1">
-<span class="text-zinc-400">Aranma Seviyesi</span>
-<span class="font-extrabold text-amber-400">+${Math.floor(heatGain * 1.4)}% Isı (${getWantedStars()}★)</span>
-</div>
-`;
 addLog(`Operasyon başarısız oldu: "${job.name}" (Şans: %${chanceInfo.pct}, -${hpLoss} HP).`, "danger");
 showBanner(
-`Operasyon Başarısız: ${job.name}`,
-`Güvenlik güçleri baskını püskürttü! (Başarı Şansı: <strong>%${chanceInfo.pct}</strong>) | Alınan Hasar: <strong class="text-crimson-400">-${hpLoss} HP</strong>.`,
+`Başarısız: ${job.name}`,
+`Şans: <strong>%${chanceInfo.pct}</strong> • Hasar: <strong class="text-crimson-400">-${hpLoss} HP</strong> • +${failXp} XP`,
 "danger"
 );
-tagEl.className = "text-crimson-400";
-tagEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> Operasyon Başarısız`;
-document.getElementById("job-anim-status").textContent = "Alarm çaldı! Polis sirenleri yaklaşırken eli boş kaçmak zorunda kaldın.";
-document.getElementById("job-anim-stage").innerHTML = `
-<div class="flex flex-col items-center justify-center gap-2">
-<div class="w-14 h-14 rounded-full bg-crimson-500/20 border border-crimson-500/60 flex items-center justify-center text-2xl text-crimson-400 shadow-lg">
-<i class="fa-solid fa-triangle-exclamation"></i>
-</div>
-<span class="text-xs font-bold text-crimson-300 tracking-wide uppercase">Baskın Püskürtüldü! (%${chanceInfo.pct} Şans)</span>
-</div>
-`;
-card.className = "glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-crimson-600/70 shadow-2xl relative overflow-hidden";
-barWrap.classList.add("hidden");
-rewardsBox.classList.remove("hidden");
 saveGame();
 updateUI();
 return;
@@ -1502,26 +1502,6 @@ recordCashEarned(cashEarned);
 const extraStep = Math.random() < pb.masterySpeedBonus ? 1 : 0;
 const gainedMasteryXp = 1 + extraStep;
 mObj.xp = (mObj.xp || 0) + gainedMasteryXp;
-const updatedMasteryInfo = getJobMasterySuccessBonus(job.id);
-rewardsListEl.className = "bg-noir-950/95 border border-emerald-700/50 rounded-xl p-3.5 space-y-2 text-xs";
-let rewardRows = `
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400 flex items-center gap-1.5"><i class="fa-solid fa-sack-dollar text-emerald-400"></i> Kazanılan Nakit</span>
-<span class="font-extrabold text-emerald-400 text-sm">+${formatMoney(cashEarned)}</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400 flex items-center gap-1.5"><i class="fa-solid fa-star text-sky-400"></i> Saygınlık (XP)</span>
-<span class="font-extrabold text-sky-400 text-sm">+${xpEarned} XP</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400 flex items-center gap-1.5"><i class="fa-solid fa-bullseye text-purple-400"></i> Soygun Ustalık Puanı</span>
-<span class="font-extrabold text-purple-300 text-xs">+${gainedMasteryXp} UP (Toplam: ${updatedMasteryInfo.masteryXp} UP)</span>
-</div>
-<div class="flex items-center justify-between py-1">
-<span class="text-zinc-400 flex items-center gap-1.5"><i class="fa-solid fa-handcuffs text-sky-400"></i> Polis Aranma Isısı</span>
-<span class="font-extrabold text-amber-400 text-xs">+${heatGain}% (${getWantedStars()}★)</span>
-</div>
-`;
 let lootMsg = "";
 const effectiveDropChance = job.dropItem ? (job.dropChance + pb.dropChanceAdd) : 0;
 if (job.dropItem && Math.random() < effectiveDropChance) {
@@ -1529,17 +1509,11 @@ const item = ITEMS_DATA.find(i => i.id === job.dropItem);
 if (item) {
 gameState.inventory[item.id] = (gameState.inventory[item.id] || 0) + 1;
 gameState.stats.lootDrops = (gameState.stats.lootDrops || 0) + 1;
-lootMsg = `<br><span class="text-purple-300 font-bold"><i class="fa-solid fa-gift mr-1"></i>Ganimet Bulundu: 1x ${item.name}!</span>`;
-rewardRows += `
-<div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-purple-950/50 border border-purple-700/50 mt-1">
-<span class="text-purple-200 font-bold flex items-center gap-1.5"><i class="fa-solid fa-gift text-purple-400"></i> Ganimet Eşya</span>
-<span class="font-extrabold text-purple-300">1x ${item.name}</span>
-</div>
-`;
+lootMsg = ` • <strong class="text-purple-300">Ganimet: ${item.name}</strong>`;
 addLog(`"${job.name}" görevinde ganimet düştü: ${item.name}!`, "gold");
 }
 }
-let masteryMsg = ` | <span class="text-purple-300 font-bold">+${gainedMasteryXp} UP</span>`;
+let masteryMsg = ` • <span class="text-purple-300 font-semibold">+${gainedMasteryXp} UP</span>`;
 if (mObj.tier < 3) {
 mObj.count += gainedMasteryXp;
 if (mObj.count >= job.masterySteps) {
@@ -1550,57 +1524,29 @@ gameState.cash += bonusCash;
 recordCashEarned(bonusCash);
 gameState.skillPoints += 1;
 const newTierName = MASTERY_LEVELS[Math.min(3, mObj.tier)].name;
-masteryMsg += `<br><span class="text-gold-400 font-extrabold"><i class="fa-solid fa-medal mr-1"></i>Ustalık Kademesi Atlandı (${newTierName})! Bonus: +${formatMoney(bonusCash)} ve +1 Yetenek Puanı!</span>`;
-rewardRows += `
-<div class="p-2 rounded-lg bg-amber-950/50 border border-gold-500/50 text-gold-300 font-bold text-center mt-1">
-<i class="fa-solid fa-medal text-gold-400 mr-1"></i> ${newTierName} Tamamlandı! (+${formatMoney(bonusCash)} & +1 YP)
-</div>
-`;
+masteryMsg += `<br><strong class="text-gold-400">${newTierName} Tamamlandı! (+${formatMoney(bonusCash)}, +1 YP)</strong>`;
 addLog(`"${job.name}" görevinde ${newTierName} tamamlandı! (+${formatMoney(bonusCash)}, +1 YP)`, "gold");
 }
 }
 const prevLevel = gameState.level;
 gainXp(xpEarned);
-if (gameState.level > prevLevel) {
-document.getElementById("modal-levelup").classList.add("hidden");
-pendingLevelUpModal = true;
-rewardRows += `
-<div class="p-2 rounded-lg bg-gold-500/20 border border-gold-400/60 text-gold-300 font-extrabold text-center mt-1">
-<i class="fa-solid fa-crown text-gold-400 mr-1"></i> SEVİYE ATLADIN! (Sv.${gameState.level})
-</div>
-`;
-}
 addLog(`Görev tamamlandı: "${job.name}" (+${formatMoney(cashEarned)}, +${xpEarned} XP).`, "success");
 showBanner(
-`Operasyon Başarılı: ${job.name}`,
-`Kazanç: <strong class="text-emerald-400">+${formatMoney(cashEarned)}</strong> | Saygınlık: <strong class="text-sky-400">+${xpEarned} XP</strong>${lootMsg}${masteryMsg}`,
+job.name,
+`<strong class="text-emerald-400">+${formatMoney(cashEarned)}</strong> • <strong class="text-sky-400">+${xpEarned} XP</strong>${masteryMsg}${lootMsg}`,
 "success"
 );
-tagEl.className = "text-emerald-400";
-tagEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Operasyon Tamamlandı`;
-document.getElementById("job-anim-status").textContent = "Operasyon başarıyla tamamlandı! İşte ganimetlerin:";
-document.getElementById("job-anim-stage").innerHTML = `
-<div class="flex flex-col items-center justify-center gap-2">
-<div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-2xl text-emerald-400 shadow-lg">
-<i class="fa-solid fa-sack-dollar"></i>
-</div>
-<span class="text-xs font-bold text-emerald-300 tracking-wide uppercase">Vurgun Başarılı!</span>
-</div>
-`;
-card.className = "glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 border-emerald-500/70 shadow-2xl relative overflow-hidden";
-barWrap.classList.add("hidden");
-rewardsListEl.innerHTML = rewardRows;
-rewardsBox.classList.remove("hidden");
 SoundFX.playCash();
 trackContractProgress("jobs", 1);
 trackContractProgress("cash", cashEarned);
-if (incrementEventCounter()) {
-pendingNoirEvent = true;
-}
+const shouldOpenNoir = incrementEventCounter();
 addWantedHeat(heatGain);
 saveGame();
 updateUI();
-}, 1500);
+if (shouldOpenNoir && gameState.level === prevLevel) {
+setTimeout(() => openRandomNoirEvent(), 220);
+}
+}, 350);
 }
 function doJobBulk(jobId) {
 if (guardNotWorking()) return;
@@ -1709,113 +1655,37 @@ const fine = addWantedHeat(heatGain, true);
 if (fine > 0) { raidCount++; totalRaidFine += fine; }
 }
 }
-if (gameState.level > startLevel) {
-document.getElementById("modal-levelup").classList.add("hidden");
-pendingLevelUpModal = true;
-}
-if (triggeredNoirEvent) pendingNoirEvent = true;
-const modal = document.getElementById("modal-job-anim");
-const card = document.getElementById("job-anim-card");
-const barWrap = document.getElementById("job-anim-bar-wrap");
-const rewardsBox = document.getElementById("job-anim-rewards");
-const rewardsListEl = document.getElementById("job-anim-rewards-list");
-const tagEl = document.getElementById("job-anim-tag");
+isJobAnimating = false;
 const tierCompleted = isMasteryMode && mObj.tier > startTier;
-const modeLabel = isMasteryMode ? "Kademe Operasyonu" : "Tam Enerji Operasyonu";
+const modeLabel = isMasteryMode ? "Kademe Özeti" : "Toplu Operasyon";
 const lootEntries = Object.entries(droppedItems);
-let rewardRows = `
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Toplam Deneme</span>
-<span class="font-extrabold text-white">${attempts} Kez (<span class="text-emerald-400">${successCount} Başarılı</span> / <span class="text-crimson-400">${failCount} Başarısız</span>)</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Toplam Kazanılan Nakit</span>
-<span class="font-extrabold text-emerald-400 text-sm">+${formatMoney(totalCash + masteryBonusCash)}</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Toplam Saygınlık (XP)</span>
-<span class="font-extrabold text-sky-400 text-sm">+${totalXp.toLocaleString()} XP</span>
-</div>
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Harcanan Enerji / Kazanılan UP</span>
-<span class="font-extrabold text-amber-400">-${totalEnergySpent} Enerji • <span class="text-purple-300">+${totalMasteryXp} UP</span></span>
-</div>
-`;
-if (totalHpLoss > 0) {
-rewardRows += `
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80">
-<span class="text-zinc-400">Alınan Toplam Hasar</span>
-<span class="font-extrabold text-crimson-400">-${totalHpLoss} HP</span>
-</div>
-`;
-}
-if (raidCount > 0) {
-rewardRows += `
-<div class="flex items-center justify-between py-1 border-b border-noir-800/80 text-crimson-300">
-<span><i class="fa-solid fa-handcuffs mr-1"></i>Polis Baskını (${raidCount}x)</span>
-<span class="font-extrabold">-${formatMoney(totalRaidFine)} Ceza</span>
-</div>
-`;
-}
-if (lootEntries.length > 0) {
-const lootStr = lootEntries.map(([name, cnt]) => `${cnt}x ${name}`).join(", ");
-rewardRows += `
-<div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-purple-950/50 border border-purple-700/50 mt-1">
-<span class="text-purple-200 font-bold"><i class="fa-solid fa-gift text-purple-400 mr-1"></i>Ganimetler</span>
-<span class="font-extrabold text-purple-300 text-right">${lootStr}</span>
-</div>
-`;
-}
-if (tierCompleted) {
-rewardRows += `
-<div class="p-2 rounded-lg bg-amber-950/50 border border-gold-500/50 text-gold-300 font-bold text-center mt-1">
-<i class="fa-solid fa-medal text-gold-400 mr-1"></i> ${completedTierName} Tamamlandı! (+${formatMoney(masteryBonusCash)} & +${masterySpGained} YP)
-</div>
-`;
-}
-if (gameState.level > startLevel) {
-rewardRows += `
-<div class="p-2 rounded-lg bg-gold-500/20 border border-gold-400/60 text-gold-300 font-extrabold text-center mt-1">
-<i class="fa-solid fa-crown text-gold-400 mr-1"></i> SEVİYE ATLADIN! (Sv.${startLevel} → Sv.${gameState.level})
-</div>
-`;
-}
-tagEl.className = successCount > 0 ? "text-emerald-400" : "text-crimson-400";
-tagEl.innerHTML = `<i class="fa-solid fa-forward-fast mr-1"></i> ${modeLabel} Özeti`;
-document.getElementById("job-anim-title").textContent = job.name;
-document.getElementById("job-anim-energy").textContent = `-${totalEnergySpent} Enerji`;
-document.getElementById("job-anim-status").textContent = tierCompleted
-? `Tebrikler! ${completedTierName} seviyesine ulaşıldı.`
-: (isMasteryMode
-? `Enerjin tükendi (Mevcut Kademe: ${mObj.count} / ${job.masterySteps}).`
-: "Mevcut enerjin bitene kadar tüm operasyonlar tamamlandı.");
-document.getElementById("job-anim-stage").innerHTML = `
-<div class="flex flex-col items-center justify-center gap-2">
-<div class="w-14 h-14 rounded-full ${successCount > 0 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-400' : 'bg-crimson-500/20 border-crimson-500/60 text-crimson-400'} border flex items-center justify-center text-2xl shadow-lg">
-<i class="fa-solid ${tierCompleted ? 'fa-medal text-gold-400' : successCount > 0 ? 'fa-sack-dollar' : 'fa-triangle-exclamation'}"></i>
-</div>
-<span class="text-xs font-bold ${successCount > 0 ? 'text-emerald-300' : 'text-crimson-300'} uppercase tracking-wide">
-${attempts} Operasyon Tamamlandı
-</span>
-</div>
-`;
-card.className = `glass-panel rounded-2xl max-w-md w-full p-6 text-center space-y-4 border-2 ${tierCompleted ? 'border-gold-400/80' : successCount > 0 ? 'border-emerald-500/70' : 'border-crimson-600/70'} shadow-2xl relative overflow-hidden`;
-rewardsListEl.className = `bg-noir-950/95 border ${successCount > 0 ? 'border-emerald-700/50' : 'border-crimson-700/60'} rounded-xl p-3.5 space-y-2 text-xs`;
-rewardsListEl.innerHTML = rewardRows;
-barWrap.classList.add("hidden");
-rewardsBox.classList.remove("hidden");
-modal.classList.remove("hidden");
+const lootSummary = lootEntries.length > 0
+  ? `<br><span class="text-purple-300 font-semibold">Ganimet: ${lootEntries.map(([n, c]) => `${c}x ${n}`).join(", ")}</span>`
+  : "";
+const extraNotes = [];
+if (totalHpLoss > 0) extraNotes.push(`<span class="text-crimson-400">-${totalHpLoss} HP</span>`);
+if (raidCount > 0) extraNotes.push(`<span class="text-crimson-300">Baskın ${raidCount}x (-${formatMoney(totalRaidFine)})</span>`);
+if (tierCompleted) extraNotes.push(`<strong class="text-gold-400">${completedTierName} (+${masterySpGained} YP)</strong>`);
+if (gameState.level > startLevel) extraNotes.push(`<strong class="text-gold-400">Sv.${gameState.level}</strong>`);
+const extraLine = extraNotes.length > 0 ? `<br>${extraNotes.join(" • ")}` : "";
+
 if (raidCount > 0) SoundFX.playSiren();
 else if (successCount > 0) SoundFX.playCash();
 else SoundFX.playFail();
+if (totalCash + masteryBonusCash > 0) {
+spawnFloatingText("hud-cash", `+${formatMoney(totalCash + masteryBonusCash)}`, "text-emerald-400");
+}
 addLog(`Toplu operasyon (${job.name}): ${successCount}/${attempts} başarılı, +${formatMoney(totalCash + masteryBonusCash)}, +${totalXp} XP.`, successCount > 0 ? "success" : "danger");
 showBanner(
-`${modeLabel}: ${job.name}`,
-`<strong>${successCount}/${attempts}</strong> başarılı | Kazanç: <strong class="text-emerald-400">+${formatMoney(totalCash + masteryBonusCash)}</strong> | <strong class="text-sky-400">+${totalXp} XP</strong>${tierCompleted ? ` | <strong class="text-gold-400">${completedTierName} Açıldı!</strong>` : ""}`,
+`${modeLabel}: ${job.name} (${successCount}/${attempts})`,
+`<strong class="text-emerald-400">+${formatMoney(totalCash + masteryBonusCash)}</strong> • <strong class="text-sky-400">+${totalXp.toLocaleString()} XP</strong> • -${totalEnergySpent} En • +${totalMasteryXp} UP${extraLine}${lootSummary}`,
 successCount > 0 ? "success" : "danger"
 );
 saveGame();
 updateUI();
+if (triggeredNoirEvent && gameState.level === startLevel) {
+setTimeout(() => openRandomNoirEvent(), 250);
+}
 }
 function getItemBuyPrice(item) {
   const rb = getRegionBonuses();
@@ -2137,43 +2007,40 @@ function renderWorkTab() {
     const pct = Math.min(100, Math.round(((tot - rem) / tot) * 100));
     activePanel.classList.remove("hidden");
     activePanel.innerHTML = `
-      <div class="glass-panel rounded-2xl p-5 border-2 border-emerald-500/70 bg-emerald-950/20 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-2xl ${activeJob.accent}">
+      <div class="ui-card border-l-[3px] !border-l-emerald-500 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${activeJob.accent} flex-shrink-0">
               <i class="fa-solid ${activeJob.icon}"></i>
             </div>
-            <div>
-              <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-noir-950 px-2 py-0.5 rounded">Aktif Vardiya</span>
-              <h3 class="font-mafia text-lg font-bold text-white mt-0.5">${activeJob.name}</h3>
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">Aktif Vardiya</span>
+              <h3 class="font-mafia text-sm font-bold text-white truncate">${activeJob.name}</h3>
             </div>
           </div>
-          <div class="text-left sm:text-right">
-            <span class="text-[10px] text-zinc-400 uppercase block">Kalan Süre</span>
-            <span id="work-active-card-timer" class="font-mono text-2xl font-black text-emerald-400">${formatTime(rem)}</span>
+          <div class="flex items-center gap-2">
+            <span id="work-active-card-timer" class="font-mono text-base font-bold text-emerald-400 bg-noir-950 border border-white/[0.08] px-2.5 py-0.5 rounded-lg">${formatTime(rem)}</span>
           </div>
         </div>
-        <div class="w-full bg-noir-950 h-2.5 rounded-full overflow-hidden border border-noir-800">
-          <div id="work-active-card-bar" class="bg-gradient-to-r from-emerald-500 to-gold-400 h-full transition-all duration-300" style="width: ${pct}%"></div>
+        <div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
+          <div id="work-active-card-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: ${pct}%"></div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
-          <span class="text-emerald-300 font-semibold"><i class="fa-solid fa-gift mr-1"></i>${activeJob.finishText} (+${formatMoney(getLegalJobSalary(activeJob))})</span>
-          <div class="flex flex-wrap items-center gap-2">
-  ${!gameState.activeWork.adBoosted ? `
-    <button onclick="watchRewardedAd('work')" ${typeof getAdRemaining === "function" && getAdRemaining('work') <= 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-gold-500 hover:from-amber-500 hover:to-gold-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs flex items-center gap-1.5">
-      <i class="fa-solid fa-clapperboard"></i> Süreyi %50 Kısalt (${typeof getAdRemaining === "function" ? getAdRemaining('work') : 0}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.work : 5})
-    </button>
-  ` : `
-    <span class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-700/50 text-emerald-300 font-bold text-[11px]">
-      <i class="fa-solid fa-bolt mr-1"></i>Süre Kısaltıldı
-    </span>
-  `}
-  <button onclick="cancelWorkShift()" class="px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-700 text-white font-extrabold text-xs">
-    <i class="fa-solid fa-circle-stop mr-1"></i> Vardiyayı Erken Bırak (Bitiş Bonusu Yanar)
-  </button>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-emerald-300 text-[11px] font-semibold"><i class="fa-solid fa-gift mr-1"></i>${activeJob.finishText} (+${formatMoney(getLegalJobSalary(activeJob))})</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${!gameState.activeWork.adBoosted ? `
+              <button onclick="watchRewardedAd('work')" ${typeof getAdRemaining === "function" && getAdRemaining('work') <= 0 ? 'disabled' : ''} class="ui-btn-primary ui-btn-gold !py-1 !px-2.5 !text-[11px]">
+                <i class="fa-solid fa-clapperboard"></i> -%50 (${typeof getAdRemaining === "function" ? getAdRemaining('work') : 0}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.work : 5})
+              </button>
+            ` : `
+              <span class="ui-pill text-emerald-400"><i class="fa-solid fa-bolt"></i>Kısaltıldı</span>
+            `}
+            <button onclick="cancelWorkShift()" class="ui-btn-secondary !py-1 !px-2.5 !text-[11px] text-crimson-300">
+              <i class="fa-solid fa-circle-stop"></i> Erken Bırak
+            </button>
+          </div>
         </div>
       </div>
-    </div>
     `;
   } else if (activePanel) {
     activePanel.classList.add("hidden");
@@ -2186,39 +2053,39 @@ function renderWorkTab() {
     const isThis = activeJob && activeJob.id === job.id;
     const salary = getLegalJobSalary(job);
     const buffBadges = [];
-    if (job.mults.energy > 1) buffBadges.push(`<span class="bg-amber-950/80 text-amber-400 border border-amber-800/60 px-2 py-0.5 rounded font-bold">Enerji ${job.mults.energy}x</span>`);
-    if (job.mults.stamina > 1) buffBadges.push(`<span class="bg-crimson-950/80 text-crimson-400 border border-crimson-800/60 px-2 py-0.5 rounded font-bold">Dayanıklılık ${job.mults.stamina}x</span>`);
-    if (job.mults.wanted > 1) buffBadges.push(`<span class="bg-sky-950/80 text-sky-400 border border-sky-800/60 px-2 py-0.5 rounded font-bold">Aranma Düşüşü ${job.mults.wanted}x</span>`);
-    if (job.mults.intox > 1) buffBadges.push(`<span class="bg-purple-950/80 text-purple-300 border border-purple-800/60 px-2 py-0.5 rounded font-bold">Ayılma ${job.mults.intox}x</span>`);
-    if (job.mults.health > 1) buffBadges.push(`<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 px-2 py-0.5 rounded font-bold">Can Yenileme ${job.mults.health}x</span>`);
+    if (job.mults.energy > 1) buffBadges.push(`<span class="ui-pill !text-[10px] text-amber-300">Enerji ${job.mults.energy}x</span>`);
+    if (job.mults.stamina > 1) buffBadges.push(`<span class="ui-pill !text-[10px] text-crimson-300">Dayanıklılık ${job.mults.stamina}x</span>`);
+    if (job.mults.wanted > 1) buffBadges.push(`<span class="ui-pill !text-[10px] text-sky-300">Aranma ${job.mults.wanted}x</span>`);
+    if (job.mults.intox > 1) buffBadges.push(`<span class="ui-pill !text-[10px] text-purple-300">Ayılma ${job.mults.intox}x</span>`);
+    if (job.mults.health > 1) buffBadges.push(`<span class="ui-pill !text-[10px] text-emerald-400">Can ${job.mults.health}x</span>`);
 
     return `
-      <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${isThis ? "border-emerald-400 bg-emerald-950/15" : "border-noir-800 hover:border-noir-600"}">
-        <div class="space-y-3">
+      <div class="ui-card ${isThis ? "border-l-[3px] !border-l-emerald-500" : ""} flex flex-col justify-between gap-2.5">
+        <div class="space-y-2">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${job.accent}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${job.accent} flex-shrink-0">
                 <i class="fa-solid ${job.icon}"></i>
               </div>
-              <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider ${job.accent} block">${job.tag}</span>
-                <h3 class="font-bold text-base text-white">${job.name}</h3>
+              <div class="min-w-0">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block truncate">${job.tag}</span>
+                <h3 class="font-bold text-xs sm:text-sm text-white truncate">${job.name}</h3>
               </div>
             </div>
-            <span class="text-xs font-mono font-extrabold bg-noir-950 border border-noir-700 text-zinc-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+            <span class="ui-pill font-mono !text-[10px] text-white whitespace-nowrap flex-shrink-0">
               ${formatTime(job.durationSec)}
             </span>
           </div>
-          <p class="text-xs text-zinc-400 leading-relaxed">${job.desc}</p>
-          <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <p class="text-[11px] text-zinc-400 leading-snug">${job.desc}</p>
+          <div class="flex flex-wrap gap-1">
             ${buffBadges.join("")}
           </div>
-          <div class="bg-noir-950/90 border border-noir-800 rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2">
-            <span class="text-zinc-300">${job.finishText}</span>
-            <span class="font-extrabold text-emerald-400 whitespace-nowrap">+${formatMoney(salary)}</span>
+          <div class="bg-noir-950 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2">
+            <span class="text-zinc-300 truncate">${job.finishText}</span>
+            <span class="font-bold text-emerald-400 whitespace-nowrap">+${formatMoney(salary)}</span>
           </div>
         </div>
-        <button onclick="startWorkShift('${job.id}')" ${workingNow ? "disabled" : ""} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+        <button onclick="startWorkShift('${job.id}')" ${workingNow ? "disabled" : ""} class="${isThis ? "ui-btn-secondary" : "ui-btn-primary ui-btn-gold"} w-full !py-2">
           <i class="fa-solid ${isThis ? "fa-spinner fa-spin" : "fa-play"}"></i> ${isThis ? "Şu An Çalışıyorsun..." : workingNow ? "Başka Vardiyadasın" : `Vardiyaya Başla (${formatTime(job.durationSec)})`}
         </button>
       </div>
@@ -2531,10 +2398,10 @@ const viewEl = document.getElementById(`profile-view-${v}`);
 const btnEl = document.getElementById(`prof-sub-${v}`);
 if (v === subTab) {
 viewEl.classList.remove("hidden");
-btnEl.className = "px-3 py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow flex items-center gap-1.5 relative";
+btnEl.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1.5 relative";
 } else {
 viewEl.classList.add("hidden");
-btnEl.className = "px-3 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5 relative";
+btnEl.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1.5 relative";
 }
 });
 updateUI();
@@ -2708,12 +2575,12 @@ const lux = getLuxuryStats();
 const conqueredCount = Object.keys(gameState.conqueredRegions || {}).length;
 const heroCard = document.getElementById("profile-hero-card");
 if (heroCard) {
-heroCard.className = `glass-panel rounded-2xl p-5 border space-y-4 transition-all ${lux.cardBorder}`;
+heroCard.className = `ui-card space-y-3 transition-all`;
 }
 const avatarIcon = document.getElementById("profile-avatar-icon");
 const avatarImg = document.querySelector("#profile-avatar-box img");
 const hasPortrait = avatarImg && avatarImg.style.display !== "none";
-if (avatarIcon) avatarIcon.className = `${hasPortrait ? "hidden " : ""}fa-solid ${lux.avatarIcon} text-3xl sm:text-4xl text-gold-400`;
+if (avatarIcon) avatarIcon.className = `${hasPortrait ? "hidden " : ""}fa-solid ${lux.avatarIcon} text-2xl text-gold-400`;
 const luxTitleEl = document.getElementById("profile-luxury-title");
 if (luxTitleEl) {
 if (lux.totalRespect > 0) {
@@ -2852,46 +2719,46 @@ optionsHtml += `<option value="${it.id}" ${isCurrent ? "selected" : ""}>${it.nam
 }
 }
 equipSection = `
-<div class="pt-3 border-t border-noir-800 space-y-2">
+<div class="pt-2.5 border-t border-white/[0.06] space-y-1.5">
 <div class="flex items-center justify-between text-[11px]">
-<span class="text-zinc-400 font-bold"><i class="fa-solid fa-suitcase-medical mr-1 text-gold-400"></i>${catLabel} Slotu (3x Güç):</span>
-${equippedObj ? `<span class="text-emerald-400 font-extrabold">+${equippedObj.attack * 3} Sld / +${equippedObj.defense * 3} Svn</span>` : `<span class="text-zinc-500">Boş</span>`}
+<span class="text-zinc-400 font-semibold"><i class="fa-solid fa-suitcase-medical mr-1 text-gold-400"></i>${catLabel} (3x):</span>
+${equippedObj ? `<span class="text-emerald-400 font-bold">+${equippedObj.attack * 3} Sld / +${equippedObj.defense * 3} Svn</span>` : `<span class="text-zinc-500">Boş</span>`}
 </div>
-<select onchange="equipCouncilItem('${capo.id}', this.value)" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+<select onchange="equipCouncilItem('${capo.id}', this.value)" class="w-full bg-noir-950 border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gold-500">
 ${optionsHtml}
 </select>
 </div>
 `;
 }
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3 border ${cState.hired ? "border-gold-500/50 bg-amber-950/10" : !unlocked ? "border-noir-800 opacity-70" : "border-noir-700"}">
-<div class="space-y-2.5">
+<div class="ui-card ${cState.hired ? "border-l-[3px] !border-l-gold-500" : !unlocked ? "opacity-65" : ""} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
 <div class="flex items-start justify-between gap-2">
-<div class="flex items-center gap-3">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-xl ${capo.accent}">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${capo.accent} flex-shrink-0">
 <i class="fa-solid ${capo.icon}"></i>
 </div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">${capo.title}</span>
-<h4 class="font-bold text-sm text-white">${capo.name}</h4>
+<div class="min-w-0">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block truncate">${capo.title}</span>
+<h4 class="font-bold text-xs sm:text-sm text-white truncate">${capo.name}</h4>
 </div>
 </div>
-${cState.hired ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60">Konseyde</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-noir-950 text-zinc-400 border border-noir-800">Gereken: ${capo.reqMafia} Üye</span>`}
+${cState.hired ? `<span class="ui-pill !text-[10px] text-emerald-400 border-emerald-500/30 flex-shrink-0">Konseyde</span>` : `<span class="ui-pill !text-[10px] flex-shrink-0">${capo.reqMafia} Üye</span>`}
 </div>
-<p class="text-xs text-zinc-300 leading-relaxed">${capo.desc}</p>
-<div class="bg-noir-950/90 border border-noir-800 rounded-lg p-2 text-[11px] font-bold text-gold-400">
-<i class="fa-solid fa-star mr-1"></i>${capo.passiveText}
+<p class="text-[11px] text-zinc-400 leading-snug">${capo.desc}</p>
+<div class="bg-noir-950 border border-white/[0.06] rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-gold-400">
+<i class="fa-solid fa-star mr-1 text-[10px]"></i>${capo.passiveText}
 </div>
 </div>
 ${cState.hired ? equipSection : `
-<div class="pt-3 border-t border-noir-800">
+<div class="pt-2 border-t border-white/[0.06]">
 ${!unlocked ? `
-<button disabled class="w-full py-2.5 rounded-xl bg-noir-900 text-zinc-500 border border-noir-800 font-bold text-xs cursor-not-allowed">
-<i class="fa-solid fa-lock mr-1"></i> Çeteni ${capo.reqMafia} Üyeye Çıkar (${gameState.mafiaSize}/${capo.reqMafia})
+<button disabled class="ui-btn-secondary w-full !py-2">
+<i class="fa-solid fa-lock"></i> ${capo.reqMafia} Üye Gerekli (${gameState.mafiaSize}/${capo.reqMafia})
 </button>
 ` : `
-<button onclick="hireCouncilMember('${capo.id}')" ${!canAfford ? "disabled" : ""} class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs shadow transition-all">
-<i class="fa-solid fa-handshake mr-1"></i> Konseye Ata (${formatMoney(capo.hireCost)})
+<button onclick="hireCouncilMember('${capo.id}')" ${!canAfford ? "disabled" : ""} class="ui-btn-primary ui-btn-gold w-full !py-2">
+<i class="fa-solid fa-handshake"></i> Konseye Ata (${formatMoney(capo.hireCost)})
 </button>
 `}
 </div>
@@ -2909,60 +2776,57 @@ const isClaimed = Boolean(gameState.achievementsClaimed && gameState.achievement
 const currentVal = ach.getVal(gameState);
 const isComplete = currentVal >= ach.target;
 const pct = Math.min(100, Math.round((currentVal / ach.target) * 100));
-let cardBorder = "border-noir-800";
-if (isClaimed) cardBorder = "border-emerald-700/50 bg-emerald-950/10";
-else if (isComplete) cardBorder = "border-gold-400/80 bg-amber-950/20 shadow-lg";
+let cardAccent = "";
+if (isClaimed) cardAccent = "border-l-[3px] !border-l-emerald-500 opacity-80";
+else if (isComplete) cardAccent = "border-l-[3px] !border-l-gold-500";
 let actionArea = "";
 if (isClaimed) {
 actionArea = `
-<div class="w-full py-2 px-3 rounded-xl bg-emerald-950/70 border border-emerald-700/50 text-emerald-400 font-extrabold text-xs text-center">
+<div class="w-full py-1.5 px-2.5 rounded-lg bg-noir-950 border border-white/[0.06] text-emerald-400 font-semibold text-[11px] text-center">
 <i class="fa-solid fa-circle-check mr-1"></i> Ödül Alındı
 </div>
 `;
 } else if (isComplete) {
 actionArea = `
-<button onclick="claimAchievement('${ach.id}')" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow-lg animate-pulse-fast flex items-center justify-center gap-1.5">
-<i class="fa-solid fa-gift"></i> Ödülü Topla!
+<button onclick="claimAchievement('${ach.id}')" class="ui-btn-primary ui-btn-gold w-full !py-1.5">
+<i class="fa-solid fa-gift"></i> Ödülü Topla
 </button>
 `;
 } else {
 actionArea = `
-<div class="w-full py-2 px-3 rounded-xl bg-noir-950 border border-noir-800 text-zinc-500 font-bold text-xs text-center">
+<div class="w-full py-1.5 px-2.5 rounded-lg bg-noir-950 border border-white/[0.06] text-zinc-500 font-semibold text-[11px] text-center">
 Devam Ediyor (%${pct})
 </div>
 `;
 }
 return `
-<div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border ${cardBorder}">
-<div class="space-y-2.5">
-<div class="flex items-start justify-between gap-2">
+<div class="ui-card ${cardAccent} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
 <div class="flex items-center gap-2.5">
-<div class="w-10 h-10 rounded-xl ${isClaimed ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : isComplete ? "bg-gold-500/20 text-gold-400 border-gold-400/50" : "bg-noir-950 text-zinc-400 border-noir-800"} border flex items-center justify-center text-lg flex-shrink-0">
+<div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] ${isClaimed ? "text-emerald-400" : isComplete ? "text-gold-400" : "text-zinc-400"} flex items-center justify-center text-sm flex-shrink-0">
 <i class="fa-solid ${ach.icon}"></i>
 </div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">${ach.category}</span>
-<h4 class="font-bold text-sm text-white">${ach.name}</h4>
+<div class="min-w-0">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block truncate">${ach.category}</span>
+<h4 class="font-bold text-xs sm:text-sm text-white truncate">${ach.name}</h4>
 </div>
 </div>
-</div>
-<p class="text-xs text-zinc-300 leading-relaxed">${ach.desc}</p>
+<p class="text-[11px] text-zinc-400 leading-snug">${ach.desc}</p>
 <div class="space-y-1">
-<div class="flex justify-between text-[11px] font-mono">
+<div class="flex justify-between text-[10px] font-mono">
 <span class="text-zinc-400">İlerleme</span>
 <span class="font-bold ${isComplete ? "text-gold-400" : "text-zinc-200"}">${Math.min(currentVal, ach.target).toLocaleString()} / ${ach.target.toLocaleString()}</span>
 </div>
-<div class="w-full bg-noir-950 h-2 rounded-full overflow-hidden border border-noir-800">
+<div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
 <div class="${isClaimed ? "bg-emerald-500" : isComplete ? "bg-gold-400" : "bg-crimson-600"} h-full transition-all" style="width: ${pct}%"></div>
 </div>
 </div>
 </div>
-<div class="space-y-2 pt-2 border-t border-noir-800/80">
-<div class="flex flex-wrap items-center gap-2 text-[11px] bg-noir-950/90 px-2.5 py-1.5 rounded-lg border border-noir-800">
-<span class="text-zinc-500">Ödül:</span>
-<span class="font-bold text-emerald-400">+${formatMoney(ach.rewardCash)}</span>
-<span class="font-bold text-sky-400">+${ach.rewardXp} XP</span>
-${ach.rewardSp > 0 ? `<span class="font-bold text-gold-400">+${ach.rewardSp} YP</span>` : ""}
+<div class="space-y-2 pt-2 border-t border-white/[0.06]">
+<div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+<span class="ui-pill !text-[10px] text-emerald-400">+${formatMoney(ach.rewardCash)}</span>
+<span class="ui-pill !text-[10px] text-sky-400">+${ach.rewardXp} XP</span>
+${ach.rewardSp > 0 ? `<span class="ui-pill !text-[10px] text-gold-400">+${ach.rewardSp} YP</span>` : ""}
 </div>
 ${actionArea}
 </div>
@@ -2976,29 +2840,29 @@ const pb = getPassiveBonuses();
 document.getElementById("tree-total-levels").textContent = `${totals.current} / ${totals.max}`;
 const summaryEl = document.getElementById("passive-active-bonuses");
 summaryEl.innerHTML = `
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
 <span class="text-zinc-500 block text-[10px]">Soygun Nakdi</span>
-<span class="font-extrabold text-emerald-400">+%${((pb.heistCashMult - 1) * 100).toFixed(1)}</span>
+<span class="font-bold text-emerald-400">+%${((pb.heistCashMult - 1) * 100).toFixed(1)}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
 <span class="text-zinc-500 block text-[10px]">Görev XP</span>
-<span class="font-extrabold text-sky-400">+%${((pb.heistXpMult - 1) * 100).toFixed(1)}</span>
+<span class="font-bold text-sky-400">+%${((pb.heistXpMult - 1) * 100).toFixed(1)}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Enerji / Day. Süresi</span>
-<span class="font-extrabold text-amber-400">${pb.energyInterval}sn / ${pb.staminaInterval}sn</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Enerji / Day.</span>
+<span class="font-bold text-amber-400">${pb.energyInterval}sn / ${pb.staminaInterval}sn</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Pasif Mülk Geliri</span>
-<span class="font-extrabold text-emerald-400">+%${((pb.propIncomeMult - 1) * 100).toFixed(1)}</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Pasif Gelir</span>
+<span class="font-bold text-emerald-400">+%${((pb.propIncomeMult - 1) * 100).toFixed(1)}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Banka Komisyonu</span>
-<span class="font-extrabold text-gold-400">%${(pb.bankFeeRate * 100).toFixed(1).replace(".0", "")}</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Komisyon</span>
+<span class="font-bold text-gold-400">%${(pb.bankFeeRate * 100).toFixed(1).replace(".0", "")}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Savaş Güç Çarpanı</span>
-<span class="font-extrabold text-crimson-400">+%${((pb.atkMult - 1) * 100).toFixed(1)} Sld / +%${((pb.defMult - 1) * 100).toFixed(1)} Svn</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Savaş Çarpanı</span>
+<span class="font-bold text-crimson-400">+%${((pb.atkMult - 1) * 100).toFixed(1)} / +%${((pb.defMult - 1) * 100).toFixed(1)}</span>
 </div>
 `;
 const branchesContainer = document.getElementById("passive-tree-branches");
@@ -3017,74 +2881,74 @@ const prevNode = branch.nodes.find(x => x.id === node.reqNode.id);
 const prevLvl = getPassiveLvl(node.reqNode.id);
 prereqOk = prevLvl >= node.reqNode.lvl;
 if (!prereqOk && prevNode) {
-prereqText = `Önce "${prevNode.name}" Sv.${node.reqNode.lvl} yap`;
+prereqText = `Önce "${prevNode.name}" Sv.${node.reqNode.lvl}`;
 }
 }
 const isUnlocked = lvlOk && prereqOk;
 const canAfford = gameState.cash >= cost;
-let cardStyle = "bg-noir-950/90 border-noir-800";
-if (isMax) cardStyle = "bg-emerald-950/25 border-emerald-500/60";
-else if (lvl > 0) cardStyle = "bg-noir-950 border-gold-500/45";
-else if (!isUnlocked) cardStyle = "bg-noir-950/50 border-noir-800/70 opacity-75";
+let cardStyle = "bg-noir-950 border-white/[0.08]";
+if (isMax) cardStyle = "bg-noir-950 border-white/[0.08] border-l-[3px] !border-l-emerald-500";
+else if (lvl > 0) cardStyle = "bg-noir-950 border-white/[0.08] border-l-[3px] !border-l-gold-500";
+else if (!isUnlocked) cardStyle = "bg-noir-950/60 border-white/[0.06] opacity-70";
 let btnHtml = "";
 if (isMax) {
 btnHtml = `
-<div class="w-full py-2 rounded-lg bg-emerald-950/80 border border-emerald-700/50 text-emerald-400 font-extrabold text-[11px] text-center">
-<i class="fa-solid fa-crown mr-1"></i> MAKSİMUM USTALIK
+<div class="w-full py-1.5 rounded-lg bg-noir-850 border border-white/[0.06] text-emerald-400 font-semibold text-[11px] text-center">
+<i class="fa-solid fa-crown mr-1"></i> Maksimum
 </div>
 `;
 } else if (!isUnlocked) {
 const lockReason = !lvlOk ? `Seviye ${node.reqLvl} Gerekli` : prereqText;
 btnHtml = `
-<button disabled class="w-full py-2 px-2 rounded-lg bg-noir-900 border border-noir-800 text-zinc-500 font-bold text-[11px] cursor-not-allowed">
-<i class="fa-solid fa-lock mr-1"></i> ${lockReason}
+<button disabled class="ui-btn-secondary w-full !py-1.5 !text-[11px]">
+<i class="fa-solid fa-lock"></i> ${lockReason}
 </button>
 `;
 } else {
 btnHtml = `
-<button onclick="upgradePassiveNode('${node.id}')" ${!canAfford ? "disabled" : ""} class="w-full py-2 px-2.5 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-[11px] shadow transition-all flex items-center justify-between">
-<span><i class="fa-solid fa-arrow-up mr-1"></i>Geliştir (Sv.${lvl + 1})</span>
+<button onclick="upgradePassiveNode('${node.id}')" ${!canAfford ? "disabled" : ""} class="ui-btn-primary ui-btn-gold w-full !py-1.5 !px-2.5 !text-[11px] !justify-between">
+<span><i class="fa-solid fa-arrow-up mr-1"></i>Sv.${lvl + 1}</span>
 <span>${formatMoney(cost)}</span>
 </button>
 `;
 }
 return `
-<div class="tree-connector z-10 rounded-xl p-3.5 border ${cardStyle} space-y-2 transition-all">
+<div class="tree-connector z-10 rounded-xl p-2.5 border ${cardStyle} space-y-1.5 transition-colors">
 <div class="flex items-start justify-between gap-2">
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider ${branch.accent}">Kademe ${node.tier}</span>
-<h4 class="font-bold text-xs sm:text-sm text-white leading-tight">${node.name}</h4>
+<div class="min-w-0">
+<span class="text-[9px] font-semibold uppercase tracking-wider ${branch.accent}">Kademe ${node.tier}</span>
+<h4 class="font-bold text-xs text-white leading-tight truncate">${node.name}</h4>
 </div>
-<span class="text-[11px] font-mono font-extrabold px-2 py-0.5 rounded ${lvl > 0 ? "bg-gold-500/20 text-gold-400 border border-gold-500/40" : "bg-noir-900 text-zinc-400 border border-noir-800"}">
-${lvl} / ${node.maxLvl}
+<span class="ui-pill font-mono !text-[10px] ${lvl > 0 ? "text-gold-400" : "text-zinc-400"} flex-shrink-0">
+${lvl}/${node.maxLvl}
 </span>
 </div>
-<p class="text-[11px] text-zinc-400 leading-relaxed">${node.desc}</p>
-<div class="flex items-center justify-between text-[11px] bg-noir-900/90 px-2.5 py-1.5 rounded-lg border border-noir-800/80">
-<span class="text-zinc-500">Mevcut Etki:</span>
-<span class="font-bold ${lvl > 0 ? "text-emerald-400" : "text-zinc-500"}">${lvl > 0 ? node.formatBonus(lvl) : "Pasif (Sv.0)"}</span>
+<p class="text-[11px] text-zinc-400 leading-snug">${node.desc}</p>
+<div class="flex items-center justify-between text-[10px] bg-noir-850 px-2 py-1 rounded border border-white/[0.06]">
+<span class="text-zinc-500">Etki:</span>
+<span class="font-semibold ${lvl > 0 ? "text-emerald-400" : "text-zinc-500"}">${lvl > 0 ? node.formatBonus(lvl) : "Sv.0"}</span>
 </div>
 ${btnHtml}
 </div>
 `;
 }).join("");
 return `
-<div class="glass-panel rounded-2xl p-4 border ${branch.border} flex flex-col gap-4">
-<div class="flex items-start justify-between gap-2 border-b border-noir-800 pb-3">
-<div class="flex items-center gap-2.5">
-<div class="w-10 h-10 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg ${branch.accent} flex-shrink-0">
+<div class="ui-card flex flex-col gap-3">
+<div class="flex items-start justify-between gap-2 border-b border-white/[0.06] pb-2">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${branch.accent} flex-shrink-0">
 <i class="fa-solid ${branch.icon}"></i>
 </div>
-<div>
-<h3 class="font-mafia text-sm font-black text-white">${branch.title}</h3>
-<p class="text-[11px] text-zinc-400 leading-snug mt-0.5">${branch.subtitle}</p>
+<div class="min-w-0">
+<h3 class="font-mafia text-xs sm:text-sm font-bold text-white truncate">${branch.title}</h3>
+<p class="text-[10px] text-zinc-400 truncate">${branch.subtitle}</p>
 </div>
 </div>
-<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${branch.bgBadge} flex-shrink-0">
+<span class="ui-pill font-mono !text-[10px] flex-shrink-0">
 ${branchLvl}/${branchMax}
 </span>
 </div>
-<div class="space-y-4">
+<div class="space-y-2.5">
 ${nodesHtml}
 </div>
 </div>
@@ -3150,16 +3014,16 @@ ${locked ? `<span class="text-[9px] font-semibold">Sv.${t.reqLvl}</span>` : `<sp
 </button>
 `;
 }).join("");
-// Seçili Bölge Hakimiyet & Boss Şeridi (Kompakt Tek Şerit)
+// Seçili Bölge Hakimiyet & Boss Şeridi (Tek Satırlık İnce Şerit)
 const currentTierObj = JOB_TIERS.find(t => t.id === activeJobTier) || JOB_TIERS[0];
 const regProg = getRegionProgress(currentTierObj.id);
 const conqPanel = document.getElementById("region-conquest-panel");
 if (regProg.isConquered) {
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-xl px-3.5 py-2 border border-gold-500/35 bg-amber-500/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="ui-card !py-2 !px-3 border-l-[3px] !border-l-gold-500 flex flex-wrap items-center justify-between gap-2 text-xs">
 <div class="flex items-center gap-2 min-w-0">
-<i class="fa-solid fa-crown text-gold-400 text-sm flex-shrink-0"></i>
-<span class="text-[10px] font-extrabold uppercase bg-gold-500 text-noir-950 px-1.5 py-0.5 rounded">Ele Geçirildi</span>
+<i class="fa-solid fa-crown text-gold-400 text-xs flex-shrink-0"></i>
+<span class="ui-pill text-gold-400 border-gold-500/30">Ele Geçirildi</span>
 <span class="text-zinc-200 truncate"><strong>${currentTierObj.name}</strong> • Bonus: <strong class="text-gold-400">${currentTierObj.bonusText}</strong></span>
 </div>
 <span class="text-[11px] font-semibold text-emerald-400 whitespace-nowrap"><i class="fa-solid fa-check mr-1"></i>${currentTierObj.bossName}</span>
@@ -3168,20 +3032,20 @@ conqPanel.innerHTML = `
 } else if (regProg.readyForBoss) {
 const canChallenge = gameState.stamina >= 2;
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-xl px-3.5 py-2 border border-crimson-500/60 bg-crimson-900/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="ui-card !py-2 !px-3 border-l-[3px] !border-l-crimson-600 flex flex-wrap items-center justify-between gap-2 text-xs">
 <div class="flex items-center gap-2 min-w-0">
-<i class="fa-solid fa-skull text-crimson-400 text-sm flex-shrink-0 animate-pulse-fast"></i>
-<span class="text-[10px] font-extrabold uppercase bg-crimson-600 text-white px-1.5 py-0.5 rounded">Patron Hazır</span>
+<i class="fa-solid fa-skull text-crimson-500 text-xs flex-shrink-0"></i>
+<span class="ui-pill text-crimson-400 border-crimson-600/40">Patron Hazır</span>
 <span class="text-zinc-200 truncate"><strong>${currentTierObj.bossName}</strong> (Güç: <strong class="text-crimson-400">${currentTierObj.bossPower.toLocaleString()}</strong>) • Ödül: <strong class="text-gold-400">${currentTierObj.bonusText}</strong></span>
 </div>
-<button onclick="fightRegionBoss(${currentTierObj.id})" ${!canChallenge ? "disabled" : ""} class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 disabled:opacity-40 text-white font-bold text-[11px] transition-colors flex items-center gap-1.5 whitespace-nowrap">
-<i class="fa-solid fa-fire"></i> Patrona Saldır (2 Day.)
+<button onclick="fightRegionBoss(${currentTierObj.id})" ${!canChallenge ? "disabled" : ""} class="ui-btn-primary !py-1 !px-3 !text-[11px] whitespace-nowrap">
+<i class="fa-solid fa-fire text-[10px]"></i> Patrona Saldır (2 Day.)
 </button>
 </div>
 `;
 } else {
 conqPanel.innerHTML = `
-<div class="glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+<div class="ui-card !py-2 !px-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
 <div class="flex items-center gap-2 min-w-0">
 <i class="fa-solid fa-flag text-zinc-500 flex-shrink-0"></i>
 <span class="text-zinc-300 truncate"><strong>${currentTierObj.name}</strong> • Patron <strong>${currentTierObj.bossName}</strong> için Gümüş Kademe: <strong class="text-gold-400">${regProg.completed}/${regProg.total}</strong></span>
@@ -3199,9 +3063,9 @@ const mMeta = MASTERY_LEVELS[mTierIdx];
 const reqEnergy = Math.max(1, Math.round(job.energy * (mObj.tier === 0 ? 1 : mObj.tier === 1 ? 1.25 : 1.5)));
 const canDo = gameState.energy >= reqEnergy;
 const chanceInfo = calculateJobSuccessChance(job, mObj.tier);
-let chanceColor = "text-emerald-400 border-emerald-500/25 bg-emerald-500/10";
-if (chanceInfo.pct < 45) chanceColor = "text-crimson-400 border-crimson-500/30 bg-crimson-500/10";
-else if (chanceInfo.pct < 75) chanceColor = "text-amber-400 border-amber-500/25 bg-amber-500/10";
+let chanceColor = "text-emerald-400";
+if (chanceInfo.pct < 45) chanceColor = "text-crimson-400";
+else if (chanceInfo.pct < 75) chanceColor = "text-amber-400";
 const pb = getPassiveBonuses();
 const scaledMin = Math.floor(job.cashMin * mMeta.mult * pb.heistCashMult);
 const scaledMax = Math.floor(job.cashMax * mMeta.mult * pb.heistCashMult);
@@ -3212,54 +3076,39 @@ if (job.dropItem) {
 const dropObj = ITEMS_DATA.find(i => i.id === job.dropItem);
 const totalDropPct = Math.round((job.dropChance + pb.dropChanceAdd) * 100);
 if (dropObj) {
-lootBadge = `<span class="text-[10px] bg-purple-500/10 text-purple-300 border border-purple-400/25 px-1.5 py-0.5 rounded font-semibold truncate max-w-[160px]" title="Ganimet: ${dropObj.name} (%${totalDropPct})"><i class="fa-solid fa-gift mr-1"></i>${dropObj.name} (%${totalDropPct})</span>`;
+lootBadge = `<span class="ui-pill text-purple-300 max-w-[140px] truncate" title="Ganimet: ${dropObj.name} (%${totalDropPct})"><i class="fa-solid fa-gift text-[9px]"></i>${dropObj.name} %${totalDropPct}</span>`;
 }
 }
 return `
-<div class="glass-panel rounded-xl p-3 flex flex-col justify-between gap-2 transition-colors">
-<div class="space-y-1.5">
-<div class="flex items-start justify-between gap-2">
-<div class="min-w-0">
-<div class="flex flex-wrap items-center gap-1.5">
-<h3 class="font-bold text-sm text-white leading-tight truncate">${job.name}</h3>
-<span class="text-[9px] font-extrabold uppercase tracking-wider ${mMeta.color}">${mMeta.name}</span>
-<span class="text-[10px] font-bold px-1.5 py-0.2 rounded border ${chanceColor}" title="Base Şans: %${chanceInfo.basePct} | Ustalık: +%${chanceInfo.masteryBonusPct} | Aranma Cezası: -%${chanceInfo.wantedPenalty}">
-%${chanceInfo.pct}
-</span>
-<span class="text-[10px] font-semibold text-purple-300/90" title="Ustalık Puanı">${chanceInfo.masteryXp} UP</span>
-</div>
-<p class="text-[11px] text-zinc-400 truncate mt-0.5" title="${job.desc}">${job.desc}</p>
-</div>
-<span class="bg-amber-500/10 border border-amber-400/25 text-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0">
--${reqEnergy} En.
-</span>
-</div>
-<div class="space-y-1">
-<div class="flex items-center justify-between text-[10px] text-zinc-400">
-<span>Önerilen Güç: <strong class="${chanceInfo.opPower >= chanceInfo.effectiveReq ? 'text-emerald-400' : 'text-amber-400'}">${chanceInfo.effectiveReq.toLocaleString()}</strong></span>
-<span class="font-mono">${mObj.tier >= 3 ? "MAKS" : `${mObj.count}/${job.masterySteps}`}</span>
+<div id="job-row-${job.id}" class="ui-card !py-2 !px-3 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+<div class="min-w-0 lg:w-[34%] space-y-1">
+<div class="flex items-center gap-1.5 min-w-0">
+<h3 class="font-bold text-xs sm:text-[13px] text-white leading-tight truncate" title="${job.desc}">${job.name}</h3>
+<span class="text-[9px] font-bold uppercase tracking-wider ${mMeta.color} flex-shrink-0">${mMeta.name}</span>
+<span class="text-[9px] font-mono text-zinc-500 flex-shrink-0">${mObj.tier >= 3 ? "MAKS" : `${mObj.count}/${job.masterySteps}`}</span>
 </div>
 <div class="w-full bg-noir-950 h-1 rounded-full overflow-hidden">
 <div class="${mMeta.bar} h-full transition-all duration-300" style="width: ${progressPct}%"></div>
 </div>
 </div>
-<div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold">
-$${scaledMin.toLocaleString()}-${scaledMax.toLocaleString()}
-</span>
-<span class="bg-sky-500/10 text-sky-400 border border-sky-500/20 px-1.5 py-0.5 rounded font-bold">
-+${scaledXp} XP
-</span>
+<div class="flex flex-wrap items-center gap-1 flex-1 lg:justify-center">
+<span class="ui-pill text-amber-300">-${reqEnergy} En</span>
+<span class="ui-pill text-emerald-400">$${scaledMin.toLocaleString()}-${scaledMax.toLocaleString()}</span>
+<span class="ui-pill text-sky-400">+${scaledXp} XP</span>
+<span class="ui-pill ${chanceColor}" title="Önerilen Güç: ${chanceInfo.effectiveReq.toLocaleString()} | Senin Gücün: ${chanceInfo.opPower.toLocaleString()} | Ustalık: ${chanceInfo.masteryXp} UP (+%${chanceInfo.masteryBonusPct}) | Aranma: -%${chanceInfo.wantedPenalty}">%${chanceInfo.pct}</span>
 ${lootBadge}
 </div>
+<div class="flex items-center gap-1.5 flex-shrink-0 self-end lg:self-auto">
+<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="ui-btn-primary !py-1.5 !px-3 !text-[11px]">
+<i class="fa-solid fa-play text-[9px]"></i> Yap
+</button>
+<button onclick="doJobBulk('${job.id}')" ${!canDo ? 'disabled' : ''} class="ui-btn-secondary !py-1.5 !px-2.5 !text-[11px]" title="${mObj.tier >= 3 ? 'Mevcut enerjin bitene kadar bu işi otomatik tekrarlar' : 'Mevcut ustalık kademesi tamamlanana veya enerjin bitene kadar otomatik tekrarlar'}">
+<i class="fa-solid ${mObj.tier >= 3 ? 'fa-bolt text-purple-400' : 'fa-forward-fast text-gold-400'} text-[10px]"></i>
+<span class="hidden sm:inline">Toplu</span>
+</button>
 </div>
-<div class="grid grid-cols-2 gap-1.5 pt-0.5">
-<button onclick="doJob('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-crimson-700 to-crimson-600 hover:from-crimson-600 hover:to-crimson-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
-<i class="fa-solid fa-play text-[10px]"></i> İşi Yap (%${chanceInfo.pct})
-</button>
-<button onclick="doJobBulk('${job.id}')" ${!canDo ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg ${mObj.tier >= 3 ? 'bg-purple-700 hover:bg-purple-600 text-white' : 'bg-amber-500/90 hover:bg-amber-400 text-noir-950'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-[11px] transition-colors flex items-center justify-center gap-1" title="${mObj.tier >= 3 ? 'Mevcut enerjin bitene kadar bu işi otomatik tekrarlar' : 'Mevcut ustalık kademesi tamamlanana veya enerjin bitene kadar otomatik tekrarlar'}">
-<i class="fa-solid ${mObj.tier >= 3 ? 'fa-bolt' : 'fa-forward-fast'} text-[10px]"></i> ${mObj.tier >= 3 ? 'Seri Yap' : 'Kademe Bitir'}
-</button>
+<div class="absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none">
+<div id="job-row-fill-${job.id}" class="h-full bg-crimson-600 w-0"></div>
 </div>
 </div>
 `;
@@ -3383,189 +3232,164 @@ const chanceClass = estChance >= 70 ? "text-emerald-400" : estChance >= 40 ? "te
 const progressPct = st.subjugated
 ? Math.round(((st.sharePct - fam.baseSharePct) / Math.max(1, fam.maxSharePct - fam.baseSharePct)) * 100)
 : Math.min(100, Math.round((st.wins / fam.winsToSubjugate) * 100));
-const cardBorder = st.subjugated
-? "border-gold-500/55 bg-gradient-to-r from-amber-950/20 via-noir-900/90 to-noir-950/90"
+const cardAccent = st.subjugated
+? "border-l-[3px] !border-l-gold-500"
 : !hasMafia
-? "border-noir-800/80 opacity-80"
-: "border-noir-700/80 hover:border-crimson-700/60";
+? "opacity-75"
+: "";
 let btnText = `Saldır (${fam.staminaCost} Day.)`;
 if (!hasMafia) {
 btnText = `Çete Yetersiz (${gameState.mafiaSize}/${fam.reqMafia})`;
 } else if (st.subjugated) {
 btnText = st.sharePct >= fam.maxSharePct
-? `Yağmala • Maks. Pay (%${st.sharePct})`
+? `Yağmala • Maks. (%${st.sharePct})`
 : `Payı Artır (+%${fam.stepSharePct} • ${fam.staminaCost} Day.)`;
 } else {
-btnText = `Saldır (${st.wins}/${fam.winsToSubjugate} Zafer • ${fam.staminaCost} Day.)`;
+btnText = `Saldır (${st.wins}/${fam.winsToSubjugate} • ${fam.staminaCost} Day.)`;
 }
 return `
-<div class="glass-panel rounded-2xl p-4 sm:p-5 border ${cardBorder} transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-<!-- Sol: Sıra, Aile Kimliği & Bölge -->
-<div class="flex items-start gap-3.5 lg:w-[34%]">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border ${st.subjugated ? 'border-gold-400 text-gold-400' : 'border-noir-700 ' + fam.accent} flex flex-col items-center justify-center flex-shrink-0 shadow-inner">
-<span class="text-[9px] font-black uppercase text-zinc-500 leading-none mb-0.5">#${fam.rank}</span>
-<i class="fa-solid ${fam.icon} text-lg"></i>
+<div class="ui-card ${cardAccent} flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+<div class="flex items-start gap-2.5 lg:w-[32%] min-w-0">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] ${st.subjugated ? 'text-gold-400' : fam.accent} flex flex-col items-center justify-center flex-shrink-0">
+<span class="text-[8px] font-bold text-zinc-500 leading-none">#${fam.rank}</span>
+<i class="fa-solid ${fam.icon} text-xs mt-0.5"></i>
 </div>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-1.5">
-<h3 class="font-mafia text-base sm:text-lg font-bold text-white leading-tight">${fam.name}</h3>
+<h3 class="font-mafia text-sm font-bold text-white leading-tight truncate">${fam.name}</h3>
 ${st.subjugated
-? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gold-500 text-noir-950"><i class="fa-solid fa-crown mr-1"></i>Haraca Bağlı</span>`
-: `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-crimson-950/90 text-crimson-300 border border-crimson-800/60">Zorluk ${fam.rank}/8</span>`
+? `<span class="ui-pill !text-[9px] text-gold-400 border-gold-500/30"><i class="fa-solid fa-crown"></i>Haraca Bağlı</span>`
+: `<span class="ui-pill !text-[9px] text-zinc-400">${fam.rank}/8</span>`
 }
 </div>
-<div class="text-[11px] text-zinc-400 mt-0.5">
-Lider: <strong class="text-zinc-200">${fam.leader}</strong> • <span class="text-zinc-500">${fam.turf}</span>
-</div>
-<p class="text-xs text-zinc-400 mt-1 line-clamp-2">${fam.desc}</p>
-</div>
-</div>
-<!-- Orta: Gereksinimler, Aile Geliri & Haraç Payı Barı -->
-<div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-noir-950/85 p-3 rounded-xl border border-noir-800/90 text-xs">
-<div>
-<span class="text-[10px] text-zinc-500 block">Çete Gereksinimi</span>
-<span class="font-extrabold ${hasMafia ? 'text-emerald-400' : 'text-crimson-400'}">
-<i class="fa-solid fa-users mr-1"></i>${fam.reqMafia} Üye ${hasMafia ? '✓' : `(${gameState.mafiaSize})`}
-</span>
-</div>
-<div>
-<span class="text-[10px] text-zinc-500 block">Aile Savunması</span>
-<span class="font-extrabold text-sky-400">
-${fam.defense.toLocaleString()} <span class="text-[10px] ${chanceClass}">(%${estChance})</span>
-</span>
-</div>
-<div>
-<span class="text-[10px] text-zinc-500 block">Aile Ort. Geliri</span>
-<span class="font-extrabold text-zinc-200">${formatMoney(fam.avgIncome)} / dk</span>
-</div>
-<div>
-<span class="text-[10px] text-zinc-500 block">Senin Haraç Payın</span>
-${st.subjugated
-? `<span class="font-extrabold text-emerald-400">%${st.sharePct} (+${formatMoney(st.minuteTribute)}/dk)</span>`
-: `<span class="font-bold text-amber-400">%${fam.baseSharePct} (Hedef: ${fam.winsToSubjugate} Zafer)</span>`
-}
-</div>
-<!-- İlerleme Çubuğu -->
-<div class="col-span-2 sm:col-span-4 pt-1 border-t border-noir-800/80">
-<div class="flex justify-between items-center text-[10px] mb-1">
-<span class="text-zinc-400">
-${st.subjugated
-? `Haraç Payı Hakimiyeti (Başlangıç %${fam.baseSharePct} → Maks. %${fam.maxSharePct})`
-: `Haraca Bağlama İlerlemesi (${st.wins} / ${fam.winsToSubjugate} Zafer)`
-}
-</span>
-<span class="font-mono font-bold ${st.subjugated ? 'text-gold-400' : 'text-crimson-400'}">
-${st.subjugated ? `%${st.sharePct} / %${fam.maxSharePct}` : `${progressPct}%`}
-</span>
-</div>
-<div class="w-full bg-noir-900 h-1.5 rounded-full overflow-hidden">
-<div class="${st.subjugated ? 'bg-gradient-to-r from-amber-500 to-gold-400' : 'bg-gradient-to-r from-crimson-700 to-crimson-500'} h-full transition-all duration-300" style="width: ${progressPct}%"></div>
+<div class="text-[10px] text-zinc-400 mt-0.5 truncate">
+${fam.leader} • <span class="text-zinc-500">${fam.turf}</span>
 </div>
 </div>
 </div>
-<!-- Sağ: Saldırı / Pay Artırma Butonu -->
-<div class="lg:w-[210px] flex-shrink-0 flex flex-col gap-1.5">
-<button onclick="attackRivalFamily('${fam.id}')" ${!canAttack ? 'disabled' : ''} class="w-full py-3 px-3.5 rounded-xl ${st.subjugated ? 'bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950' : 'bg-gradient-to-r from-crimson-700 to-red-600 hover:from-crimson-600 hover:to-red-500 text-white'} disabled:opacity-40 disabled:cursor-not-allowed font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-1.5 text-center">
+<div class="flex-1 space-y-1.5">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="ui-pill !text-[10px] ${hasMafia ? 'text-emerald-400' : 'text-crimson-300'}"><i class="fa-solid fa-users text-[9px]"></i>${fam.reqMafia} Üye</span>
+<span class="ui-pill !text-[10px] text-sky-400">Svn ${fam.defense.toLocaleString()} <strong class="${chanceClass}">(%${estChance})</strong></span>
+<span class="ui-pill !text-[10px]">Gelir ${formatMoney(fam.avgIncome)}/dk</span>
+<span class="ui-pill !text-[10px] ${st.subjugated ? 'text-emerald-400' : 'text-amber-300'}">${st.subjugated ? `%${st.sharePct} (+${formatMoney(st.minuteTribute)}/dk)` : `Pay %${fam.baseSharePct} (${st.wins}/${fam.winsToSubjugate})`}</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex-1 bg-noir-950 h-1.5 rounded-full overflow-hidden">
+<div class="${st.subjugated ? 'bg-gold-500' : 'bg-crimson-600'} h-full transition-all duration-300" style="width: ${progressPct}%"></div>
+</div>
+<span class="font-mono text-[10px] font-semibold ${st.subjugated ? 'text-gold-400' : 'text-zinc-400'}">${st.subjugated ? `%${st.sharePct}/%${fam.maxSharePct}` : `${progressPct}%`}</span>
+</div>
+</div>
+<div class="lg:w-[200px] flex-shrink-0 flex flex-col gap-1">
+<button onclick="attackRivalFamily('${fam.id}')" ${!canAttack ? 'disabled' : ''} class="${st.subjugated ? 'ui-btn-primary ui-btn-gold' : 'ui-btn-primary'} w-full !py-2">
 <i class="fa-solid ${!hasMafia ? 'fa-lock' : st.subjugated ? 'fa-sack-dollar' : 'fa-gun'}"></i>
 <span>${btnText}</span>
 </button>
-<div class="text-[10px] text-center text-zinc-400">
-Zafer Ödülü: <span class="text-emerald-400 font-bold">~${formatMoney(Math.floor(fam.avgIncome * 0.45))}</span> • <span class="text-sky-400 font-bold">+${fam.winXp} XP</span>
+<div class="text-[10px] text-center text-zinc-500">
+~${formatMoney(Math.floor(fam.avgIncome * 0.45))} • +${fam.winXp} XP
 </div>
 </div>
 </div>
 `;
 }).join("");
 }
+function toggleShopLoadout() {
+shopLoadoutExpanded = !shopLoadoutExpanded;
+try { SoundFX.playClick(); } catch (e) {}
+updateUI();
+}
 function filterShop(cat) {
 activeShopFilter = cat;
 document.querySelectorAll(".shop-filter-btn").forEach(btn => {
 if (btn.dataset.cat === cat) {
-btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-crimson-700 text-white shadow";
+btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1";
 } else {
-btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white";
+btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1";
 }
 });
 updateUI();
 }
 function renderShop(stats) {
 document.getElementById("shop-mafia-count").textContent = gameState.mafiaSize;
+document.querySelectorAll(".shop-filter-btn").forEach(btn => {
+if (btn.dataset.cat === activeShopFilter) {
+btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1";
+} else {
+btn.className = "shop-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1";
+}
+});
 const rb = getRegionBonuses();
 const discBadge = document.getElementById("shop-liman-discount-badge");
 if (discBadge) {
 if (rb.shopDiscount > 0) discBadge.classList.remove("hidden");
 else discBadge.classList.add("hidden");
 }
-let equippedWeapons = 0, equippedArmors = 0, equippedVehicles = 0;
-ITEMS_DATA.forEach(i => {
-const used = stats.equippedDetails[i.id] || 0;
-if (i.type === "weapon") equippedWeapons += used;
-else if (i.type === "armor") equippedArmors += used;
-else if (i.type === "vehicle") equippedVehicles += used;
-});
 const crewSlotsTotal = Math.max(0, gameState.mafiaSize - 1);
 const renderCrewChips = (list, emptyLabel) => {
-if (crewSlotsTotal === 0) return `<span class="text-zinc-500 italic">Henüz çete üyen yok</span>`;
+if (crewSlotsTotal === 0) return `<span class="text-zinc-500 italic">Çete üyen yok</span>`;
 if (!list || list.length === 0) return `<span class="text-zinc-500">${emptyLabel}</span>`;
-return list.map(e => `<span class="inline-block bg-noir-900 border border-noir-700 px-2 py-0.5 rounded text-zinc-200 font-semibold mr-1 mb-1">${e.count}x ${e.item.name}</span>`).join("");
+return list.map(e => `<span class="ui-pill !text-[10px] mr-1 mb-1">${e.count}x ${e.item.name}</span>`).join("");
 };
 const summaryEl = document.getElementById("shop-loadout-summary");
-summaryEl.className = "relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-3 pt-3 border-t border-noir-800/80";
+summaryEl.className = "pt-2 border-t border-white/[0.06] space-y-2";
 summaryEl.innerHTML = `
-<!-- Don (Senin Kişisel Ekipmanın) -->
-<div class="bg-noir-950/95 border border-gold-500/45 rounded-xl p-3.5 space-y-2">
-<div class="flex items-center justify-between border-b border-noir-800 pb-1.5">
-<span class="text-xs font-extrabold text-gold-400 flex items-center gap-1.5">
-<i class="fa-solid fa-crown"></i> Don ${gameState.name} (Senin Kuşandıkların)
-</span>
-<span class="text-[10px] font-bold text-zinc-400">En Güçlü 1. Slot</span>
+<div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+<div class="flex flex-wrap items-center gap-1.5 min-w-0">
+<span class="font-semibold text-gold-400"><i class="fa-solid fa-crown mr-1 text-[10px]"></i>Don:</span>
+<span class="ui-pill !text-[10px]"><i class="fa-solid fa-gun text-crimson-400 text-[9px]"></i>${stats.donLoadout.weapon ? stats.donLoadout.weapon.name : 'Silah Yok'}</span>
+<span class="ui-pill !text-[10px]"><i class="fa-solid fa-shield-halved text-sky-400 text-[9px]"></i>${stats.donLoadout.armor ? stats.donLoadout.armor.name : 'Zırh Yok'}</span>
+<span class="ui-pill !text-[10px]"><i class="fa-solid fa-car-side text-amber-400 text-[9px]"></i>${stats.donLoadout.vehicle ? stats.donLoadout.vehicle.name : 'Araç Yok'}</span>
+<span class="ui-pill !text-[10px] text-zinc-200">Toplam: <strong class="text-crimson-300">${stats.totalAttack}</strong> Sld / <strong class="text-sky-300">${stats.totalDefense}</strong> Svn</span>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-<div class="bg-noir-900/90 p-2 rounded-lg border border-noir-800">
-<span class="text-zinc-500 block text-[10px]"><i class="fa-solid fa-gun text-crimson-400 mr-1"></i>Silahın</span>
-<strong class="${stats.donLoadout.weapon ? 'text-white' : 'text-zinc-500'}">${stats.donLoadout.weapon ? stats.donLoadout.weapon.name : 'Silah Yok'}</strong>
-${stats.donLoadout.weapon ? `<span class="block text-[10px] text-crimson-400">+${stats.donLoadout.weapon.attack} Sld / +${stats.donLoadout.weapon.defense} Svn</span>` : ''}
+<button onclick="toggleShopLoadout()" class="ui-btn-secondary !py-1 !px-2.5 !text-[11px] whitespace-nowrap">
+<i class="fa-solid ${shopLoadoutExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
+${shopLoadoutExpanded ? 'Özeti Gizle' : `Çete Ekipmanı (${crewSlotsTotal})`}
+</button>
 </div>
-<div class="bg-noir-900/90 p-2 rounded-lg border border-noir-800">
-<span class="text-zinc-500 block text-[10px]"><i class="fa-solid fa-shield-halved text-sky-400 mr-1"></i>Zırhın</span>
-<strong class="${stats.donLoadout.armor ? 'text-white' : 'text-zinc-500'}">${stats.donLoadout.armor ? stats.donLoadout.armor.name : 'Zırh Yok'}</strong>
-${stats.donLoadout.armor ? `<span class="block text-[10px] text-sky-400">+${stats.donLoadout.armor.attack} Sld / +${stats.donLoadout.armor.defense} Svn</span>` : ''}
+${shopLoadoutExpanded ? `
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-1">
+<div class="bg-noir-950 border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+<div class="flex items-center justify-between text-[11px] border-b border-white/[0.06] pb-1">
+<span class="font-bold text-gold-400"><i class="fa-solid fa-crown mr-1"></i>Don ${gameState.name}</span>
+<span class="text-[10px] text-zinc-500">En Güçlü 1. Slot</span>
 </div>
-<div class="bg-noir-900/90 p-2 rounded-lg border border-noir-800">
-<span class="text-zinc-500 block text-[10px]"><i class="fa-solid fa-car-side text-amber-400 mr-1"></i>Aracın</span>
-<strong class="${stats.donLoadout.vehicle ? 'text-white' : 'text-zinc-500'}">${stats.donLoadout.vehicle ? stats.donLoadout.vehicle.name : 'Araç Yok'}</strong>
-${stats.donLoadout.vehicle ? `<span class="block text-[10px] text-amber-400">+${stats.donLoadout.vehicle.attack} Sld / +${stats.donLoadout.vehicle.defense} Svn</span>` : ''}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
+<div class="bg-noir-850 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Silahın</span>
+<strong class="${stats.donLoadout.weapon ? 'text-white' : 'text-zinc-500'} block truncate">${stats.donLoadout.weapon ? stats.donLoadout.weapon.name : 'Yok'}</strong>
+${stats.donLoadout.weapon ? `<span class="text-[10px] text-crimson-300">+${stats.donLoadout.weapon.attack} / +${stats.donLoadout.weapon.defense}</span>` : ''}
 </div>
+<div class="bg-noir-850 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Zırhın</span>
+<strong class="${stats.donLoadout.armor ? 'text-white' : 'text-zinc-500'} block truncate">${stats.donLoadout.armor ? stats.donLoadout.armor.name : 'Yok'}</strong>
+${stats.donLoadout.armor ? `<span class="text-[10px] text-sky-300">+${stats.donLoadout.armor.attack} / +${stats.donLoadout.armor.defense}</span>` : ''}
 </div>
-</div>
-<!-- Çete Üyelerinin Kullandığı Ekipmanlar -->
-<div class="bg-noir-950/95 border border-purple-500/35 rounded-xl p-3.5 space-y-2">
-<div class="flex items-center justify-between border-b border-noir-800 pb-1.5">
-<span class="text-xs font-extrabold text-purple-300 flex items-center gap-1.5">
-<i class="fa-solid fa-users"></i> Çete Üyelerinin Ekipmanları (${crewSlotsTotal} Tetikçi)
-</span>
-<span class="text-[11px] font-extrabold text-gold-400">${stats.totalAttack} Sld / ${stats.totalDefense} Svn</span>
-</div>
-<div class="space-y-1.5 text-[11px]">
-<div class="flex flex-wrap items-center gap-1">
-<span class="text-zinc-400 font-bold w-14"><i class="fa-solid fa-gun text-crimson-400 mr-1"></i>Silah:</span>
-<div class="flex-1">${renderCrewChips(stats.crewLoadout.weapon, "Silah atanmadı")}</div>
-</div>
-<div class="flex flex-wrap items-center gap-1">
-<span class="text-zinc-400 font-bold w-14"><i class="fa-solid fa-shield-halved text-sky-400 mr-1"></i>Zırh:</span>
-<div class="flex-1">${renderCrewChips(stats.crewLoadout.armor, "Zırh atanmadı")}</div>
-</div>
-<div class="flex flex-wrap items-center gap-1">
-<span class="text-zinc-400 font-bold w-14"><i class="fa-solid fa-car-side text-amber-400 mr-1"></i>Araç:</span>
-<div class="flex-1">${renderCrewChips(stats.crewLoadout.vehicle, "Araç atanmadı")}</div>
+<div class="bg-noir-850 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Aracın</span>
+<strong class="${stats.donLoadout.vehicle ? 'text-white' : 'text-zinc-500'} block truncate">${stats.donLoadout.vehicle ? stats.donLoadout.vehicle.name : 'Yok'}</strong>
+${stats.donLoadout.vehicle ? `<span class="text-[10px] text-amber-300">+${stats.donLoadout.vehicle.attack} / +${stats.donLoadout.vehicle.defense}</span>` : ''}
 </div>
 </div>
 </div>
+<div class="bg-noir-950 border border-white/[0.08] rounded-xl p-2.5 space-y-1.5">
+<div class="flex items-center justify-between text-[11px] border-b border-white/[0.06] pb-1">
+<span class="font-bold text-zinc-200"><i class="fa-solid fa-users mr-1 text-zinc-400"></i>Çete Ekipmanı (${crewSlotsTotal} Üye)</span>
+<span class="text-[10px] font-bold text-gold-400">${stats.totalAttack} Sld / ${stats.totalDefense} Svn</span>
+</div>
+<div class="space-y-1 text-[11px]">
+<div class="flex flex-wrap items-center gap-1"><span class="text-zinc-400 font-semibold w-11">Silah:</span><div class="flex-1">${renderCrewChips(stats.crewLoadout.weapon, "Atanmadı")}</div></div>
+<div class="flex flex-wrap items-center gap-1"><span class="text-zinc-400 font-semibold w-11">Zırh:</span><div class="flex-1">${renderCrewChips(stats.crewLoadout.armor, "Atanmadı")}</div></div>
+<div class="flex flex-wrap items-center gap-1"><span class="text-zinc-400 font-semibold w-11">Araç:</span><div class="flex-1">${renderCrewChips(stats.crewLoadout.vehicle, "Atanmadı")}</div></div>
+</div>
+</div>
+</div>
+` : ''}
 `;
 const categoriesMeta = [
-{ key: "weapon", title: "Ateşli & Yakın Mesafe Silahları", subtitle: "Çetenin saldırı gücünü yükselten ölümcül mühimmatlar", icon: "fa-gun", accent: "text-crimson-500" },
-{ key: "armor", title: "Kişisel Zırh & Korumalar", subtitle: "Çatışmalarda hasarı azaltan ve savunma gücü katan ekipmanlar", icon: "fa-shield-halved", accent: "text-sky-400" },
-{ key: "vehicle", title: "Operasyon & Kaçış Araçları", subtitle: "Hem saldırı hem savunma bonusu veren zırhlı mafya filosu", icon: "fa-car-side", accent: "text-amber-400" }
+{ key: "weapon", title: "Silahlar", subtitle: "Saldırı gücünü yükselten mühimmatlar", icon: "fa-gun", accent: "text-crimson-400" },
+{ key: "armor", title: "Zırhlar", subtitle: "Çatışmalarda savunma gücü katan korumalar", icon: "fa-shield-halved", accent: "text-sky-400" },
+{ key: "vehicle", title: "Araçlar", subtitle: "Saldırı ve savunma sağlayan zırhlı filo", icon: "fa-car-side", accent: "text-amber-400" }
 ];
 const activeCategories = activeShopFilter === "all"
 ? categoriesMeta
@@ -3580,116 +3404,80 @@ const unitPrice = getItemBuyPrice(item);
 const canBuy1 = gameState.cash >= unitPrice;
 const canBuy5 = gameState.cash >= unitPrice * 5;
 const isEquippedActive = equipped > 0;
-return `
-<div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all ${isEquippedActive ? 'border-gold-500/50 bg-noir-850/95' : 'hover:border-noir-600'}">
-<div class="space-y-3">
-<div class="flex items-start justify-between gap-2">
-<div class="flex items-center gap-3">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border ${isEquippedActive ? 'border-gold-500/60 text-gold-400' : 'border-noir-700 ' + cat.accent} flex items-center justify-center text-xl shadow-inner flex-shrink-0">
-<i class="fa-solid ${item.icon}"></i>
-</div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">${item.tier}</span>
-<h4 class="font-bold text-base text-white leading-tight">${item.name}</h4>
-</div>
-</div>
-<div class="text-right flex-shrink-0">
-<span class="block text-[10px] text-zinc-400">Envanter</span>
-<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-noir-950 border border-noir-700 text-white">${owned} Adet</span>
-</div>
-</div>
-<p class="text-xs text-zinc-400 leading-relaxed min-h-[34px]">${item.desc}</p>
-<div class="grid grid-cols-2 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800/90 text-xs">
-<div class="flex items-center gap-1.5">
-<i class="fa-solid fa-gun text-crimson-500 text-[11px]"></i>
-<span class="text-zinc-400">Saldırı:</span>
-<span class="font-extrabold text-crimson-400">+${item.attack}</span>
-</div>
-<div class="flex items-center gap-1.5">
-<i class="fa-solid fa-shield-halved text-sky-400 text-[11px]"></i>
-<span class="text-zinc-400">Savunma:</span>
-<span class="font-extrabold text-sky-400">+${item.defense}</span>
-</div>
-</div>
-<div class="flex items-center justify-between text-[11px] px-1">
-<span class="text-zinc-400">Kuşananlar:</span>
-${(() => {
 const donHas = (stats.donEquippedDetails && stats.donEquippedDetails[item.id]) || 0;
 const crewHas = (stats.crewEquippedDetails && stats.crewEquippedDetails[item.id]) || 0;
-if (isEquippedActive) {
-const who = donHas && crewHas
-? `Don (Sen) + ${crewHas} Üye`
-: donHas
-? `Don (Sen)`
-: `${crewHas} Çete Üyesi`;
-return `<span class="text-gold-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${who} (+${equipped * item.attack} Sld / +${equipped * item.defense} Svn)</span>`;
-}
-return owned > 0
-? `<span class="text-zinc-400">Yedekte Bekliyor (Daha güçlüsü takılı)</span>`
-: `<span class="text-zinc-500">Henüz Satın Alınmadı</span>`;
-})()}
-</div>
-</div>
-<div class="pt-3 border-t border-noir-800/80 space-y-2">
-<div class="flex items-center justify-between text-xs px-1">
-<span class="text-zinc-400">Birim Fiyatı:</span>
-<span class="font-extrabold text-emerald-400 text-sm">${formatMoney(unitPrice)}</span>
-</div>
-<div class="grid grid-cols-5 gap-2">
-<button onclick="buyItem('${item.id}', 1)" ${!canBuy1 ? 'disabled' : ''} class="col-span-3 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
-<i class="fa-solid fa-cart-plus"></i> 1 Adet Al
-</button>
-<button onclick="buyItem('${item.id}', 5)" ${!canBuy5 ? 'disabled' : ''} class="col-span-2 py-2.5 px-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-noir-600 disabled:opacity-40 disabled:cursor-not-allowed text-gold-400 font-bold text-xs transition-all flex items-center justify-center gap-1" title="5 Adet Birden Al (${formatMoney(unitPrice * 5)})">
-+5 Al
-</button>
-</div>
-${(() => {
 const nextTierItem = getNextTierItem(item.id);
 const sellVal = getItemSellPrice(item);
 const unusedCount = Math.max(0, owned - equipped);
-let extraBtns = "";
-if (owned > 0) {
-extraBtns += `
-<div class="grid ${unusedCount > 0 ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pt-1">
-<button onclick="sellItem('${item.id}', 1)" class="py-1.5 px-2 rounded-lg bg-noir-950 hover:bg-crimson-950/70 border border-crimson-800/50 text-crimson-300 font-bold text-[11px] transition-all flex items-center justify-center gap-1">
-<i class="fa-solid fa-hand-holding-dollar"></i> 1 Sat (+${formatMoney(sellVal)})
+const craftFee = nextTierItem ? getItemCraftFee(nextTierItem) : 0;
+const canCraft = nextTierItem && owned >= 5 && gameState.cash >= craftFee;
+
+let equipBadge = "";
+if (isEquippedActive) {
+const who = donHas && crewHas ? `Don + ${crewHas}` : donHas ? `Don` : `${crewHas} Üye`;
+equipBadge = `<span class="ui-pill !text-[10px] text-gold-400 border-gold-500/30"><i class="fa-solid fa-circle-check text-[9px]"></i>${who}</span>`;
+}
+
+return `
+<div class="ui-card ${isEquippedActive ? 'border-l-[3px] !border-l-gold-500' : ''} flex flex-col justify-between gap-2" title="${item.desc}">
+<div class="space-y-1.5">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] ${isEquippedActive ? 'text-gold-400' : cat.accent} flex items-center justify-center text-sm flex-shrink-0">
+<i class="fa-solid ${item.icon}"></i>
+</div>
+<div class="min-w-0">
+<span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-500 block truncate">${item.tier}</span>
+<h4 class="font-bold text-xs sm:text-sm text-white leading-tight truncate">${item.name}</h4>
+</div>
+</div>
+<span class="ui-pill !text-[10px] text-white flex-shrink-0">${owned} Ad.</span>
+</div>
+<div class="flex flex-wrap items-center gap-1">
+<span class="ui-pill !text-[10px] text-crimson-300">+${item.attack} Sld</span>
+<span class="ui-pill !text-[10px] text-sky-300">+${item.defense} Svn</span>
+${equipBadge}
+</div>
+</div>
+<div class="pt-2 border-t border-white/[0.06] space-y-1.5">
+<button onclick="buyItem('${item.id}', 1)" ${!canBuy1 ? 'disabled' : ''} class="ui-btn-primary w-full !py-1.5">
+<i class="fa-solid fa-cart-plus text-[11px]"></i> +1 Al (${formatMoney(unitPrice)})
 </button>
+<div class="flex flex-wrap items-center gap-1">
+<button onclick="buyItem('${item.id}', 5)" ${!canBuy5 ? 'disabled' : ''} class="ui-btn-secondary flex-1 !py-1 !px-1.5 !text-[10px] text-gold-400" title="5 Adet Al (${formatMoney(unitPrice * 5)})">
++5
+</button>
+${owned > 0 ? `
+<button onclick="sellItem('${item.id}', 1)" class="ui-btn-secondary flex-1 !py-1 !px-1.5 !text-[10px] text-crimson-300" title="1 Sat (+${formatMoney(sellVal)})">
+Sat
+</button>
+` : ""}
 ${unusedCount > 0 ? `
-<button onclick="sellUnusedItem('${item.id}')" class="py-1.5 px-2 rounded-lg bg-noir-950 hover:bg-amber-950/70 border border-amber-700/50 text-amber-300 font-bold text-[11px] transition-all flex items-center justify-center gap-1" title="Kuşanılmayan ${unusedCount} yedeği sat">
-<i class="fa-solid fa-broom"></i> ${unusedCount} Yedeği Sat
+<button onclick="sellUnusedItem('${item.id}')" class="ui-btn-secondary flex-1 !py-1 !px-1.5 !text-[10px] text-amber-300 whitespace-nowrap" title="${unusedCount} yedeği sat">
+Yedeği Sat (${unusedCount})
+</button>
+` : ""}
+${nextTierItem && owned > 0 ? `
+<button onclick="craftNextTierItem('${item.id}')" ${!canCraft ? 'disabled' : ''} class="ui-btn-secondary w-full !py-1 !px-2 !text-[10px] text-purple-300" title="5x ${item.name} + ${formatMoney(craftFee)} → 1x ${nextTierItem.name}">
+<i class="fa-solid fa-hammer text-gold-400 text-[9px]"></i> 5x Birleştir → ${nextTierItem.name} (${Math.min(owned, 5)}/5 • ${formatMoney(craftFee)})
 </button>
 ` : ""}
 </div>
-`;
-}
-if (nextTierItem && owned > 0) {
-const craftFee = getItemCraftFee(nextTierItem);
-const canCraft = owned >= 5 && gameState.cash >= craftFee;
-extraBtns += `
-<button onclick="craftNextTierItem('${item.id}')" ${!canCraft ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg bg-purple-950/70 hover:bg-purple-900/80 border border-purple-600/50 disabled:opacity-40 disabled:cursor-not-allowed text-purple-200 font-bold text-[11px] transition-all flex items-center justify-center gap-1.5" title="5 adet ${item.name} + ${formatMoney(craftFee)} atölye ücretiyle 1 adet ${nextTierItem.name} üret">
-<i class="fa-solid fa-hammer text-gold-400"></i> 5x + ${formatMoney(craftFee)} → 1x ${nextTierItem.name} (${Math.min(owned, 5)}/5)
-</button>
-`;
-}
-return extraBtns;
-})()}
 </div>
 </div>
 `;
 }).join("");
 return `
-<div class="space-y-3">
-<div class="flex items-center justify-between border-b border-noir-800 pb-2">
-<div class="flex items-center gap-2.5">
-<i class="fa-solid ${cat.icon} ${cat.accent} text-lg"></i>
-<div>
-<h3 class="font-mafia text-base sm:text-lg font-bold text-white leading-none">${cat.title}</h3>
-<p class="text-[11px] text-zinc-400 mt-1">${cat.subtitle}</p>
+<div class="space-y-2">
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-2">
+<i class="fa-solid ${cat.icon} ${cat.accent} text-sm"></i>
+<h3 class="text-xs font-bold uppercase tracking-wider text-zinc-200">${cat.title}</h3>
+<span class="text-[11px] text-zinc-500 hidden sm:inline">• ${cat.subtitle}</span>
 </div>
+<span class="text-[11px] text-zinc-500">${catItems.length} Çeşit</span>
 </div>
-<span class="text-xs text-zinc-500 font-semibold">${catItems.length} Çeşit</span>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
 ${cardsHtml}
 </div>
 </div>
@@ -3707,27 +3495,27 @@ const bonusEl = document.getElementById("garage-bonus-summary");
 const famBonusPct = Math.round((lux.familyTributeBonus || 0) * 100);
 const launBonusPct = Math.round((lux.launderSpeedBonus || 0) * 100);
 bonusEl.innerHTML = `
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Sahip Olunan Lüks Varlık</span>
-<span class="font-extrabold text-white">${lux.count} / ${LUXURY_ITEMS_DATA.length}</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Lüks Varlık</span>
+<span class="font-bold text-white">${lux.count} / ${LUXURY_ITEMS_DATA.length}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Kalıcı Maks. Enerji / Day.</span>
-<span class="font-extrabold text-amber-400">+${lux.bonusEnergy} En.</span> <span class="text-zinc-600">/</span> <span class="font-extrabold text-crimson-400">+${lux.bonusStamina} Day.</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Maks. Enerji / Day.</span>
+<span class="font-bold text-amber-400">+${lux.bonusEnergy}</span> <span class="text-zinc-600">/</span> <span class="font-bold text-crimson-400">+${lux.bonusStamina}</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-purple-800/40">
-<span class="text-zinc-500 block text-[10px]">İtibar: Aile Haracı & Aklama</span>
-<span class="font-extrabold text-purple-300">+%${famBonusPct} Haraç • +%${launBonusPct} Aklama Hızı</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">İtibar Bonusu</span>
+<span class="font-bold text-purple-300">+%${famBonusPct} Haraç • +%${launBonusPct} Aklama</span>
 </div>
-<div class="bg-noir-950/90 p-2.5 rounded-xl border border-noir-800">
-<span class="text-zinc-500 block text-[10px]">Lüks Kira & Yatırım Geliri</span>
-<span class="font-extrabold text-emerald-400">+${formatMoney(lux.passiveCash)} / dk</span>
+<div class="bg-noir-950 p-2 rounded-lg border border-white/[0.06]">
+<span class="text-zinc-500 block text-[10px]">Lüks Pasif Gelir</span>
+<span class="font-bold text-emerald-400">+${formatMoney(lux.passiveCash)}/dk</span>
 </div>
 `;
 const cats = [
 { key: "garage", title: "Kişisel Koleksiyon Garajı", subtitle: "Zırhlı limuzinler ve klasik mafya otomobilleri", icon: "fa-car-side", accent: "text-amber-400" },
 { key: "estate", title: "Malikaneler & Özel Adalar", subtitle: "Ailenin gücünü simgeleyen görkemli mülkler", icon: "fa-landmark-dome", accent: "text-purple-400" },
-{ key: "fleet", title: "Özel Hava & Deniz Filosu", subtitle: "Helikopterler, süper yatlar ve kıtalararası özel jetler", icon: "fa-plane-up", accent: "text-sky-400" }
+{ key: "fleet", title: "Özel Hava & Deniz Filosu", subtitle: "Helikopterler, süper yatlar ve özel jetler", icon: "fa-plane-up", accent: "text-sky-400" }
 ];
 const container = document.getElementById("luxury-container");
 container.innerHTML = cats.map(cat => {
@@ -3736,42 +3524,33 @@ const cardsHtml = items.map(item => {
 const owned = Boolean(gameState.luxuryOwned && gameState.luxuryOwned[item.id]);
 const canAfford = canSpendCombined(item.price);
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${owned ? "border-gold-400/70 bg-amber-950/15" : "border-noir-800 hover:border-noir-600"}">
-<div class="space-y-3">
+<div class="ui-card ${owned ? "border-l-[3px] !border-l-gold-500" : ""} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
 <div class="flex items-start justify-between gap-2">
-<div class="flex items-center gap-3">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border ${owned ? "border-gold-400 text-gold-400" : "border-noir-700 " + cat.accent} flex items-center justify-center text-xl">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] ${owned ? "text-gold-400" : cat.accent} flex items-center justify-center text-sm flex-shrink-0">
 <i class="fa-solid ${item.icon}"></i>
 </div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300 block">+${item.respect} İtibar Puanı</span>
-<h4 class="font-bold text-base text-white leading-tight">${item.name}</h4>
+<div class="min-w-0">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-purple-300 block">+${item.respect} İtibar</span>
+<h4 class="font-bold text-xs sm:text-sm text-white leading-tight truncate">${item.name}</h4>
 </div>
 </div>
-${owned ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gold-500 text-noir-950">Koleksiyonda</span>` : ""}
+${owned ? `<span class="ui-pill !text-[9px] text-gold-400 border-gold-500/30 flex-shrink-0">Koleksiyonda</span>` : ""}
 </div>
-<p class="text-xs text-zinc-300 leading-relaxed">${item.desc}</p>
-<div class="grid grid-cols-3 gap-1.5 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-[11px] text-center">
-<div>
-<span class="text-zinc-500 block text-[9px]">Maks. Enerji</span>
-<strong class="text-amber-400">+${item.maxEnergyBonus}</strong>
-</div>
-<div>
-<span class="text-zinc-500 block text-[9px]">Maks. Day.</span>
-<strong class="text-crimson-400">+${item.maxStaminaBonus}</strong>
-</div>
-<div>
-<span class="text-zinc-500 block text-[9px]">Pasif Gelir</span>
-<strong class="text-emerald-400">+${formatMoney(item.passiveCash)}/dk</strong>
-</div>
+<p class="text-[11px] text-zinc-400 leading-snug">${item.desc}</p>
+<div class="flex flex-wrap gap-1">
+<span class="ui-pill !text-[10px] text-amber-300">+${item.maxEnergyBonus} En</span>
+<span class="ui-pill !text-[10px] text-crimson-300">+${item.maxStaminaBonus} Day</span>
+<span class="ui-pill !text-[10px] text-emerald-400">+${formatMoney(item.passiveCash)}/dk</span>
 </div>
 </div>
 ${owned ? `
-<div class="w-full py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-700/50 text-emerald-400 font-extrabold text-xs text-center">
-<i class="fa-solid fa-crown mr-1"></i> Koleksiyonuna Eklendi
+<div class="w-full py-1.5 rounded-lg bg-noir-950 border border-white/[0.06] text-emerald-400 font-semibold text-[11px] text-center">
+<i class="fa-solid fa-crown mr-1"></i> Koleksiyonunda
 </div>
 ` : `
-<button onclick="buyLuxuryItem('${item.id}')" ${!canAfford ? "disabled" : ""} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 text-noir-950 font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+<button onclick="buyLuxuryItem('${item.id}')" ${!canAfford ? "disabled" : ""} class="ui-btn-primary ui-btn-gold w-full !py-2">
 <i class="fa-solid fa-gem"></i> Satın Al (${formatMoney(item.price)})
 </button>
 `}
@@ -3779,15 +3558,13 @@ ${owned ? `
 `;
 }).join("");
 return `
-<div class="space-y-3">
-<div class="flex items-center gap-2.5 border-b border-noir-800 pb-2">
-<i class="fa-solid ${cat.icon} ${cat.accent} text-lg"></i>
-<div>
-<h3 class="font-mafia text-base sm:text-lg font-bold text-white leading-none">${cat.title}</h3>
-<p class="text-[11px] text-zinc-400 mt-1">${cat.subtitle}</p>
+<div class="space-y-2">
+<div class="flex items-center gap-2 px-0.5">
+<i class="fa-solid ${cat.icon} ${cat.accent} text-sm"></i>
+<h3 class="text-xs font-bold uppercase tracking-wider text-zinc-200">${cat.title}</h3>
+<span class="text-[11px] text-zinc-500 hidden sm:inline">• ${cat.subtitle}</span>
 </div>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
 ${cardsHtml}
 </div>
 </div>
@@ -3800,14 +3577,16 @@ const bBtn = document.getElementById("subtab-buildings");
 const fBtn = document.getElementById("subtab-facilities");
 const pCont = document.getElementById("properties-container");
 const fCont = document.getElementById("facilities-container");
+const activeCls = "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1.5";
+const idleCls = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1.5";
 if (subTab === "buildings") {
-bBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-noir-950 shadow transition-all flex items-center gap-1.5";
-fBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5";
+bBtn.className = activeCls;
+fBtn.className = idleCls;
 pCont.classList.remove("hidden");
 fCont.classList.add("hidden");
 } else {
-fBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-noir-950 shadow transition-all flex items-center gap-1.5";
-bBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-noir-850 text-zinc-300 hover:bg-noir-800 hover:text-white border border-noir-700 transition-all flex items-center gap-1.5";
+fBtn.className = activeCls;
+bBtn.className = idleCls;
 fCont.classList.remove("hidden");
 pCont.classList.add("hidden");
 }
@@ -3842,20 +3621,20 @@ const breakdownBox = document.getElementById("income-breakdown-box");
 if (breakdownBox) {
   breakdownBox.innerHTML = `
     <div class="flex items-center justify-between text-xs">
-      <span class="font-bold text-zinc-200"><i class="fa-solid fa-chart-pie text-gold-400 mr-1.5"></i>Dakikalık Gelir Dağılımı</span>
-      <span class="font-extrabold text-emerald-400">${formatMoney(minIncome)} / dk</span>
+      <span class="font-semibold text-zinc-300"><i class="fa-solid fa-chart-pie text-gold-400 mr-1.5"></i>Dakikalık Gelir Dağılımı</span>
+      <span class="font-bold text-emerald-400">${formatMoney(minIncome)} / dk</span>
     </div>
-    <div class="w-full h-2.5 rounded-full bg-noir-950 overflow-hidden flex">
+    <div class="w-full h-1.5 rounded-full bg-noir-950 overflow-hidden flex">
       <div style="width:${pPct}%" class="bg-gold-400" title="Şehir Mülkleri"></div>
       <div style="width:${fPct}%" class="bg-emerald-500" title="Üretim Tesisleri"></div>
       <div style="width:${rPct}%" class="bg-crimson-500" title="Aile Haraçları"></div>
       <div style="width:${lPct}%" class="bg-purple-500" title="Lüks Garaj"></div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-1">
-      <div><span class="text-gold-400 font-bold">● Mülkler:</span> ${formatMoney(propOnly)}/dk</div>
-      <div><span class="text-emerald-400 font-bold">● Tesisler:</span> ${formatMoney(facOnly)}/dk</div>
-      <div><span class="text-crimson-400 font-bold">● Aile Haracı:</span> ${formatMoney(famScaled)}/dk</div>
-      <div><span class="text-purple-400 font-bold">● Lüks Yaşam:</span> ${formatMoney(luxScaled)}/dk</div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+      <div class="text-zinc-300"><span class="text-gold-400 font-bold">● Mülk:</span> ${formatMoney(propOnly)}/dk</div>
+      <div class="text-zinc-300"><span class="text-emerald-400 font-bold">● Tesis:</span> ${formatMoney(facOnly)}/dk</div>
+      <div class="text-zinc-300"><span class="text-crimson-400 font-bold">● Haraç:</span> ${formatMoney(famScaled)}/dk</div>
+      <div class="text-zinc-300"><span class="text-purple-400 font-bold">● Lüks:</span> ${formatMoney(luxScaled)}/dk</div>
     </div>
   `;
 }
@@ -3869,8 +3648,8 @@ const slotBadge = document.getElementById("facility-slot-badge");
 if (slotBadge) {
 slotBadge.textContent = `Tesis Limiti: ${builtCount} / ${maxSlots}`;
 slotBadge.className = builtCount >= maxSlots
-? "text-[11px] font-bold bg-crimson-950/80 border border-crimson-700/60 text-crimson-300 px-2.5 py-1 rounded-lg"
-: "text-[11px] font-bold bg-noir-950 border border-amber-700/50 text-amber-400 px-2.5 py-1 rounded-lg";
+? "ui-pill text-crimson-300 border-crimson-500/30"
+: "ui-pill text-amber-400";
 }
 const container = document.getElementById("properties-container");
 container.innerHTML = PROPERTIES_DATA.map(prop => {
@@ -3885,45 +3664,45 @@ const isMaxUpg = upgLvl >= MAX_PROPERTY_UPGRADE_LVL;
 const canBuy = canSpendCombined(buyCost);
 const canUpg = owned > 0 && !isMaxUpg && canSpendCombined(upgCost);
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${owned > 0 ? 'border-gold-500/35' : 'border-noir-800'}">
-<div class="space-y-3">
-<div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border ${owned > 0 ? 'border-gold-500/50 text-gold-400' : 'border-noir-700 text-zinc-400'} flex items-center justify-center text-xl flex-shrink-0">
+<div class="ui-card ${owned > 0 ? 'border-l-[3px] !border-l-gold-500' : ''} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
+<div class="flex items-start gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] ${owned > 0 ? 'text-gold-400' : 'text-zinc-400'} flex items-center justify-center text-sm flex-shrink-0">
 <i class="fa-solid ${prop.icon}"></i>
 </div>
 <div class="flex-grow min-w-0">
-<div class="flex flex-wrap items-center justify-between gap-1.5">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">${prop.district} • ${prop.category}</span>
-<div class="flex items-center gap-1.5">
-<span class="text-[11px] font-bold bg-noir-950 border border-noir-700 text-zinc-200 px-2 py-0.5 rounded-full">Şube: ${owned}</span>
-<span class="text-[11px] font-extrabold bg-amber-950/80 border border-gold-500/40 text-gold-400 px-2 py-0.5 rounded-full">Mekan Sv.${upgLvl}/${MAX_PROPERTY_UPGRADE_LVL}</span>
+<div class="flex flex-wrap items-center justify-between gap-1">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 truncate">${prop.district} • ${prop.category}</span>
+<div class="flex items-center gap-1 flex-shrink-0">
+<span class="ui-pill !text-[10px] text-white">Şube: ${owned}</span>
+<span class="ui-pill !text-[10px] text-gold-400">Sv.${upgLvl}/${MAX_PROPERTY_UPGRADE_LVL}</span>
 </div>
 </div>
-<h3 class="font-bold text-base text-white mt-0.5">${prop.name}</h3>
-<p class="text-xs text-zinc-400 mt-1 leading-relaxed">${prop.desc}</p>
+<h3 class="font-bold text-xs sm:text-sm text-white mt-0.5 truncate">${prop.name}</h3>
+<p class="text-[11px] text-zinc-400 leading-snug">${prop.desc}</p>
 </div>
 </div>
-<div class="grid grid-cols-3 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-xs">
+<div class="grid grid-cols-3 gap-1.5 bg-noir-950 p-2 rounded-lg border border-white/[0.06] text-[11px]">
 <div>
-<span class="text-zinc-500 block text-[10px]">Şube Başı Gelir</span>
-<span class="font-extrabold text-emerald-400">+${formatMoney(unitInc)}/dk</span>
-</div>
-<div>
-<span class="text-zinc-500 block text-[10px]">Toplam Katkı</span>
-<span class="font-extrabold text-gold-400">+${formatMoney(totalPropInc)}/dk</span>
+<span class="text-zinc-500 block text-[9px]">Şube Başı</span>
+<span class="font-bold text-emerald-400">+${formatMoney(unitInc)}/dk</span>
 </div>
 <div>
-<span class="text-zinc-500 block text-[10px]">Sonraki Seviye</span>
-<span class="font-bold text-sky-300">${isMaxUpg ? 'MAKS.' : `+${formatMoney(nextUnitInc)}/dk`}</span>
+<span class="text-zinc-500 block text-[9px]">Toplam</span>
+<span class="font-bold text-gold-400">+${formatMoney(totalPropInc)}/dk</span>
+</div>
+<div>
+<span class="text-zinc-500 block text-[9px]">Sonraki Sv.</span>
+<span class="font-semibold text-sky-300">${isMaxUpg ? 'MAKS.' : `+${formatMoney(nextUnitInc)}/dk`}</span>
 </div>
 </div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-<button onclick="buyProperty('${prop.id}')" ${!canBuy ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs shadow transition-all flex items-center justify-center gap-1.5">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+<button onclick="buyProperty('${prop.id}')" ${!canBuy ? 'disabled' : ''} class="ui-btn-primary ui-btn-gold w-full !py-1.5">
 <i class="fa-solid fa-building-circle-check"></i> Şube Al (${formatMoney(buyCost)})
 </button>
-<button onclick="upgradeProperty('${prop.id}')" ${!canUpg ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-noir-850 hover:bg-noir-800 border border-emerald-600/50 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 font-extrabold text-xs transition-all flex items-center justify-center gap-1.5" title="${owned <= 0 ? 'Önce en az 1 şube satın al' : 'Tüm şubelerin gelirini +%25 artırır'}">
-<i class="fa-solid fa-arrow-up-right-dots"></i> ${owned <= 0 ? 'Önce Şube Al' : isMaxUpg ? 'Maks. Seviye' : `Geliştir Sv.${upgLvl + 1} (${formatMoney(upgCost)})`}
+<button onclick="upgradeProperty('${prop.id}')" ${!canUpg ? 'disabled' : ''} class="ui-btn-secondary w-full !py-1.5 text-emerald-300" title="${owned <= 0 ? 'Önce en az 1 şube satın al' : 'Tüm şubelerin gelirini +%25 artırır'}">
+<i class="fa-solid fa-arrow-up-right-dots"></i> ${owned <= 0 ? 'Önce Şube Al' : isMaxUpg ? 'Maks. Seviye' : `Sv.${upgLvl + 1} (${formatMoney(upgCost)})`}
 </button>
 </div>
 </div>
@@ -3938,32 +3717,28 @@ if (!isBuilt) {
 const slotFull = builtCount >= maxSlots;
 const canBuild = !isLocked && !slotFull && gameState.cash >= fac.buildCost;
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${isLocked ? 'border-noir-800 opacity-70' : slotFull ? 'border-amber-800/40' : 'border-emerald-900/40'}">
-<div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-xl ${isLocked ? 'text-zinc-600' : 'text-emerald-400'} flex-shrink-0">
+<div class="ui-card ${isLocked ? 'opacity-65' : ''} flex flex-col justify-between gap-2.5">
+<div class="flex items-start gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm ${isLocked ? 'text-zinc-500' : 'text-emerald-400'} flex-shrink-0">
 <i class="fa-solid ${isLocked ? 'fa-lock' : fac.icon}"></i>
 </div>
-<div class="flex-grow">
-<div class="flex items-center justify-between gap-2">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">${fac.tag}</span>
-<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-noir-950 border border-noir-800 ${isLocked ? 'text-crimson-400' : 'text-zinc-400'}">
-${isLocked ? `Seviye ${fac.reqLvl} Gerekli` : 'Kuruluma Hazır'}
+<div class="flex-grow min-w-0">
+<div class="flex items-center justify-between gap-1.5">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 truncate">${fac.tag}</span>
+<span class="ui-pill !text-[10px] ${isLocked ? 'text-crimson-300' : 'text-zinc-400'} flex-shrink-0">
+${isLocked ? `Sv.${fac.reqLvl} Gerekli` : 'Hazır'}
 </span>
 </div>
-<h3 class="font-bold text-base text-white mt-0.5">${fac.name}</h3>
-<p class="text-xs text-zinc-400 mt-1">${fac.desc}</p>
-<div class="mt-2.5 flex flex-wrap gap-2 text-xs">
-<span class="text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/50 px-2 py-0.5 rounded">
-+${formatMoney(fac.baseIncome)} / dk
-</span>
-<span class="text-purple-300 font-bold bg-purple-950/60 border border-purple-800/50 px-2 py-0.5 rounded">
-+${fac.baseUnits} ${fac.unitName} / dk (Birim: $${fac.unitValue})
-</span>
+<h3 class="font-bold text-xs sm:text-sm text-white mt-0.5 truncate">${fac.name}</h3>
+<p class="text-[11px] text-zinc-400 leading-snug">${fac.desc}</p>
+<div class="mt-1.5 flex flex-wrap gap-1">
+<span class="ui-pill !text-[10px] text-emerald-400">+${formatMoney(fac.baseIncome)}/dk</span>
+<span class="ui-pill !text-[10px] text-purple-300">+${fac.baseUnits} ${fac.unitName}/dk ($${fac.unitValue})</span>
 </div>
 </div>
 </div>
-<button onclick="buildFacility('${fac.id}')" ${!canBuild ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
-<i class="fa-solid fa-hammer"></i> ${isLocked ? `Seviye ${fac.reqLvl} Gerekli` : slotFull ? `Tesis Limiti Dolu (${builtCount}/${maxSlots}) - Karargahı Geliştir` : `Tesisi Kur (${formatMoney(fac.buildCost)})`}
+<button onclick="buildFacility('${fac.id}')" ${!canBuild ? 'disabled' : ''} class="ui-btn-primary ui-btn-gold w-full !py-2">
+<i class="fa-solid fa-hammer"></i> ${isLocked ? `Seviye ${fac.reqLvl} Gerekli` : slotFull ? `Limit Dolu (${builtCount}/${maxSlots})` : `Tesisi Kur (${formatMoney(fac.buildCost)})`}
 </button>
 </div>
 `;
@@ -3975,53 +3750,50 @@ const { capCost, qualCost } = getFacilityUpgradeCosts(fac, state);
 const canCap = gameState.cash >= capCost;
 const canQual = gameState.cash >= qualCost;
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border border-emerald-500/40 bg-emerald-950/10">
-<div class="space-y-3">
-<div class="flex items-start gap-3.5">
-<div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-xl text-emerald-400 flex-shrink-0">
+<div class="ui-card border-l-[3px] !border-l-emerald-500 flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
+<div class="flex items-start gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm text-emerald-400 flex-shrink-0">
 <i class="fa-solid ${fac.icon}"></i>
 </div>
-<div class="flex-grow">
-<div class="flex items-center justify-between gap-2">
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">${fac.tag} • AKTİF</span>
-<span class="text-xs font-extrabold text-gold-400 bg-noir-950 border border-gold-500/40 px-2.5 py-0.5 rounded-full">
-+${formatMoney(currentIncome)} / dk
-</span>
+<div class="flex-grow min-w-0">
+<div class="flex items-center justify-between gap-1.5">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 truncate">${fac.tag} • AKTİF</span>
+<span class="ui-pill !text-[10px] text-gold-400 flex-shrink-0">+${formatMoney(currentIncome)}/dk</span>
 </div>
-<h3 class="font-bold text-base text-white mt-0.5">${fac.name}</h3>
-<p class="text-xs text-zinc-400 mt-1">${fac.desc}</p>
+<h3 class="font-bold text-xs sm:text-sm text-white mt-0.5 truncate">${fac.name}</h3>
 </div>
 </div>
-<div class="grid grid-cols-3 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-xs">
+<div class="grid grid-cols-3 gap-1.5 bg-noir-950 p-2 rounded-lg border border-white/[0.06] text-[11px]">
 <div>
-<span class="text-zinc-400 block text-[10px]">Alan Kapasitesi</span>
-<span class="font-extrabold text-white">Seviye ${state.level}</span>
+<span class="text-zinc-500 block text-[9px]">Kapasite</span>
+<span class="font-bold text-white">Sv.${state.level}</span>
 </div>
 <div>
-<span class="text-zinc-400 block text-[10px]">Ekipman & Saflık</span>
-<span class="font-extrabold text-purple-400">Kalite Sv.${state.quality}</span>
+<span class="text-zinc-500 block text-[9px]">Kalite</span>
+<span class="font-bold text-purple-300">Sv.${state.quality}</span>
 </div>
 <div>
-<span class="text-zinc-400 block text-[10px]">Tesiste Biriken (Sınırsız)</span>
-<span class="font-extrabold text-amber-400">${stockUnits.toLocaleString()} ${fac.unitName}</span>
+<span class="text-zinc-500 block text-[9px]">Stok</span>
+<span class="font-bold text-amber-400">${stockUnits.toLocaleString()} ${fac.unitName}</span>
 </div>
 </div>
-<div class="text-[11px] text-purple-300 bg-purple-950/30 border border-purple-800/40 px-3 py-1.5 rounded-lg flex flex-wrap items-center justify-between gap-2">
-<span><i class="fa-solid fa-boxes-stacked mr-1"></i>Üretim: <strong>+${currentUnits} ${fac.unitName} / dk</strong> (Sınırsız Birikir)</span>
-<div class="flex items-center gap-2">
-${stockUnits > 0 ? `<button onclick="transferFacilitiesToClub('${fac.id}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-extrabold text-[10px]">Kulübe Aktar</button>` : ''}
-<button onclick="switchTab('club')" class="underline font-bold text-purple-200 hover:text-white">Kulübe Git →</button>
+<div class="text-[11px] bg-noir-950 border border-white/[0.06] px-2.5 py-1.5 rounded-lg flex flex-wrap items-center justify-between gap-1.5">
+<span class="text-zinc-300"><i class="fa-solid fa-boxes-stacked mr-1 text-zinc-400"></i><strong>+${currentUnits} ${fac.unitName}/dk</strong></span>
+<div class="flex items-center gap-1.5">
+${stockUnits > 0 ? `<button onclick="transferFacilitiesToClub('${fac.id}')" class="ui-btn-secondary !py-0.5 !px-2 !text-[10px] text-emerald-400">Kulübe Aktar</button>` : ''}
+<button onclick="switchTab('club'); switchClubSubTab('manage');" class="text-[10px] underline font-semibold text-zinc-300 hover:text-white">Kulüp →</button>
 </div>
 </div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-noir-800/80">
-<button onclick="upgradeFacility('${fac.id}', 'capacity')" ${!canCap ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-noir-850 hover:bg-noir-800 border border-emerald-600/50 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 font-bold text-xs transition-all flex flex-col items-center justify-center">
-<span><i class="fa-solid fa-up-right-and-down-left-from-center mr-1"></i>Alanı Büyüt (Sv.${state.level + 1})</span>
-<span class="text-white font-extrabold mt-0.5">${formatMoney(capCost)}</span>
+<div class="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.06]">
+<button onclick="upgradeFacility('${fac.id}', 'capacity')" ${!canCap ? 'disabled' : ''} class="ui-btn-secondary flex-col !gap-0.5 !py-1.5">
+<span class="text-[10px] text-emerald-400">Alan Sv.${state.level + 1}</span>
+<span class="text-[11px] font-bold text-white">${formatMoney(capCost)}</span>
 </button>
-<button onclick="upgradeFacility('${fac.id}', 'quality')" ${!canQual ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-noir-850 hover:bg-noir-800 border border-purple-600/50 disabled:opacity-40 disabled:cursor-not-allowed text-purple-300 font-bold text-xs transition-all flex flex-col items-center justify-center">
-<span><i class="fa-solid fa-flask-vial mr-1"></i>Kaliteyi Artır (Sv.${state.quality + 1})</span>
-<span class="text-white font-extrabold mt-0.5">${formatMoney(qualCost)}</span>
+<button onclick="upgradeFacility('${fac.id}', 'quality')" ${!canQual ? 'disabled' : ''} class="ui-btn-secondary flex-col !gap-0.5 !py-1.5">
+<span class="text-[10px] text-purple-300">Kalite Sv.${state.quality + 1}</span>
+<span class="text-[11px] font-bold text-white">${formatMoney(qualCost)}</span>
 </button>
 </div>
 </div>
@@ -4058,23 +3830,23 @@ function renderClub() {
   if (!currentTier) {
     const canBuy = gameState.cash >= nextTier.buyCost;
     ownershipCard = `
-      <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="ui-card flex flex-col justify-between gap-2.5">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Mekan Mülkiyeti</span>
-            <span class="text-[10px] font-semibold text-zinc-400">Satış: 2/20sn • -%25 fiyat</span>
+            <span class="ui-pill !text-[10px]">2 ad/20sn • -%25</span>
           </div>
           <h3 class="font-mafia text-sm font-bold text-white">Club Noir'ı Satın Al</h3>
           <p class="text-[11px] text-zinc-400 leading-snug">${nextTier.desc}</p>
         </div>
         <div class="space-y-2">
-          <div class="flex items-center justify-between bg-noir-950/90 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
+          <div class="flex items-center justify-between bg-noir-950 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
             <span><span class="text-zinc-400">Tesis Stoğu:</span> <strong class="text-amber-400">${totalFacStock.toLocaleString()}</strong></span>
-            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-bold text-[11px] transition-colors">
-              <i class="fa-solid fa-truck-ramp-box mr-1"></i> Aktar (${totalClubStock}/${storageCap})
+            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="ui-btn-secondary !py-1 !px-2.5 !text-[11px]">
+              <i class="fa-solid fa-truck-ramp-box text-amber-400"></i> Aktar (${totalClubStock}/${storageCap})
             </button>
           </div>
-          <button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-colors flex items-center justify-center gap-1.5">
+          <button onclick="buyOrUpgradeClub()" ${!canBuy ? 'disabled' : ''} class="ui-btn-primary ui-btn-gold w-full !py-2">
             <i class="fa-solid fa-key"></i> Mekanı Satın Al (${formatMoney(nextTier.buyCost)})
           </button>
         </div>
@@ -4083,31 +3855,31 @@ function renderClub() {
   } else {
     const canUpgrade = nextTier && gameState.cash >= nextTier.buyCost;
     ownershipCard = `
-      <div class="glass-panel rounded-xl p-3.5 border border-gold-500/25 flex flex-col justify-between gap-2.5">
+      <div class="ui-card border-l-[3px] !border-l-gold-500 flex flex-col justify-between gap-2.5">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Sv.${currentTier.level}/4 • ${currentTier.name}</span>
-            <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/25">${salesPerTick} ad/20sn</span>
+            <span class="ui-pill !text-[10px] text-emerald-400">${salesPerTick} ad/20sn</span>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 bg-noir-950/90 p-2 rounded-lg border border-white/[0.06] text-[11px]">
+          <div class="grid grid-cols-3 gap-1.5 bg-noir-950 p-2 rounded-lg border border-white/[0.06] text-[11px]">
             <div><span class="text-zinc-500 block text-[9px]">İndirim</span><strong class="text-emerald-400">%${Math.round(currentTier.drinkDiscount * 100)}</strong></div>
             <div><span class="text-zinc-500 block text-[9px]">Satış Çarpanı</span><strong class="text-gold-400">x${currentTier.priceBonus.toFixed(2)}</strong></div>
-            <div><span class="text-zinc-500 block text-[9px]">VIP Depo</span><strong class="text-purple-300">${totalClubStock}/${storageCap}</strong></div>
+            <div><span class="text-zinc-500 block text-[9px]">VIP Depo</span><strong class="text-zinc-200">${totalClubStock}/${storageCap}</strong></div>
           </div>
         </div>
         <div class="space-y-2">
-          <div class="flex items-center justify-between bg-noir-950/90 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
+          <div class="flex items-center justify-between bg-noir-950 border border-white/[0.08] px-2.5 py-1.5 rounded-lg text-[11px]">
             <span><span class="text-zinc-400">Tesis Stoğu:</span> <strong class="text-amber-400">${totalFacStock.toLocaleString()}</strong></span>
-            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-bold text-[11px] transition-colors">
-              <i class="fa-solid fa-truck-ramp-box mr-1"></i> Depoya Aktar
+            <button onclick="transferFacilitiesToClub('all')" ${totalFacStock <= 0 || totalClubStock >= storageCap ? 'disabled' : ''} class="ui-btn-secondary !py-1 !px-2.5 !text-[11px]">
+              <i class="fa-solid fa-truck-ramp-box text-amber-400"></i> Depoya Aktar
             </button>
           </div>
           ${nextTier ? `
-            <button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-xs transition-colors flex items-center justify-center gap-1.5">
+            <button onclick="buyOrUpgradeClub()" ${!canUpgrade ? 'disabled' : ''} class="ui-btn-primary ui-btn-gold w-full !py-2">
               <i class="fa-solid fa-crown"></i> Yükselt: ${nextTier.name} (${formatMoney(nextTier.buyCost)})
             </button>
           ` : `
-            <div class="w-full py-1.5 px-3 rounded-lg bg-gold-500/10 border border-gold-400/30 text-gold-300 font-bold text-[11px] text-center">
+            <div class="w-full py-1.5 px-3 rounded-lg bg-noir-950 border border-white/[0.08] text-gold-400 font-semibold text-[11px] text-center">
               <i class="fa-solid fa-crown mr-1"></i> Maksimum Kulüp Seviyesi
             </div>
           `}
@@ -4120,14 +3892,14 @@ function renderClub() {
   let stockRowsHtml = "";
   if (saleSummary.breakdown.length > 0) {
     stockRowsHtml = saleSummary.breakdown.map(b => `
-      <div class="flex items-center justify-between gap-1.5 bg-noir-950/90 px-2 py-1.5 rounded-lg border border-white/[0.06] text-[11px]">
+      <div class="flex items-center justify-between gap-1.5 bg-noir-950 px-2 py-1.5 rounded-lg border border-white/[0.06] text-[11px]">
         <div class="min-w-0">
-          <span class="font-bold text-white block truncate">${b.units}x ${b.fac.unitName}</span>
+          <span class="font-semibold text-white block truncate">${b.units}x ${b.fac.unitName}</span>
           <span class="text-[9px] text-zinc-400">${formatMoney(b.retailPrice)}/ad</span>
         </div>
         <div class="flex items-center gap-1 flex-shrink-0">
-          <button onclick="putOnClubSale('${b.fac.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-noir-950 font-bold text-[10px]">Sat</button>
-          <button onclick="sellClubGoods('${b.fac.id}')" class="px-1.5 py-1 rounded bg-noir-800 hover:bg-noir-700 text-zinc-300 font-semibold text-[10px]" title="Anında toptan sat">Top.</button>
+          <button onclick="putOnClubSale('${b.fac.id}')" class="ui-btn-secondary !py-0.5 !px-2 !text-[10px] text-emerald-400">Sat</button>
+          <button onclick="sellClubGoods('${b.fac.id}')" class="ui-btn-secondary !py-0.5 !px-1.5 !text-[10px]" title="Anında toptan sat">Top.</button>
         </div>
       </div>
     `).join("");
@@ -4146,7 +3918,7 @@ function renderClub() {
 
   const onSaleHtml = activeSaleEntries.length > 0
     ? activeSaleEntries.map(e => `
-        <div class="flex items-center justify-between gap-1 bg-emerald-500/[0.07] px-2 py-1.5 rounded-lg border border-emerald-500/20 text-[11px]">
+        <div class="flex items-center justify-between gap-1 bg-noir-950 px-2 py-1.5 rounded-lg border border-white/[0.06] border-l-2 !border-l-emerald-500 text-[11px]">
           <span class="font-semibold text-emerald-300 truncate">${e.qty}x ${e.fac.unitName}</span>
           <button onclick="removeFromClubSale('${e.fac.id}')" class="text-[10px] text-zinc-400 hover:text-white underline flex-shrink-0">Çek</button>
         </div>
@@ -4154,15 +3926,15 @@ function renderClub() {
     : `<div class="text-[10px] text-zinc-500 text-center py-3">Rafta ürün yok.</div>`;
 
   const marketCard = `
-    <div class="glass-panel rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+    <div class="ui-card flex flex-col justify-between gap-2.5">
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">VIP Depo & Satış Rafı</span>
-          <div class="flex items-center gap-1.5 text-[10px]">
-            <span class="px-1.5 py-0.5 rounded bg-noir-950 border border-white/[0.08] ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'} font-bold">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-300">VIP Depo & Satış Rafı</span>
+          <div class="flex items-center gap-1.5">
+            <span class="ui-pill !text-[10px] ${saleSummary.demandMult >= 1.15 ? 'text-emerald-400' : 'text-amber-300'}">
               Talep x${saleSummary.demandMult.toFixed(2)} ${gameState.clubMarketTrend === 'up' ? '▲' : '▼'} (<span id="club-market-timer" class="font-mono">${formatTime(gameState.timers.market || 240)}</span>)
             </span>
-            <span class="px-1.5 py-0.5 rounded bg-noir-950 border border-white/[0.08] text-zinc-300 font-mono">
+            <span class="ui-pill !text-[10px] font-mono">
               Tur: <strong id="club-sales-timer" class="text-white">${formatTime(gameState.timers.clubSales || 20)}</strong>
             </span>
           </div>
@@ -4170,21 +3942,21 @@ function renderClub() {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div class="bg-noir-950/75 border border-white/[0.06] rounded-lg p-2 space-y-1">
-            <div class="text-[10px] font-bold text-zinc-400">Depo (${totalClubStock}/${storageCap})</div>
-            <div class="space-y-1 max-h-[86px] overflow-y-auto pr-0.5">${stockRowsHtml}</div>
+            <div class="text-[10px] font-semibold text-zinc-400">Depo (${totalClubStock}/${storageCap})</div>
+            <div class="space-y-1 max-h-[110px] overflow-y-auto pr-0.5">${stockRowsHtml}</div>
           </div>
-          <div class="bg-noir-950/75 border border-emerald-500/20 rounded-lg p-2 space-y-1">
-            <div class="text-[10px] font-bold text-emerald-400"><i class="fa-solid fa-store mr-1"></i>Satışta (${totalOnSale} Adet)</div>
-            <div class="space-y-1 max-h-[86px] overflow-y-auto pr-0.5">${onSaleHtml}</div>
+          <div class="bg-noir-950/75 border border-white/[0.06] rounded-lg p-2 space-y-1">
+            <div class="text-[10px] font-semibold text-emerald-400"><i class="fa-solid fa-store mr-1"></i>Satışta (${totalOnSale} Adet)</div>
+            <div class="space-y-1 max-h-[110px] overflow-y-auto pr-0.5">${onSaleHtml}</div>
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-2 gap-1.5">
-        <button onclick="putOnClubSale('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="py-2 px-2.5 rounded-lg bg-purple-700 hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-tags"></i> Tümünü Koy (${saleSummary.totalUnits})
+        <button onclick="putOnClubSale('all')" ${saleSummary.totalUnits <= 0 ? 'disabled' : ''} class="ui-btn-secondary w-full !py-2">
+          <i class="fa-solid fa-tags text-zinc-300"></i> Tümünü Koy (${saleSummary.totalUnits})
         </button>
-        <button onclick="collectClubSalesVault()" ${salesVault <= 0 ? 'disabled' : ''} class="py-2 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-noir-950 font-extrabold text-[11px] transition-colors flex items-center justify-center gap-1.5">
+        <button onclick="collectClubSalesVault()" ${salesVault <= 0 ? 'disabled' : ''} class="${salesVault > 0 ? 'ui-btn-primary ui-btn-gold' : 'ui-btn-secondary'} w-full !py-2">
           <i class="fa-solid fa-cash-register"></i> Topla (<span id="club-sales-vault-val">${formatMoney(salesVault)}</span>)
         </button>
       </div>
@@ -4193,7 +3965,7 @@ function renderClub() {
 
   mgmtPanel.innerHTML = ownershipCard + marketCard;
 
-  // Bar Menüsü (12 Ürün — 3-4 sütunlu kompakt kartlar)
+  // Bar Menüsü (12 Ürün — 3-4 sütunlu mat kompakt kartlar)
   const container = document.getElementById("drinks-container");
   container.innerHTML = DRINKS_DATA.map(drink => {
     const ownStock = drink.facilityId ? ((gameState.clubStock && gameState.clubStock[drink.facilityId]) || 0) : 0;
@@ -4201,30 +3973,29 @@ function renderClub() {
     const overIntox = (gameState.intoxication + drink.intox) > 100;
     const canBuy = (ownStock > 0 || gameState.cash >= price) && !overIntox;
     return `
-      <div class="glass-panel rounded-xl p-3 flex flex-col justify-between gap-2 ${ownStock > 0 ? 'border-emerald-500/40 bg-emerald-500/[0.04]' : ''} transition-colors" title="${drink.desc}">
+      <div class="ui-card flex flex-col justify-between gap-2 ${ownStock > 0 ? 'border-l-[3px] !border-l-emerald-500' : ''}" title="${drink.desc}">
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-start justify-between gap-1.5">
             <div class="flex items-center gap-2 min-w-0">
-              <div class="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-sm text-purple-300 flex-shrink-0">
+              <div class="w-7 h-7 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-xs text-zinc-300 flex-shrink-0">
                 <i class="fa-solid ${drink.icon}"></i>
               </div>
               <div class="min-w-0">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-purple-400 block truncate">${drink.tag}</span>
-                <h3 class="font-bold text-xs text-white truncate">${drink.name}</h3>
+                <span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-500 block truncate">${drink.tag}</span>
+                <h3 class="font-bold text-xs text-white truncate leading-tight">${drink.name}</h3>
               </div>
             </div>
-            ${ownStock > 0 ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap flex-shrink-0">Stok:${ownStock}</span>` : ''}
+            ${ownStock > 0 ? `<span class="ui-pill !text-[9px] !py-0.5 !px-1.5 text-emerald-400 border-emerald-500/30 whitespace-nowrap flex-shrink-0">Stok: ${ownStock} • Ücretsiz</span>` : ''}
           </div>
-          <p class="text-[10px] text-zinc-400 truncate">${drink.desc}</p>
-          <div class="flex flex-wrap gap-1 text-[10px]">
-            <span class="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold">+${drink.energy} En</span>
-            ${drink.stamina > 0 ? `<span class="bg-crimson-500/10 text-crimson-400 border border-crimson-500/25 px-1.5 py-0.5 rounded font-bold">+${drink.stamina} Day</span>` : ''}
-            ${drink.health > 0 ? `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold">+${drink.health} HP</span>` : ''}
-            <span class="bg-purple-500/10 text-purple-300 border border-purple-400/20 px-1.5 py-0.5 rounded font-semibold">+%${drink.intox}</span>
+          <div class="flex flex-wrap gap-1">
+            <span class="ui-pill !text-[10px] text-amber-300">+${drink.energy} En</span>
+            ${drink.stamina > 0 ? `<span class="ui-pill !text-[10px] text-crimson-300">+${drink.stamina} Day</span>` : ''}
+            ${drink.health > 0 ? `<span class="ui-pill !text-[10px] text-emerald-400">+${drink.health} HP</span>` : ''}
+            <span class="ui-pill !text-[10px] text-zinc-400">+%${drink.intox}</span>
           </div>
         </div>
-        <button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="w-full py-1.5 px-2.5 rounded-lg ${ownStock > 0 ? 'bg-emerald-600 hover:bg-emerald-500 text-noir-950' : 'bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white'} disabled:opacity-40 disabled:cursor-not-allowed font-bold text-[11px] transition-colors flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-wine-glass text-[10px]"></i> ${overIntox ? `Limit (%${gameState.intoxication + drink.intox})` : ownStock > 0 ? `Stoktan İç (Ücretsiz)` : `İç (${formatMoney(price)})`}
+        <button onclick="buyDrink('${drink.id}')" ${!canBuy ? 'disabled' : ''} class="ui-btn-secondary w-full !py-1.5 !text-[11px] ${ownStock > 0 ? 'text-emerald-300' : 'text-zinc-200'}">
+          <i class="fa-solid fa-wine-glass text-[10px] opacity-75"></i> ${overIntox ? `Limit (%${gameState.intoxication + drink.intox})` : ownStock > 0 ? `Stoktan İç` : `İç (${formatMoney(price)})`}
         </button>
       </div>
     `;
@@ -4235,8 +4006,6 @@ const feeRate = typeof getLaunderStats === "function" ? getLaunderStats().feeRat
 const feePct = (feeRate * 100).toFixed(1).replace(".0", "");
 const feeLabelEl = document.getElementById("bank-fee-label");
 if (feeLabelEl) feeLabelEl.textContent = `%${feePct}`;
-const depLabelEl = document.getElementById("bank-deposit-label");
-if (depLabelEl) depLabelEl.textContent = `Para Yatır (%${feePct} Komisyon)`;
 document.getElementById("bank-page-cash").textContent = formatMoney(gameState.cash);
 document.getElementById("bank-page-balance").textContent = formatMoney(gameState.bank);
 document.getElementById("hosp-health").textContent = gameState.health;
@@ -4886,16 +4655,18 @@ const pView = document.getElementById("heist-view-planned");
 const cView = document.getElementById("heist-view-contracts");
 const pBtn = document.getElementById("heist-sub-planned");
 const cBtn = document.getElementById("heist-sub-contracts");
+const activeCls = "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1.5";
+const idleCls = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1.5";
 if (sub === "planned") {
 pView.classList.remove("hidden");
 cView.classList.add("hidden");
-pBtn.className = "px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow flex items-center gap-1.5";
-cBtn.className = "px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5";
+pBtn.className = activeCls;
+cBtn.className = idleCls;
 } else {
 cView.classList.remove("hidden");
 pView.classList.add("hidden");
-cBtn.className = "px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all bg-crimson-700 text-white shadow flex items-center gap-1.5";
-pBtn.className = "px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5";
+cBtn.className = activeCls;
+pBtn.className = idleCls;
 }
 renderHeistsTab();
 }
@@ -5201,29 +4972,29 @@ if (activeHeistSubTab === "planned") {
 const hiredCapos = COUNCIL_DATA.filter(c => isCouncilActive(c.id));
 const setupEl = document.getElementById("planned-heist-setup");
 setupEl.innerHTML = `
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-<div class="space-y-2">
-<span class="text-xs font-extrabold uppercase tracking-wider text-gold-400 block">1. Operasyon Yaklaşımını Seç</span>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+<div class="space-y-1.5">
+<span class="text-[11px] font-bold uppercase tracking-wider text-gold-400 block">1. Operasyon Yaklaşımı</span>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
 ${Object.entries(HEIST_APPROACHES).map(([k, app]) => `
-<button onclick="selectHeistApproach('${k}')" class="p-2.5 rounded-xl border text-left transition-all ${selectedHeistApproach === k ? 'bg-crimson-950/70 border-gold-400 text-white shadow' : 'bg-noir-950/80 border-noir-800 text-zinc-400 hover:border-noir-600'}">
-<div class="font-extrabold text-xs ${selectedHeistApproach === k ? 'text-gold-400' : 'text-white'}">${app.name}</div>
-<div class="text-[10px] mt-1 leading-snug">${app.desc}</div>
+<button onclick="selectHeistApproach('${k}')" class="p-2 rounded-lg border text-left transition-colors ${selectedHeistApproach === k ? 'bg-noir-800 border-gold-400/60 text-white' : 'bg-noir-950 border-white/[0.08] text-zinc-400 hover:border-white/[0.14]'}">
+<div class="font-bold text-xs ${selectedHeistApproach === k ? 'text-gold-400' : 'text-white'}">${app.name}</div>
+<div class="text-[10px] mt-0.5 leading-snug">${app.desc}</div>
 </button>
 `).join("")}
 </div>
 </div>
-<div class="space-y-2">
-<span class="text-xs font-extrabold uppercase tracking-wider text-amber-400 block">2. Operasyon Lideri (Aile Konseyi Teğmeni)</span>
-<select onchange="selectHeistCapo(this.value)" class="w-full bg-noir-950 border border-noir-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-gold-500">
+<div class="space-y-1.5">
+<span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">2. Operasyon Lideri (Capo)</span>
+<select onchange="selectHeistCapo(this.value)" class="w-full bg-noir-950 border border-white/[0.1] rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
 <option value="none" ${selectedHeistCapo === 'none' ? 'selected' : ''}>-- Lider Seçilmedi (Standart Ekip) --</option>
 ${hiredCapos.map(c => {
 const bDesc = c.id === 'capo_luca' ? '+%8 Başarı Şansı' : c.id === 'capo_tom' ? '-%50 Aranma Isısı' : c.id === 'capo_elena' ? '+%25 Ganimet & +%6 Şans' : c.id === 'capo_salvatore' ? '+%20 Nakit Ganimet' : '-%50 Alınan Hasar';
 return `<option value="${c.id}" ${selectedHeistCapo === c.id ? 'selected' : ''}>${c.name} (${bDesc})</option>`;
 }).join("")}
 </select>
-<p class="text-[11px] text-zinc-400">
-${hiredCapos.length === 0 ? 'İpucu: Profil → Aile Konseyi sekmesinden Capo atayarak büyük vurgunlara güçlü bonuslar ekle!' : 'Seçtiğin teğmen operasyon boyunca 3 aşamada da bonusunu uygular.'}
+<p class="text-[10px] text-zinc-500">
+${hiredCapos.length === 0 ? 'Profil → Aile Konseyi sekmesinden Capo atayarak bonus ekle.' : 'Seçili teğmen 3 aşamada da bonusunu uygular.'}
 </p>
 </div>
 </div>
@@ -5240,21 +5011,21 @@ const canStart = !locked && cd <= 0 && gameState.stamina >= 2 && gameState.cash 
 const adUsedForHeist = Boolean(gameState.adRewards && gameState.adRewards.heistAdUsed && gameState.adRewards.heistAdUsed[h.id]);
 const heistAdRem = typeof getAdRemaining === "function" ? getAdRemaining("heist_cd") : 0;
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${locked ? 'border-noir-800 opacity-65' : cd > 0 ? 'border-noir-700' : 'border-gold-500/45'}">
-<div class="space-y-2.5">
+<div class="ui-card ${locked ? 'opacity-65' : cd <= 0 ? 'border-l-[3px] !border-l-gold-500' : ''} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
 <div class="flex items-start justify-between gap-2">
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider ${locked ? 'text-zinc-500' : 'text-gold-400'}">3 Aşamalı Büyük Vurgun • Sv.${h.reqLvl}+</span>
-<h3 class="font-mafia text-lg font-bold text-white">${h.name}</h3>
+<div class="min-w-0">
+<span class="text-[10px] font-semibold uppercase tracking-wider ${locked ? 'text-zinc-500' : 'text-gold-400'}">3 Aşama • Sv.${h.reqLvl}+</span>
+<h3 class="font-mafia text-sm sm:text-base font-bold text-white truncate">${h.name}</h3>
 </div>
-<span id="heist-cd-${h.id}" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg ${cd > 0 ? 'bg-noir-950 text-amber-400 border border-amber-700/50' : 'bg-emerald-950/70 text-emerald-400 border border-emerald-700/50'}">
+<span id="heist-cd-${h.id}" class="ui-pill font-mono !text-[10px] ${cd > 0 ? 'text-amber-300' : 'text-emerald-400 border-emerald-500/30'} flex-shrink-0">
 ${cd > 0 ? `Bekleme: ${formatTime(cd)}` : 'Hazır'}
 </span>
 </div>
-<p class="text-xs text-zinc-300 leading-relaxed">${h.desc}</p>
-<div class="grid grid-cols-3 gap-2 bg-noir-950/90 p-2.5 rounded-xl border border-noir-800 text-[11px]">
+<p class="text-[11px] text-zinc-400 leading-snug">${h.desc}</p>
+<div class="grid grid-cols-3 gap-1.5 bg-noir-950 p-2 rounded-lg border border-white/[0.06] text-[11px]">
 <div>
-<span class="text-zinc-500 block text-[9px]">Aşama 1–3 Şans</span>
+<span class="text-zinc-500 block text-[9px]">Şans (1–3)</span>
 <strong class="text-emerald-400">%${c1} → %${c3}</strong>
 </div>
 <div>
@@ -5267,13 +5038,13 @@ ${cd > 0 ? `Bekleme: ${formatTime(cd)}` : 'Hazır'}
 </div>
 </div>
 </div>
-<div class="space-y-2">
-  <button onclick="startPlannedHeist('${h.id}')" ${!canStart ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-crimson-700 to-amber-600 hover:from-crimson-600 hover:to-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow transition-all flex items-center justify-center gap-2">
+<div class="space-y-1.5">
+  <button onclick="startPlannedHeist('${h.id}')" ${!canStart ? 'disabled' : ''} class="ui-btn-primary w-full !py-2">
     <i class="fa-solid fa-masks-theater"></i> ${locked ? `Seviye ${h.reqLvl} Gerekli` : cd > 0 ? 'Ekip Hazırlanıyor...' : `Vurgunu Başlat (2 Day.${fee > 0 ? ` + ${formatMoney(fee)}` : ''})`}
   </button>
   ${!locked && cd > 0 ? `
-    <button onclick="watchRewardedAd('heist_cd', { heistId: '${h.id}' })" ${adUsedForHeist || heistAdRem <= 0 ? 'disabled' : ''} class="w-full py-2 px-3 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-gold-500/50 disabled:opacity-40 disabled:cursor-not-allowed text-gold-300 font-extrabold text-xs transition-all flex items-center justify-center gap-1.5">
-      <i class="fa-solid fa-clapperboard"></i> ${adUsedForHeist ? 'Bu Bekleme Süresi Kısaltıldı' : `Reklam İzle: Beklemeyi %50 Kısalt (${heistAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.heist_cd : 4})`}
+    <button onclick="watchRewardedAd('heist_cd', { heistId: '${h.id}' })" ${adUsedForHeist || heistAdRem <= 0 ? 'disabled' : ''} class="ui-btn-secondary w-full !py-1.5 !text-[11px] text-gold-400">
+      <i class="fa-solid fa-clapperboard"></i> ${adUsedForHeist ? 'Bekleme Kısaltıldı' : `Reklam: -%50 Bekleme (${heistAdRem}/${typeof AD_LIMITS !== "undefined" ? AD_LIMITS.heist_cd : 4})`}
     </button>
   ` : ''}
 </div>
@@ -5283,57 +5054,55 @@ ${cd > 0 ? `Bekleme: ${formatTime(cd)}` : 'Hazır'}
 } else {
 const fee = Math.floor(20 + gameState.level * 18);
 document.getElementById("contracts-header-bar").innerHTML = `
-<div class="text-xs space-y-0.5">
-<div class="font-bold text-gold-400 flex items-center gap-2">
-<i class="fa-solid fa-clock"></i> Yeni Kontratlara Kalan Süre: <span id="contracts-timer-display" class="font-mono text-white text-sm">${formatTime(gameState.timers.contracts || 1200)}</span>
+<div class="text-xs flex flex-wrap items-center gap-2">
+<span class="ui-pill text-gold-400"><i class="fa-solid fa-clock"></i> Yenilenme: <strong id="contracts-timer-display" class="font-mono text-white">${formatTime(gameState.timers.contracts || 1200)}</strong></span>
+<span class="ui-pill">Tamamlanan: <strong class="text-emerald-400">${gameState.contractsCompleted || 0}</strong></span>
 </div>
-<p class="text-zinc-400">Tamamlanan Toplam Kontrat: <strong class="text-emerald-400">${gameState.contractsCompleted || 0}</strong></p>
-</div>
-<button onclick="refreshContractsManual()" ${gameState.cash < fee ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-noir-800 hover:bg-noir-700 border border-gold-500/40 disabled:opacity-40 text-gold-400 font-bold text-xs flex items-center gap-1.5 self-start sm:self-auto">
-<i class="fa-solid fa-rotate"></i> Yeni Kontrat Ara (${formatMoney(fee)})
+<button onclick="refreshContractsManual()" ${gameState.cash < fee ? 'disabled' : ''} class="ui-btn-secondary text-gold-400 self-start sm:self-auto">
+<i class="fa-solid fa-rotate"></i> Yeni Kontrat (${formatMoney(fee)})
 </button>
 `;
 document.getElementById("contracts-grid").innerHTML = (gameState.contracts || []).map(c => {
 const pct = Math.min(100, Math.round((c.progress / c.target) * 100));
 const isDone = c.progress >= c.target;
 return `
-<div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border ${c.claimed ? 'border-emerald-700/40 opacity-75' : isDone ? 'border-gold-400 bg-amber-950/15' : 'border-noir-800'}">
-<div class="space-y-3">
-<div class="flex items-center gap-3">
-<div class="w-11 h-11 rounded-xl bg-noir-950 border border-noir-700 flex items-center justify-center text-lg text-gold-400">
+<div class="ui-card ${c.claimed ? 'opacity-70' : isDone ? 'border-l-[3px] !border-l-gold-500' : ''} flex flex-col justify-between gap-2.5">
+<div class="space-y-2">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-noir-950 border border-white/[0.08] flex items-center justify-center text-sm text-gold-400 flex-shrink-0">
 <i class="fa-solid ${c.icon}"></i>
 </div>
-<div>
-<span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">Süreli Kontrat</span>
-<h4 class="font-bold text-sm text-white">${c.title}</h4>
+<div class="min-w-0">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">Süreli Kontrat</span>
+<h4 class="font-bold text-xs sm:text-sm text-white truncate">${c.title}</h4>
 </div>
 </div>
-<p class="text-xs text-zinc-300 leading-relaxed">${c.desc}</p>
+<p class="text-[11px] text-zinc-400 leading-snug">${c.desc}</p>
 <div class="space-y-1">
-<div class="flex justify-between text-[11px] font-mono">
+<div class="flex justify-between text-[10px] font-mono">
 <span class="text-zinc-400">İlerleme</span>
 <span class="font-bold text-white">${c.progress.toLocaleString()} / ${c.target.toLocaleString()}</span>
 </div>
-<div class="w-full bg-noir-950 h-2 rounded-full overflow-hidden border border-noir-800">
+<div class="w-full bg-noir-950 h-1.5 rounded-full overflow-hidden">
 <div class="${c.claimed || isDone ? 'bg-emerald-400' : 'bg-gold-500'} h-full transition-all" style="width: ${pct}%"></div>
 </div>
 </div>
-<div class="flex flex-wrap gap-2 text-[11px] bg-noir-950/90 px-2.5 py-1.5 rounded-lg border border-noir-800">
-<span class="text-emerald-400 font-bold">+${formatMoney(c.rewardCash)}</span>
-<span class="text-sky-400 font-bold">+${c.rewardXp} XP</span>
-${c.rewardSp > 0 ? `<span class="text-gold-400 font-bold">+${c.rewardSp} YP</span>` : ''}
+<div class="flex flex-wrap gap-1">
+<span class="ui-pill !text-[10px] text-emerald-400">+${formatMoney(c.rewardCash)}</span>
+<span class="ui-pill !text-[10px] text-sky-400">+${c.rewardXp} XP</span>
+${c.rewardSp > 0 ? `<span class="ui-pill !text-[10px] text-gold-400">+${c.rewardSp} YP</span>` : ''}
 </div>
 </div>
 ${c.claimed ? `
-<div class="w-full py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-700/50 text-emerald-400 font-extrabold text-xs text-center">
-<i class="fa-solid fa-check mr-1"></i> Ödül Toplandı
+<div class="w-full py-1.5 rounded-lg bg-noir-950 border border-white/[0.06] text-emerald-400 font-semibold text-[11px] text-center">
+<i class="fa-solid fa-check mr-1"></i> Toplandı
 </div>
 ` : isDone ? `
-<button onclick="claimContract('${c.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-500 hover:from-gold-500 hover:to-amber-400 text-noir-950 font-extrabold text-xs shadow-lg animate-pulse-fast">
-<i class="fa-solid fa-gift mr-1"></i> Kontrat Ödülünü Topla
+<button onclick="claimContract('${c.id}')" class="ui-btn-primary ui-btn-gold w-full !py-2">
+<i class="fa-solid fa-gift"></i> Ödülü Topla
 </button>
 ` : `
-<div class="w-full py-2.5 rounded-xl bg-noir-950 border border-noir-800 text-zinc-500 font-bold text-xs text-center">
+<div class="w-full py-1.5 rounded-lg bg-noir-950 border border-white/[0.06] text-zinc-500 font-semibold text-[11px] text-center">
 Devam Ediyor (%${pct})
 </div>
 `}
@@ -5360,24 +5129,31 @@ const bbInp = document.getElementById("barbut-bet-input");
 if (bbInp) bbInp.max = maxBet;
 }
 function switchClubSubTab(sub) {
-activeClubSubTab = sub;
-const barView = document.getElementById("club-view-bar");
-const casView = document.getElementById("club-view-casino");
-const barBtn = document.getElementById("club-sub-bar");
-const casBtn = document.getElementById("club-sub-casino");
-if (sub === "bar") {
-barView.classList.remove("hidden");
-casView.classList.add("hidden");
-barBtn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-purple-700 text-white shadow flex items-center gap-1.5";
-casBtn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5";
-} else {
-casView.classList.remove("hidden");
-barView.classList.add("hidden");
-casBtn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-gold-500 text-noir-950 shadow flex items-center gap-1.5";
-barBtn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all text-zinc-300 hover:text-white flex items-center gap-1.5";
-document.getElementById("barbut-streak").textContent = `Seri: ${gameState.barbutStreak || 0}`;
-updateCasinoLimitUI();
-}
+  if (sub !== "bar" && sub !== "manage" && sub !== "casino") sub = "bar";
+  activeClubSubTab = sub;
+  const views = {
+    bar: document.getElementById("club-view-bar"),
+    manage: document.getElementById("club-view-manage"),
+    casino: document.getElementById("club-view-casino"),
+  };
+  const btns = {
+    bar: document.getElementById("club-sub-bar"),
+    manage: document.getElementById("club-sub-manage"),
+    casino: document.getElementById("club-sub-casino"),
+  };
+  const activeCls = "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-noir-800 text-white border border-white/[0.12] flex items-center gap-1.5";
+  const idleCls = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-400 hover:text-white border border-transparent flex items-center gap-1.5";
+
+  Object.keys(views).forEach(k => {
+    if (views[k]) views[k].classList.toggle("hidden", k !== sub);
+    if (btns[k]) btns[k].className = k === sub ? activeCls : idleCls;
+  });
+
+  if (sub === "casino") {
+    const streakEl = document.getElementById("barbut-streak");
+    if (streakEl) streakEl.textContent = `Seri: ${gameState.barbutStreak || 0}`;
+    updateCasinoLimitUI();
+  }
 }
 function setCasinoBet(game, amt) {
 const maxBet = getCasinoMaxBet();
@@ -6186,19 +5962,19 @@ if (rank === 1) rankBadge = `<span class="inline-flex items-center justify-cente
 else if (rank === 2) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-zinc-300/15 border border-zinc-300 text-zinc-200 font-black">2</span>`;
 else if (rank === 3) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-700/25 border border-amber-600 text-amber-500 font-black">3</span>`;
 return `
-<tr class="${isMe ? 'bg-gold-500/10 border-l-2 border-gold-400' : 'hover:bg-noir-900/60'} transition-colors">
-<td class="px-4 py-3 text-center">${rankBadge}</td>
-<td class="px-4 py-3">
+<tr class="${isMe ? 'bg-gold-500/[0.07] border-l-2 border-gold-400' : 'hover:bg-white/[0.02]'} transition-colors">
+<td class="px-3 py-2 text-center">${rankBadge}</td>
+<td class="px-3 py-2">
 <div class="font-bold text-white flex items-center gap-1.5">
 <span>Don ${escapeHtml(row.username)}</span>
-${isMe ? `<span class="text-[10px] font-black uppercase bg-gold-500 text-noir-950 px-1.5 py-0.2 rounded">Sen</span>` : ''}
+${isMe ? `<span class="text-[9px] font-bold uppercase bg-gold-500 text-noir-950 px-1.5 py-0.2 rounded">Sen</span>` : ''}
 </div>
-<div class="text-[10px] text-zinc-400">${getRankTitle(row.level || 1)}</div>
+<div class="text-[10px] text-zinc-500">${getRankTitle(row.level || 1)}</div>
 </td>
-<td class="px-4 py-3 text-center font-mono font-bold text-sky-400">Sv.${row.level || 1}</td>
-<td class="px-4 py-3 text-right font-mono font-extrabold text-crimson-400">${Number(row.power || 0).toLocaleString("en-US")}</td>
-<td class="px-4 py-3 text-right font-mono font-bold text-purple-300">${Number(row.respect || 0).toLocaleString("en-US")}</td>
-<td class="px-4 py-3 text-right text-[11px] text-zinc-500 hidden sm:table-cell">${formatRelativeTime(row.updated_at)}</td>
+<td class="px-3 py-2 text-center font-mono font-bold text-sky-400">Sv.${row.level || 1}</td>
+<td class="px-3 py-2 text-right font-mono font-bold text-crimson-300">${Number(row.power || 0).toLocaleString("en-US")}</td>
+<td class="px-3 py-2 text-right font-mono font-semibold text-purple-300">${Number(row.respect || 0).toLocaleString("en-US")}</td>
+<td class="px-3 py-2 text-right text-[11px] text-zinc-500 hidden sm:table-cell">${formatRelativeTime(row.updated_at)}</td>
 </tr>
 `;
 }).join("");
