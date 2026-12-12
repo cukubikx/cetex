@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111622">
+    <title>SineListe — Dizi & Film İzleme Listem ve Topluluk Puanları</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        slateui: {
+                            950: '#111622',
+                            900: '#131927',
+                            850: '#161d2e',
+                            800: '#181f30',
+                            750: '#1f283d',
+                            700: '#28344e',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ========================================================= -->
+    <!-- ÜST NAVİGASYON ÇUBUĞU (KOMPAKT)                           -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-slateui-950/92 backdrop-blur-md border-b subtle-border">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2.5">
+            <!-- Marka Logosu -->
+            <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="switchMainTab('watchlist')">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600/90 border border-white/10 flex items-center justify-center">
+                    <i class="ph-fill ph-film-strip text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-base tracking-tight text-white leading-none">
+                        Sine<span class="text-amber-400">Liste</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400 font-medium mt-0.5 hidden sm:block">Dizi & Film İzleme Listesi</p>
+                </div>
+            </div>
+
+            <!-- Ana Sekmeler (Masaüstü) -->
+            <nav class="hidden md:flex items-center bg-slateui-800 p-1 rounded-xl border subtle-border gap-0.5">
+                <button type="button" onclick="switchMainTab('watchlist')" id="nav-desktop-watchlist" class="main-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 bg-indigo-600 text-white">
+                    <i class="ph-fill ph-bookmark-simple text-sm"></i>
+                    <span>İzleme Listem</span>
+                    <span id="navWatchlistCount" class="px-1.5 py-0.2 text-[10px] rounded-full bg-white/15 text-white font-bold">0</span>
+                </button>
+                <button type="button" onclick="switchMainTab('leaderboard')" id="nav-desktop-leaderboard" class="main-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 text-slate-400 hover:text-white">
+                    <i class="ph-fill ph-trophy text-sm text-amber-400"></i>
+                    <span>En Yüksek Puanlılar</span>
+                </button>
+                <button type="button" onclick="openStatsModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-fill ph-chart-bar text-sm text-emerald-400"></i>
+                    <span>Sinefil Karnem</span>
+                </button>
+            </nav>
+
+            <!-- Kullanıcı Profil & Top Listem -->
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openShareTopModal()" title="Top Listemi Paylaş" class="hidden sm:inline-flex sl-btn-secondary px-2.5 py-1.5 text-xs text-amber-300">
+                    <i class="ph-bold ph-share-network text-sm"></i>
+                    <span class="hidden lg:inline">Top Listem</span>
+                </button>
+                <button type="button" onclick="openProfileModal()" id="userProfileBtn" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-slateui-800 hover:bg-slateui-750 border subtle-border transition-colors">
+                    <div id="headerUserAvatar" class="w-7 h-7 rounded-full bg-indigo-600/80 flex items-center justify-center text-[11px] font-bold text-white overflow-hidden shrink-0">
+                        <i class="ph-fill ph-user"></i>
+                    </div>
+                    <div class="text-left max-w-[90px] sm:max-w-[130px]">
+                        <p id="headerUserName" class="text-xs font-semibold text-white truncate leading-tight">Sinefil</p>
+                        <p id="headerUserBadge" class="text-[10px] text-slate-400 truncate leading-tight">Yerel Kayıt</p>
+                    </div>
+                    <i class="ph ph-caret-down text-[11px] text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobil Alt Navigasyon Sekmeleri -->
+        <div class="md:hidden border-t subtle-border bg-slateui-950 px-3 py-1.5 grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="switchMainTab('watchlist')" id="nav-mobile-watchlist" class="main-nav-btn-mobile py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors bg-indigo-600 text-white">
+                <i class="ph-fill ph-bookmark-simple text-sm"></i>
+                <span>Listem</span>
+            </button>
+            <button type="button" onclick="switchMainTab('leaderboard')" id="nav-mobile-leaderboard" class="main-nav-btn-mobile py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors bg-slateui-800 text-slate-300">
+                <i class="ph-fill ph-trophy text-amber-400 text-sm"></i>
+                <span>En İyiler</span>
+            </button>
+            <button type="button" onclick="openStatsModal()" class="py-1.5 px-2 rounded-lg bg-slateui-800 text-slate-300 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors">
+                <i class="ph-fill ph-chart-bar text-emerald-400 text-sm"></i>
+                <span>Karnem</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- ANA İÇERİK ALANI                                          -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-3.5">
+
+        <!-- ===================================================== -->
+        <!-- SEKME 1: İZLEME LİSTEM                                -->
+        <!-- ===================================================== -->
+        <div id="view-watchlist" class="space-y-3.5">
+
+            <!-- İnce Özet İstatistik Şeridi (4 Durum + Ortalama) -->
+            <section class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div class="sl-card px-3 py-2 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">Toplam</p>
+                        <p id="statTotal" class="text-lg font-display font-bold text-white leading-tight mt-0.5">0</p>
+                    </div>
+                    <i class="ph-duotone ph-stack text-lg text-slate-300"></i>
+                </div>
+                <div class="sl-card px-3 py-2 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">İzlenecek</p>
+                        <p id="statUnwatched" class="text-lg font-display font-bold text-sky-400 leading-tight mt-0.5">0</p>
+                    </div>
+                    <i class="ph-duotone ph-clock-countdown text-lg text-sky-400"></i>
+                </div>
+                <div class="sl-card px-3 py-2 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">İzleniyor</p>
+                        <p id="statWatching" class="text-lg font-display font-bold text-indigo-400 leading-tight mt-0.5">0</p>
+                    </div>
+                    <i class="ph-duotone ph-play-circle text-lg text-indigo-400"></i>
+                </div>
+                <div class="sl-card px-3 py-2 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">İzlendi</p>
+                        <p id="statWatched" class="text-lg font-display font-bold text-emerald-400 leading-tight mt-0.5">0</p>
+                    </div>
+                    <i class="ph-duotone ph-check-circle text-lg text-emerald-400"></i>
+                </div>
+                <div class="sl-card px-3 py-2 flex items-center justify-between col-span-2 sm:col-span-1">
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">Ortalamam</p>
+                        <p id="statAvgRating" class="text-lg font-display font-bold text-amber-400 leading-tight mt-0.5">-</p>
+                    </div>
+                    <i class="ph-duotone ph-star text-lg text-amber-400"></i>
+                </div>
+            </section>
+
+            <!-- TEK SATIRLIK HIZLI ARAMA & AÇILIR EKLEME PANELİ -->
+            <section class="sl-card p-3 relative">
+                <form id="quickAddForm" onsubmit="handleQuickAddSubmit(event)" class="space-y-3">
+                    <!-- Tek Satırlık Hızlı Arama Çubuğu + Hızlı Aksiyonlar -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div class="relative flex-1" id="autocompleteWrapper">
+                            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+                            <input type="text" id="mediaSearchInput" autocomplete="off"
+                                oninput="handleSearchInput(this.value)"
+                                onkeydown="handleAutocompleteKeydown(event)"
+                                placeholder="Dizi veya film ara ve listene ekle... (Örn: Gibi, Interstellar, Eşref Rüya)"
+                                class="sl-input w-full pl-9 pr-9 py-2 text-sm">
+                            <div id="searchSpinner" class="hidden absolute right-3 top-1/2 -translate-y-1/2">
+                                <i class="ph-bold ph-spinner-gap animate-spin text-indigo-400 text-base"></i>
+                            </div>
+
+                            <!-- Otomatik Tamamlama Açılır Listesi -->
+                            <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-slateui-850 border border-slate-600/40 rounded-xl shadow-2xl z-50 max-h-80 overflow-y-auto divide-y divide-slate-700/40">
+                                <!-- Dinamik öneriler -->
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openRandomPicker()" class="sl-btn-secondary flex-1 sm:flex-initial px-3 py-2 text-xs text-amber-300">
+                                <i class="ph-fill ph-shuffle text-amber-400 text-sm"></i>
+                                <span>Ne İzlesem?</span>
+                            </button>
+                            <button type="button" onclick="openShareTopModal()" class="sm:hidden sl-btn-secondary px-3 py-2 text-xs text-indigo-300" title="Top Listem">
+                                <i class="ph-bold ph-share-network text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AÇILIR KOMPAKT EKLEME ÇEKMECESİ (Yapım seçilince veya manuel eklemede açılır) -->
+                    <div id="quickAddDrawer" class="hidden pt-2.5 border-t subtle-border space-y-2.5">
+                        <!-- Katalog / API Eşleşmesi Salt-Okunur Önizleme Kartı -->
+                        <div id="selectedPreviewBanner" class="hidden items-start justify-between gap-3 p-2.5 rounded-xl bg-slateui-900 border subtle-border">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <img id="selectedPreviewImg" src="" alt="Afiş" class="w-11 h-16 object-cover rounded-lg bg-slateui-950 shrink-0 hidden">
+                                <div id="selectedPreviewFallback" class="w-11 h-16 rounded-lg bg-slateui-950 border subtle-border flex items-center justify-center text-indigo-400 shrink-0">
+                                    <i class="ph-duotone ph-film-slate text-xl"></i>
+                                </div>
+                                <div class="min-w-0 space-y-1">
+                                    <p id="selectedPreviewTitle" class="font-display font-bold text-sm text-white truncate"></p>
+                                    <div id="selectedPreviewBadges" class="flex flex-wrap items-center gap-1"></div>
+                                    <p id="selectedPreviewOverview" class="text-[11px] text-slate-400 line-clamp-2"></p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearSelectedSuggestion(true)" title="İptal Et" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750 shrink-0">
+                                <i class="ph-bold ph-x text-sm"></i>
+                            </button>
+                        </div>
+
+                        <!-- Manuel Giriş Paneli (Sadece katalogda bulunmayan yapım seçilirse) -->
+                        <div id="manualEntryBanner" class="hidden items-center justify-between gap-3 p-2.5 rounded-xl bg-slateui-900 border subtle-border flex-wrap">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                <span class="sl-pill text-indigo-300"><i class="ph-bold ph-pencil-simple"></i> Manuel Ekleme</span>
+                                <span id="manualEntryTitlePreview" class="text-xs font-bold text-white truncate"></span>
+                                <span class="sl-pill text-slate-400">Tür: Belirtilmedi</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="grid grid-cols-2 gap-1 bg-slateui-950 p-0.5 rounded-lg border subtle-border">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="manualFormat" value="Film" class="peer sr-only" checked>
+                                        <div class="px-2.5 py-1 text-center text-[11px] font-semibold rounded-md text-slate-400 peer-checked:bg-amber-500 peer-checked:text-slateui-950 transition-colors">
+                                            Film
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="manualFormat" value="Dizi" class="peer sr-only">
+                                        <div class="px-2.5 py-1 text-center text-[11px] font-semibold rounded-md text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition-colors">
+                                            Dizi
+                                        </div>
+                                    </label>
+                                </div>
+                                <button type="button" onclick="clearSelectedSuggestion(true)" title="İptal Et" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                                    <i class="ph-bold ph-x text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- İsteğe Bağlı Öncelik, Kısa Not ve Ekle Butonu -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <div class="sm:col-span-4 lg:col-span-3">
+                                <select id="addPriority" aria-label="Öncelik" class="sl-input w-full px-2.5 py-2 text-xs">
+                                    <option value="Normal">Öncelik: Normal</option>
+                                    <option value="Yüksek">🔥 Yüksek Öncelik</option>
+                                    <option value="Düşük">☕ Düşük Öncelik</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-8 lg:col-span-7">
+                                <input type="text" id="addPersonalNote" placeholder="Kısa not (isteğe bağlı)..." class="sl-input w-full px-3 py-2 text-xs">
+                            </div>
+                            <div class="sm:col-span-12 lg:col-span-2">
+                                <button type="submit" class="sl-btn-primary w-full py-2 px-3 text-xs">
+                                    <i class="ph-bold ph-plus-circle text-sm"></i>
+                                    <span>Listeye Ekle</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Çoklu Özel Liste Seçimi -->
+                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            <span class="text-[11px] text-slate-400 font-medium mr-0.5">Özel Listeler:</span>
+                            <div id="addCollectionPills" class="flex flex-wrap items-center gap-1.5"></div>
+                            <button type="button" onclick="openCollectionsModal()" class="sl-pill text-indigo-300 hover:text-white cursor-pointer">
+                                <i class="ph-bold ph-plus text-[10px]"></i> Liste Yönet
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- FİLTRE ÇUBUĞU (Durum, Format, Tür ve Özel Liste Filtreleri) -->
+            <section class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- 4 Durumlu Filtre Sekmeleri -->
+                    <div class="flex items-center gap-1 bg-slateui-800 p-1 rounded-xl border subtle-border overflow-x-auto no-scrollbar max-w-full">
+                        <button type="button" onclick="setWlStatusFilter('all')" id="wl-status-all" class="wl-status-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors whitespace-nowrap">
+                            Tümü
+                        </button>
+                        <button type="button" onclick="setWlStatusFilter('unwatched')" id="wl-status-unwatched" class="wl-status-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap">
+                            İzlenecek
+                        </button>
+                        <button type="button" onclick="setWlStatusFilter('watching')" id="wl-status-watching" class="wl-status-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap">
+                            İzleniyor
+                        </button>
+                        <button type="button" onclick="setWlStatusFilter('watched')" id="wl-status-watched" class="wl-status-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap">
+                            İzlendi
+                        </button>
+                        <button type="button" onclick="setWlStatusFilter('dropped')" id="wl-status-dropped" class="wl-status-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors whitespace-nowrap">
+                            Yarım Bırakıldı
+                        </button>
+                    </div>
+
+                    <!-- Format Hapları -->
+                    <div class="flex items-center gap-1 bg-slateui-800 p-1 rounded-xl border subtle-border">
+                        <button type="button" onclick="setWlFormatFilter('all')" id="wl-fmt-all" class="wl-fmt-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slateui-700 text-white transition-colors">
+                            Hepsi
+                        </button>
+                        <button type="button" onclick="setWlFormatFilter('Film')" id="wl-fmt-Film" class="wl-fmt-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                            Filmler
+                        </button>
+                        <button type="button" onclick="setWlFormatFilter('Dizi')" id="wl-fmt-Dizi" class="wl-fmt-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                            Diziler
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Liste İçi Arama, Tür, Özel Liste ve Sıralama -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
+                    <div class="lg:col-span-4 relative">
+                        <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="wlFilterSearch" oninput="renderWatchlistGrid()" placeholder="Listemde ara..."
+                            class="sl-input w-full pl-8 pr-3 py-1.5 text-xs">
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select id="wlFilterGenre" onchange="renderWatchlistGrid()" class="sl-input w-full px-2.5 py-1.5 text-xs text-slate-200">
+                            <option value="all">Tüm Türler</option>
+                            <option value="Bilim Kurgu">Bilim Kurgu</option>
+                            <option value="Dram">Dram</option>
+                            <option value="Aksiyon">Aksiyon</option>
+                            <option value="Gerilim">Gerilim</option>
+                            <option value="Suç">Suç</option>
+                            <option value="Komedi">Komedi</option>
+                            <option value="Fantastik">Fantastik</option>
+                            <option value="Animasyon">Animasyon</option>
+                            <option value="Belgesel">Belgesel</option>
+                            <option value="Korku">Korku</option>
+                            <option value="Romantik">Romantik</option>
+                            <option value="Belirtilmedi">Belirtilmedi</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3 flex items-center gap-1.5">
+                        <select id="wlFilterCollection" onchange="renderWatchlistGrid()" class="sl-input flex-1 min-w-0 px-2.5 py-1.5 text-xs text-slate-200">
+                            <option value="all">Tüm Özel Listeler</option>
+                        </select>
+                        <button type="button" onclick="openCollectionsModal()" title="Özel Listeleri Yönet" class="sl-btn-secondary px-2.5 py-1.5 text-xs text-indigo-300 shrink-0">
+                            <i class="ph-bold ph-folders text-sm"></i>
+                        </button>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <select id="wlSortOrder" onchange="renderWatchlistGrid()" class="sl-input w-full px-2.5 py-1.5 text-xs text-slate-200">
+                            <option value="added_desc">Sırala: En Yeni</option>
+                            <option value="rating_desc">Sırala: Puanım</option>
+                            <option value="year_desc">Sırala: Yapım Yılı</option>
+                            <option value="title_asc">Sırala: A–Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sonuç Sayacı, Filtre Temizle ve Kart / Liste Görünümü Geçişi -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="wlResultCount" class="text-xs font-medium text-slate-400">0 yapım gösteriliyor</span>
+                        <button type="button" id="btnClearFilters" onclick="clearWatchlistFilters()" class="hidden sl-btn-secondary px-2.5 py-1 text-[11px] text-rose-300 border-rose-500/30">
+                            <i class="ph-bold ph-x-circle text-xs"></i>
+                            <span>Filtreleri Temizle</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1 bg-slateui-800 p-0.5 rounded-lg border subtle-border">
+                        <button type="button" id="viewModeGridBtn" onclick="setWatchlistViewMode('grid')" title="Kart Görünümü" class="px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors bg-slateui-700 text-white">
+                            <i class="ph-bold ph-squares-four text-xs"></i>
+                            <span>Kart</span>
+                        </button>
+                        <button type="button" id="viewModeListBtn" onclick="setWatchlistViewMode('list')" title="Kompakt Liste Görünümü" class="px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors text-slate-400 hover:text-white">
+                            <i class="ph-bold ph-list-bullets text-xs"></i>
+                            <span>Liste</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- İZLEME LİSTESİ KART IZGARASI -->
+            <section>
+                <div id="watchlistGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Dinamik kartlar -->
+                </div>
+
+                <!-- Boş Durum Mesajı -->
+                <div id="watchlistEmpty" class="hidden sl-card border-dashed p-8 text-center space-y-2.5">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mx-auto">
+                        <i class="ph-duotone ph-popcorn text-2xl"></i>
+                    </div>
+                    <h3 id="watchlistEmptyTitle" class="font-display font-bold text-sm text-white">Listenizde eşleşen yapım bulunamadı</h3>
+                    <p id="watchlistEmptyDesc" class="text-xs text-slate-400 max-w-md mx-auto">
+                        Yukarıdaki hızlı arama çubuğuna bir dizi veya film adı yazıp seçerek listenize ekleyebilirsiniz.
+                    </p>
+                    <div id="watchlistEmptyAction" class="hidden pt-1">
+                        <button type="button" onclick="clearWatchlistFilters()" class="sl-btn-secondary px-3 py-1.5 text-xs text-rose-300 border-rose-500/30">
+                            <i class="ph-bold ph-x-circle text-xs"></i>
+                            <span>Filtreleri Temizle</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SANA ÖZEL ÖNERİLER VİTRİNİ (Listenin altında, ferah) -->
+            <section id="personalizedSection" class="hidden sl-card p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                            <i class="ph-fill ph-sparkle text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <h3 class="font-display font-bold text-xs sm:text-sm text-white truncate">Zevkine Göre Öneriler</h3>
+                                <span id="personalizedReasonBadge" class="sl-pill text-indigo-300">Sana Özel</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="togglePersonalizedShelf()" id="togglePersonalizedBtn" class="sl-btn-secondary px-2.5 py-1 text-[11px]">
+                        Gizle
+                    </button>
+                </div>
+                <div id="personalizedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <!-- Dinamik öneri kartları -->
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================================================== -->
+        <!-- SEKME 2: EN YÜKSEK PUANLILAR (TOPLULUK SIRALAMASI)    -->
+        <!-- ===================================================== -->
+        <div id="view-leaderboard" class="hidden space-y-3.5">
+            <!-- Üst Başlık ve Sekmeler -->
+            <section class="sl-card p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <i class="ph-fill ph-crown text-amber-400 text-base"></i>
+                        <h2 class="font-display font-bold text-base sm:text-lg text-white">En Yüksek Puanlı Dizi ve Filmler</h2>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        1–10 arası oylarla güncellenen sıralama. Bir yapıma tıklayarak detay ve yorumları görebilirsin.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1 bg-slateui-900 p-1 rounded-xl border subtle-border self-start md:self-center">
+                    <button type="button" onclick="setLbTab('all')" id="lb-tab-all" class="lb-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slateui-950 transition-colors">
+                        Genel Top
+                    </button>
+                    <button type="button" onclick="setLbTab('Film')" id="lb-tab-Film" class="lb-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                        Filmler
+                    </button>
+                    <button type="button" onclick="setLbTab('Dizi')" id="lb-tab-Dizi" class="lb-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                        Diziler
+                    </button>
+                    <button type="button" onclick="setLbTab('most_voted')" id="lb-tab-most_voted" class="lb-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                        En Çok Oy
+                    </button>
+                </div>
+            </section>
+
+            <!-- Liderlik Arama & Tür Filtresi -->
+            <section class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div class="sm:col-span-8 relative">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="lbSearchInput" oninput="renderLeaderboard()" placeholder="Topluluk listesinde yapım ara..."
+                        class="sl-input w-full pl-8 pr-3 py-2 text-xs">
+                </div>
+                <div class="sm:col-span-4">
+                    <select id="lbGenreFilter" onchange="renderLeaderboard()" class="sl-input w-full px-3 py-2 text-xs text-slate-200">
+                        <option value="all">Tüm Türler</option>
+                        <option value="Bilim Kurgu">Bilim Kurgu</option>
+                        <option value="Dram">Dram</option>
+                        <option value="Aksiyon">Aksiyon</option>
+                        <option value="Gerilim">Gerilim</option>
+                        <option value="Suç">Suç</option>
+                        <option value="Komedi">Komedi</option>
+                        <option value="Fantastik">Fantastik</option>
+                        <option value="Animasyon">Animasyon</option>
+                        <option value="Belgesel">Belgesel</option>
+                        <option value="Korku">Korku</option>
+                        <option value="Romantik">Romantik</option>
+                        <option value="Belirtilmedi">Belirtilmedi</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- Top 3 Podyum Kartları -->
+            <section id="leaderboardPodium" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
+
+            <!-- 4 ve Sonrası Sıralama Listesi -->
+            <section id="leaderboardList" class="space-y-2"></section>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: İZLENDİ İŞARETLE & 1-10 PUANLA MODALI            -->
+    <!-- ========================================================= -->
+    <div id="rateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 shadow-2xl animate-modal space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="rateModalPosterWrap" class="w-11 h-16 rounded-lg overflow-hidden bg-slateui-950 border subtle-border shrink-0"></div>
+                    <div class="min-w-0">
+                        <span id="rateModalTypeBadge" class="sl-pill text-amber-300">Film</span>
+                        <h3 id="rateModalTitle" class="font-display font-bold text-base text-white truncate mt-1">Yapım Adı</h3>
+                        <p id="rateModalSub" class="text-xs text-slate-400 truncate"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('rateModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitRatingForm(event)" class="space-y-3.5">
+                <input type="hidden" id="rateMediaId">
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-semibold text-slate-300">Puanın (1 – 10)</label>
+                        <span id="rateScoreLabelText" class="text-xs font-bold text-amber-400">8 / 10 • Çok İyi</span>
+                    </div>
+                    <div id="rateScoreButtons" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="rateReviewText" class="block text-xs font-semibold text-slate-300">
+                            Kısa Yorum <span class="text-slate-500 font-normal">(İsteğe Bağlı)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-300 cursor-pointer select-none">
+                            <input type="checkbox" id="rateIsSpoiler" class="w-3.5 h-3.5 rounded accent-rose-500 cursor-pointer">
+                            <span>Spoiler içerir</span>
+                        </label>
+                    </div>
+                    <textarea id="rateReviewText" rows="3" placeholder="Bu yapım hakkında ne düşünüyorsun?"
+                        class="sl-input w-full px-3 py-2 text-xs"></textarea>
+                </div>
+
+                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slateui-900 border subtle-border cursor-pointer">
+                    <input type="checkbox" id="ratePublishPublic" checked class="w-4 h-4 rounded accent-amber-500">
+                    <span class="text-xs text-slate-300">Puanımı <strong>En Yüksek Puanlılar</strong> ortalamasına dahil et</span>
+                </label>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="closeModal('rateModal')" class="sl-btn-secondary flex-1 py-2 px-4 text-xs">
+                        İptal
+                    </button>
+                    <button type="submit" class="sl-btn-amber flex-1 py-2 px-4 text-xs">
+                        <i class="ph-bold ph-check-circle text-sm"></i>
+                        <span>Kaydet & Puanla</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: YAPIM DETAYI & TOPLULUK YORUMLARI MODALI         -->
+    <!-- ========================================================= -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-modal overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 border-b subtle-border flex items-center justify-between bg-slateui-900 shrink-0">
+                <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="ph-fill ph-film-slate text-base"></i> Yapım Detayı & İncelemeler
+                </span>
+                <button type="button" onclick="closeModal('detailModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+            <div id="detailModalBody" class="p-4 sm:p-5 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: RASTGELE ÖNERİ ("NE İZLESEM?") MODALI            -->
+    <!-- ========================================================= -->
+    <div id="randomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 shadow-2xl animate-modal space-y-3.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="ph-fill ph-sparkle text-base"></i> Akıllı Seçim ("Ne İzlesem?")
+                </span>
+                <button type="button" onclick="closeModal('randomModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <!-- Kriter Filtreleri (Format, Tür, Öncelik) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <select id="randomFilterFormat" onchange="pickRandomUnwatched()" class="sl-input w-full min-w-0 px-2 py-1.5 text-xs text-slate-200">
+                    <option value="all">Film & Dizi</option>
+                    <option value="Film">Sadece Film</option>
+                    <option value="Dizi">Sadece Dizi</option>
+                </select>
+                <select id="randomFilterGenre" onchange="pickRandomUnwatched()" class="sl-input w-full min-w-0 px-2 py-1.5 text-xs text-slate-200">
+                    <option value="all">Tüm Türler</option>
+                    <option value="Bilim Kurgu">Bilim Kurgu</option>
+                    <option value="Dram">Dram</option>
+                    <option value="Aksiyon">Aksiyon</option>
+                    <option value="Gerilim">Gerilim</option>
+                    <option value="Suç">Suç</option>
+                    <option value="Komedi">Komedi</option>
+                    <option value="Fantastik">Fantastik</option>
+                    <option value="Animasyon">Animasyon</option>
+                    <option value="Belgesel">Belgesel</option>
+                    <option value="Korku">Korku</option>
+                    <option value="Romantik">Romantik</option>
+                    <option value="Belirtilmedi">Belirtilmedi</option>
+                </select>
+                <select id="randomFilterPriority" onchange="pickRandomUnwatched()" class="sl-input w-full min-w-0 col-span-2 sm:col-span-1 px-2 py-1.5 text-xs text-slate-200">
+                    <option value="all">Tüm Öncelik</option>
+                    <option value="Yüksek">🔥 Yüksek</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Düşük">Düşük</option>
+                </select>
+            </div>
+
+            <div id="randomModalContent"></div>
+
+            <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="pickRandomUnwatched()" class="sl-btn-secondary flex-1 py-2 px-3 text-xs">
+                    <i class="ph-bold ph-shuffle"></i> Başka Öner
+                </button>
+                <button type="button" id="randomActionBtn" class="sl-btn-primary flex-1 py-2 px-3 text-xs !bg-emerald-600 hover:!bg-emerald-500">
+                    <i class="ph-bold ph-check"></i> İzlendi & Puanla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: KULLANICI PROFİLİ, YEDEKLEME & HAKKINDA MODALI   -->
+    <!-- ========================================================= -->
+    <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl animate-modal overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 border-b subtle-border flex items-center justify-between bg-slateui-900 shrink-0">
+                <h3 class="font-display font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                    <i class="ph-fill ph-user-circle text-indigo-400 text-lg"></i>
+                    <span>Profil & Ayarlar</span>
+                </h3>
+                <button type="button" onclick="closeModal('profileModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+                <form onsubmit="saveUserProfile(event)" class="space-y-3">
+                    <div>
+                        <label for="profileNicknameInput" class="block text-xs font-semibold text-slate-300 mb-1">Görünecek Takma Adın</label>
+                        <input type="text" id="profileNicknameInput" maxlength="28" required class="sl-input w-full px-3 py-2 text-sm">
+                        <p class="text-[11px] text-slate-400 mt-1">Yorumlarında ve Top Listem kartında bu ad görünür.</p>
+                    </div>
+
+                    <button type="submit" class="sl-btn-primary w-full py-2 px-4 text-xs">
+                        Profili Kaydet
+                    </button>
+                </form>
+
+                <!-- JSON Yedekleme & İçe Aktarma -->
+                <div class="pt-3.5 border-t subtle-border space-y-2">
+                    <p class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i class="ph-duotone ph-database text-sky-400 text-base"></i>
+                        <span>Yerel Liste Yedekleme (JSON)</span>
+                    </p>
+                    <p class="text-[11px] text-slate-400">Verilerin bu cihazda saklanır. İstediğin zaman dışa veya içe aktarabilirsin.</p>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="exportWatchlistJSON()" class="sl-btn-secondary py-2 px-3 text-xs">
+                            <i class="ph-bold ph-download-simple text-sky-400"></i> Dışa Aktar
+                        </button>
+                        <label class="cursor-pointer sl-btn-secondary py-2 px-3 text-xs">
+                            <i class="ph-bold ph-upload-simple text-emerald-400"></i> İçe Aktar
+                            <input type="file" accept=".json" onchange="importWatchlistJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Hakkında & Veri Kaynakları -->
+                <div class="pt-3.5 border-t subtle-border space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                            <i class="ph-duotone ph-info text-amber-400 text-base"></i>
+                            <span>Hakkında & Veri Kaynakları</span>
+                        </p>
+                        <span class="sl-pill text-slate-400">SineListe v3.0</span>
+                    </div>
+
+                    <div class="sl-inner p-3 space-y-2 text-[11px] text-slate-300">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-white">TVmaze API</p>
+                                <p class="text-[10px] text-slate-400">Dizi bilgileri, sezon/bölüm sayıları ve kapak görselleri</p>
+                            </div>
+                            <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer" class="sl-pill text-indigo-300 hover:text-white shrink-0">
+                                CC BY-SA
+                            </a>
+                        </div>
+                        <div class="border-t subtle-border pt-2 flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-white">Wikidata</p>
+                                <p class="text-[10px] text-slate-400">Çok dilli yapım adları, yapım yılı, süre ve tür verileri</p>
+                            </div>
+                            <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer" class="sl-pill text-emerald-300 hover:text-white shrink-0">
+                                CC0 1.0
+                            </a>
+                        </div>
+                        <div class="border-t subtle-border pt-2 flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-white">iTunes Search API</p>
+                                <p class="text-[10px] text-slate-400">Film kataloğu, süreler ve kapak görselleri (TR)</p>
+                            </div>
+                            <a href="https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/" target="_blank" rel="noopener noreferrer" class="sl-pill text-sky-300 hover:text-white shrink-0">
+                                Apple
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="sl-inner px-3 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold text-slate-200">Gizlilik Politikası</p>
+                            <p class="text-[10px] text-slate-400">Listelerin yalnızca cihazında yerel olarak tutulur.</p>
+                        </div>
+                        <a id="privacyPolicyLink" href="https://sineliste.example.com/gizlilik-politikasi" target="_blank" rel="noopener noreferrer"
+                            onclick="handlePrivacyPolicyClick(event)"
+                            class="sl-btn-secondary px-2.5 py-1.5 text-[11px] text-amber-300 shrink-0">
+                            <i class="ph-bold ph-shield-check text-xs"></i>
+                            <span>İncele</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 5: SİNEFİL KARNESİ & İSTATİSTİKLER MODALI           -->
+    <!-- ========================================================= -->
+    <div id="statsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-modal overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 border-b subtle-border flex items-center justify-between bg-slateui-900 shrink-0 gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="ph-fill ph-chart-bar text-emerald-400 text-lg shrink-0"></i>
+                    <h3 class="font-display font-bold text-sm sm:text-base text-white truncate">Sinefil Karnem & İstatistikler</h3>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="closeModal('statsModal'); openShareTopModal()" class="sl-btn-secondary px-2.5 py-1 text-xs text-amber-300">
+                        <i class="ph-bold ph-share-network"></i> <span class="hidden sm:inline">Top Listem</span>
+                    </button>
+                    <button type="button" onclick="closeModal('statsModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                        <i class="ph-bold ph-x text-base"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="statsModalBody" class="p-4 sm:p-5 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 6: PAYLAŞILABİLİR TOP LİSTEM KARTI MODALI           -->
+    <!-- ========================================================= -->
+    <div id="shareTopModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl animate-modal overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 border-b subtle-border flex items-center justify-between bg-slateui-900 shrink-0">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="ph-fill ph-crown text-base"></i> Paylaşılabilir Favori Listem
+                </span>
+                <button type="button" onclick="closeModal('shareTopModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+            <div id="shareTopModalBody" class="p-4 sm:p-5 overflow-y-auto space-y-3.5"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 7: KİŞİSEL ALANLARI DÜZENLEME MODALI                -->
+    <!-- ========================================================= -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 shadow-2xl animate-modal space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div id="editModalPosterWrap" class="w-11 h-16 rounded-lg overflow-hidden bg-slateui-950 border subtle-border shrink-0"></div>
+                    <div class="min-w-0 space-y-1">
+                        <h3 id="editModalTitle" class="font-display font-bold text-sm sm:text-base text-white truncate">Yapım Düzenle</h3>
+                        <div id="editModalReadonlyBadges" class="flex flex-wrap items-center gap-1"></div>
+                        <p class="text-[10px] text-slate-500">Format, yıl, tür ve süre kaynaktan otomatik gelir.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('editModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750 shrink-0">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitEditForm(event)" class="space-y-3">
+                <input type="hidden" id="editMediaId">
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="editWatchStatus" class="block text-[11px] font-semibold text-slate-300 mb-1">İzleme Durumu</label>
+                        <select id="editWatchStatus" class="sl-input w-full px-2.5 py-2 text-xs text-slate-200">
+                            <option value="unwatched">İzlenecek</option>
+                            <option value="watching">İzleniyor</option>
+                            <option value="watched">İzlendi</option>
+                            <option value="dropped">Yarım Bırakıldı</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="editPriority" class="block text-[11px] font-semibold text-slate-300 mb-1">Öncelik</label>
+                        <select id="editPriority" class="sl-input w-full px-2.5 py-2 text-xs text-slate-200">
+                            <option value="Normal">Normal</option>
+                            <option value="Yüksek">🔥 Yüksek</option>
+                            <option value="Düşük">☕ Düşük</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-[11px] font-semibold text-slate-300">Özel Listeler (Birden Fazla Seçilebilir)</label>
+                        <button type="button" onclick="openCollectionsModal()" class="text-[11px] text-indigo-300 hover:text-white font-semibold">
+                            + Listeleri Yönet
+                        </button>
+                    </div>
+                    <div id="editCollectionPills" class="flex flex-wrap gap-1.5 sl-inner p-2.5 min-h-[40px]"></div>
+                </div>
+
+                <!-- Sadece Diziler için Sezon/Bölüm Alanı -->
+                <div id="editSeriesSection" class="hidden sl-inner p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-indigo-300"><i class="ph-duotone ph-television-simple mr-1"></i>Dizi İlerlemesi</span>
+                        <span id="editSeasonHint" class="text-[10px] text-slate-400"></span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="editSeason" class="block text-[10px] text-slate-400 mb-0.5">Sezon</label>
+                            <input type="number" id="editSeason" min="1" max="99" class="sl-input w-full px-2.5 py-1.5 text-xs">
+                        </div>
+                        <div>
+                            <label for="editEpisode" class="block text-[10px] text-slate-400 mb-0.5">Bölüm</label>
+                            <input type="number" id="editEpisode" min="0" max="999" class="sl-input w-full px-2.5 py-1.5 text-xs">
+                        </div>
+                        <div>
+                            <label for="editTotalWatchedEpisodes" class="block text-[10px] text-slate-400 mb-0.5">Toplam İzlenen</label>
+                            <input type="number" id="editTotalWatchedEpisodes" min="0" max="9999" class="sl-input w-full px-2.5 py-1.5 text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="editPersonalNote" class="block text-[11px] font-semibold text-slate-300 mb-1">Kişisel Not</label>
+                    <textarea id="editPersonalNote" rows="2" placeholder="Kendi notunu yaz..." class="sl-input w-full px-3 py-2 text-xs"></textarea>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="closeModal('editModal')" class="sl-btn-secondary flex-1 py-2 px-4 text-xs">
+                        İptal
+                    </button>
+                    <button type="submit" class="sl-btn-primary flex-1 py-2 px-4 text-xs">
+                        <i class="ph-bold ph-floppy-disk text-sm"></i>
+                        <span>Değişiklikleri Kaydet</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 8: KULLANICI TANIMLI ÖZEL LİSTELER MODALI           -->
+    <!-- ========================================================= -->
+    <div id="collectionsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="sl-card max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl animate-modal overflow-hidden">
+            <div class="px-4 sm:px-5 py-3 border-b subtle-border flex items-center justify-between bg-slateui-900 shrink-0">
+                <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="ph-fill ph-folders text-base"></i> Özel Listelerim
+                </span>
+                <button type="button" onclick="closeModal('collectionsModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slateui-750">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+                <form onsubmit="handleCreateCollectionSubmit(event)" class="flex items-center gap-2">
+                    <input type="text" id="newCollectionInput" maxlength="36" placeholder="Yeni liste adı... (Örn: Aksiyon Gecesi)" required
+                        class="sl-input flex-1 min-w-0 px-3 py-2 text-xs">
+                    <button type="submit" class="sl-btn-primary px-3 py-2 text-xs shrink-0">
+                        <i class="ph-bold ph-plus"></i> Oluştur
+                    </button>
+                </form>
+
+                <div id="collectionsManagerList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST BİLDİRİM ALANI -->
+    <div id="toastContainer" class="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-4 z-[60] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"></div>
+
+    <!-- MODÜLER SCRİPTLER -->
+    <script src="catalog.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="storage.js" defer></script>
+    <script src="app.js" defer></script>
+</body>
+</html>
